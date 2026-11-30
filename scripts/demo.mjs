@@ -44,6 +44,16 @@ const ANSWER = `## In a nutshell
 - **Recklessness**: the defendant was aware of a risk and unreasonably took it anyway [S1].
 - Mens rea and actus reus must happen **at the same time** (the coincidence principle) [S2].
 
+## How a court checks it
+
+\`\`\`mermaid
+flowchart LR
+  A["Guilty act (actus reus)"] --> C{"Both at the same time?"}
+  B["Guilty mind (mens rea)"] --> C
+  C -->|yes| D["Offence made out"]
+  C -->|no| E["No offence"]
+\`\`\`
+
 ## Recap
 
 - Guilty act + guilty mind, at the same time [S1].

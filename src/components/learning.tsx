@@ -7,6 +7,7 @@ import { FileText, Lightbulb } from "lucide-react";
 import { Badge, cn } from "./ui";
 import { courseColor } from "@/lib/colors";
 import { markUncertain } from "@/lib/learning/citations";
+import { Diagram } from "./diagram";
 
 export interface SourceRef {
   n: number;
@@ -33,7 +34,7 @@ export const sourceHref = (s: { documentId: string; sectionIdx: number }) => `/d
  * slide/page; "Beyond your materials" paragraphs are visually separated so
  * students always know what came from their course.
  */
-export function Markdown({ text, sources = [], onCite, verify }: { text: string; sources?: SourceRef[]; onCite?: (s: SourceRef) => void; verify?: boolean }) {
+export function Markdown({ text, sources = [], onCite, verify, diagrams = true }: { text: string; sources?: SourceRef[]; onCite?: (s: SourceRef) => void; verify?: boolean; diagrams?: boolean }) {
   const byN = new Map(sources.map((s) => [s.n, s]));
   // Turn [S1], [S1, S2] and [S1][S2] into links the renderer can style.
   // With `verify`, substantial claims that cite nothing get an "unverified" marker.
@@ -81,6 +82,13 @@ export function Markdown({ text, sources = [], onCite, verify }: { text: string;
                 {children}
               </a>
             );
+          },
+          pre({ children }) {
+            // ```mermaid blocks become drawn diagrams (once the text is complete).
+            const child = Array.isArray(children) ? children[0] : children;
+            const props = (child as { props?: { className?: string; children?: unknown } } | null)?.props;
+            if (diagrams && props?.className?.includes("language-mermaid") && typeof props.children === "string") return <Diagram code={props.children.trim()} />;
+            return <pre>{children}</pre>;
           },
           p({ children }) {
             const first = Array.isArray(children) ? children[0] : children;

@@ -10,7 +10,8 @@ const nextConfig: NextConfig = {
   },
   // Native / heavy server-only libraries are loaded straight from node_modules
   // instead of being bundled.
-  serverExternalPackages: ["better-sqlite3", "unpdf", "mammoth", "jszip", "cfb", "word-extractor"],
+  serverExternalPackages: ["better-sqlite3", "unpdf", "mammoth", "jszip", "cfb", "word-extractor", "anki-apkg-export"],
+
   turbopack: {
     rules: {
       "*.css": {

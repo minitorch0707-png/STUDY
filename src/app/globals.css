@@ -141,6 +141,64 @@ h1,
   border-radius: 6px;
 }
 
+/* ⌘K quick search (cmdk). */
+.cmdk-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgb(0 0 0 / 0.4);
+}
+.cmdk {
+  position: fixed;
+  top: 12vh;
+  left: 50%;
+  z-index: 61;
+  width: min(640px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  animation: rise 0.18s ease both;
+}
+.cmdk [cmdk-input]:focus-visible {
+  outline: none;
+}
+.cmdk [cmdk-group-heading] {
+  padding: 8px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.cmdk-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.cmdk-item[data-selected="true"] {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+/* Mind maps (markmap): follow the app theme. */
+.mindmap {
+  --markmap-text-color: var(--text);
+  --markmap-a-color: var(--primary-text);
+  --markmap-code-bg: var(--surface-2);
+  --markmap-code-color: var(--text);
+  --markmap-font: 500 15px/1.4 var(--font-sans);
+  color: var(--text);
+}
+.mindmap foreignObject div {
+  color: var(--text);
+}
+
 /* Celebrations: Margin + a 3D badge that pops in (confetti is canvas-confetti). */
 .celebrate__badge {
   animation: badge-pop 0.55s cubic-bezier(0.2, 0.75, 0.25, 1.5) 0.1s both;

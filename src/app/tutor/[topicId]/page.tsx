@@ -39,6 +39,7 @@ import { Modal, useToast } from "@/components/overlay";
 import { MarginStatus, useSavedFlash, type MarginState } from "@/components/margin";
 import { FasterModelOffer, QuickRepliesToggle } from "@/components/speed";
 import { burst } from "@/components/celebrate";
+import { MindMapButton } from "@/components/mindmap";
 import { playSound } from "@/lib/sounds";
 import { ApiError, api, readStream, useApi } from "@/lib/client";
 
@@ -799,16 +800,19 @@ function TutorInner() {
               subtitle={lessonText ? "Built from your course files. Tap a slide chip to see where it came from." : "A structured lesson built from your slides"}
               action={
                 lesson?.status === "complete" ? (
-                  <Button variant="ghost" size="sm" onClick={() => startLesson(true)} disabled={!aiReady || generating} icon={<RefreshCw className="size-3.5" />}>
-                    Regenerate
-                  </Button>
+                  <div className="flex gap-1">
+                    <MindMapButton title={topic.title} markdown={lessonText} />
+                    <Button variant="ghost" size="sm" onClick={() => startLesson(true)} disabled={!aiReady || generating} icon={<RefreshCw className="size-3.5" />}>
+                      Regenerate
+                    </Button>
+                  </div>
                 ) : null
               }
             />
             <div className="p-5 pt-4">
               {lessonText ? (
                 <>
-                  <Markdown text={lessonText} sources={lessonSources} onCite={setPreview} verify={lesson?.status === "complete"} />
+                  <Markdown text={lessonText} sources={lessonSources} onCite={setPreview} verify={lesson?.status === "complete"} diagrams={lesson?.status === "complete"} />
                   {lesson?.status === "streaming" && <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-primary align-middle" aria-hidden />}
                   {(lesson?.status === "interrupted" || lesson?.status === "failed") && (
                     <StoppedNote status={lesson.status} error={lesson.error} onRetry={() => retry("lesson", lesson.id)} disabled={!aiReady} />
@@ -873,7 +877,7 @@ function TutorInner() {
                       </Badge>
                     )}
                     {text ? (
-                      <Markdown text={text} sources={sources} onCite={setPreview} verify={m.status === "complete"} />
+                      <Markdown text={text} sources={sources} onCite={setPreview} verify={m.status === "complete"} diagrams={m.status === "complete"} />
                     ) : m.status === "streaming" ? (
                       <p className="text-sm text-muted">Reading your slides…</p>
                     ) : null}

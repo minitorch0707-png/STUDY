@@ -8,6 +8,8 @@ import { cn } from "./ui";
 import { openUpgrade, useApi } from "@/lib/client";
 import { ActivityEntry } from "./activity";
 import autoAnimate from "@formkit/auto-animate";
+import { Search } from "lucide-react";
+import { CommandPalette } from "./command";
 
 /** Icons from the hand-authored LectureLab sprite (public/brand/icons.svg). */
 export type SpriteIcon = "home" | "courses" | "tutor" | "notes" | "practice" | "cards" | "calendar" | "grades" | "upload" | "settings" | "citation" | "activity" | "offline" | "resume";
@@ -166,6 +168,22 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+/** Opens the ⌘K quick search. */
+function SearchButton() {
+  const [mac, setMac] = useState(true);
+  useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform)), []);
+  return (
+    <button
+      onClick={() => window.dispatchEvent(new Event("ll-open-search"))}
+      className="flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left text-[13px] text-nav-muted transition-colors hover:bg-white/10 hover:text-nav-text"
+    >
+      <Search className="size-4" aria-hidden />
+      <span className="flex-1">Search</span>
+      <kbd className="rounded border border-white/15 px-1.5 text-[11px]">{mac ? "⌘K" : "Ctrl K"}</kbd>
+    </button>
+  );
+}
+
 function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2.5 px-2" aria-label="LectureLab home">
@@ -253,7 +271,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {!focus && (
         <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col bg-nav px-4 py-6 lg:flex print:!hidden">
           <Logo />
-          <div className="mt-8 flex-1 overflow-y-auto pr-1">
+          <div className="mt-6">
+            <SearchButton />
+          </div>
+          <div className="mt-6 flex-1 overflow-y-auto pr-1">
             <NavLinks />
           </div>
           <SidebarFooter />
@@ -278,7 +299,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <X className="size-5" />
               </button>
             </div>
-            <div className="mt-7 flex-1 overflow-y-auto">
+            <div className="mt-5">
+              <SearchButton />
+            </div>
+            <div className="mt-5 flex-1 overflow-y-auto">
               <NavLinks onNavigate={() => setOpen(false)} />
             </div>
             <SidebarFooter mobile />
@@ -286,6 +310,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
+      <CommandPalette />
       <main id="main" className={cn("min-w-0 flex-1 print:pt-0", !focus && "pt-14 lg:pt-0")}>
         <div className={cn("mx-auto w-full", focus ? "max-w-4xl px-4 py-6" : "max-w-[1120px] px-4 py-8 sm:px-8 lg:px-14 lg:py-12")}>{children}</div>
       </main>

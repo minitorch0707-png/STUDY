@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { ArrowLeft, Check, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
-import { Badge, Button, ButtonLink, Card, EmptyState, ErrorNote, Field, Skeleton, Textarea } from "@/components/ui";
+import { ArrowLeft, Check, Download, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { Badge, Button, ButtonLink, buttonClass, Card, EmptyState, ErrorNote, Field, Skeleton, Textarea } from "@/components/ui";
 import { useToast } from "@/components/overlay";
 import { api, formatDate, useApi } from "@/lib/client";
 
@@ -102,6 +102,11 @@ export default function DeckPage() {
             >
               Generate more
             </Button>
+          )}
+          {cards.length > 0 && (
+            <a href={`/api/decks/${deck.id}/anki`} download className={buttonClass("secondary")} title="Download this deck for Anki, AnkiDroid or AnkiMobile">
+              <Download className="size-4" aria-hidden /> Export to Anki
+            </a>
           )}
           {cards.length > 0 && <ButtonLink href={`/flashcards/review?deck=${deck.id}`}>Study deck</ButtonLink>}
         </div>
