@@ -43,6 +43,7 @@ next-env.d.ts
 
 # LectureLab local data (database + uploaded course files). Never commit.
 /data/
+/.demo-data/
 /test-fixtures/out/
 tsconfig.tsbuildinfo
 
