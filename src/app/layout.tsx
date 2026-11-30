@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/bricolage-grotesque/opsz.css";
 import "./globals.css";
 import { AppShell } from "@/components/shell";
 import { ToastProvider } from "@/components/overlay";

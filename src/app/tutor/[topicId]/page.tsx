@@ -38,6 +38,8 @@ import { Markdown, MasteryBadge, sourceHref, type Mastery, type SourceRef } from
 import { Modal, useToast } from "@/components/overlay";
 import { MarginStatus, useSavedFlash, type MarginState } from "@/components/margin";
 import { FasterModelOffer, QuickRepliesToggle } from "@/components/speed";
+import { burst } from "@/components/celebrate";
+import { playSound } from "@/lib/sounds";
 import { ApiError, api, readStream, useApi } from "@/lib/client";
 
 type Status = "streaming" | "complete" | "interrupted" | "failed";
@@ -500,6 +502,11 @@ function TutorInner() {
           if (ok && item?.status === "complete") {
             setSavedWhat({ text: kind === "lesson" ? "Lesson stored on this computer" : "Answer stored on this computer" });
             flashSaved();
+            // Lesson finished: a small celebration (only after it's stored).
+            if (kind === "lesson") {
+              burst({ x: 0.4, y: 0.25 }, 0.6);
+              playSound("celebrate");
+            } else playSound("saved");
           }
         } catch {
           /* keep what we have */
@@ -683,6 +690,7 @@ function TutorInner() {
       if (r.savedMessageIds.includes(messageId)) {
         setSavedWhat({ text: r.alreadySaved ? "Already in your Notes" : "Saved to Notes", noteId: r.note?.id });
         flashSaved();
+        playSound("saved");
       }
       setNotesTick((t) => t + 1);
     } catch (e) {
@@ -846,7 +854,7 @@ function TutorInner() {
                 )
               }
             />
-            <div className="space-y-5 p-5 pt-4">
+            <div className="space-y-5 p-5 pt-4" data-animate>
               {chat.map((m) => {
                 if (m.role === "user")
                   return (

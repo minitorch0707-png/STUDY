@@ -271,7 +271,7 @@ function Materials({ data, reload }: { data: CourseData; reload: () => void }) {
       {[...grouped.entries()].map(([group, docs]) => (
         <Card key={group}>
           <div className="border-b border-border px-5 py-3 text-[13px] font-semibold text-text-2">{group}</div>
-          <ul className="divide-y divide-border">
+          <ul className="divide-y divide-border" data-animate>
             {docs.map((d) => (
               <DocRow key={d.id} d={d} onChange={reload} />
             ))}
@@ -308,7 +308,7 @@ function Topics({ data }: { data: CourseData }) {
           <div className="flex items-center gap-2 border-b border-border px-5 py-3 text-[13px] font-semibold text-text-2">
             <FileText className="size-3.5" /> {g}
           </div>
-          <ul className="divide-y divide-border">
+          <ul className="divide-y divide-border" data-animate>
             {topics.map((t) => (
               <li key={t.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
                 <div className="min-w-0 flex-1">
@@ -365,7 +365,7 @@ function Dates({ data, reload }: { data: CourseData; reload: () => void }) {
             <div className="text-sm font-semibold">Found in your syllabus — please check</div>
             <p className="text-xs text-muted">These were detected automatically. Confirm the ones that are right before they&apos;re used for planning.</p>
           </div>
-          <ul className="divide-y divide-border">
+          <ul className="divide-y divide-border" data-animate>
             {pending.map((e) => (
               <li key={e.id} className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center">
                 <div className="min-w-0 flex-1">
@@ -402,7 +402,7 @@ function Dates({ data, reload }: { data: CourseData; reload: () => void }) {
           </Button>
         </div>
         {confirmed.length ? (
-          <ul className="divide-y divide-border">
+          <ul className="divide-y divide-border" data-animate>
             {confirmed.map((e) => (
               <li key={e.id} className="flex items-center gap-3 px-5 py-3">
                 <div className="w-14 text-center">

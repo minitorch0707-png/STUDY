@@ -9,16 +9,20 @@
  *
  * The stand-in AI streams a fixed, realistic answer slowly (so loading and
  * streaming states are visible) and fills structured requests with placeholder
- * values. It only listens on 127.0.0.1. Demo data lives in ./.demo-data and
+ * values. It only listens on 127.0.0.1. Demo data lives in ~/.lecturelab-demo (LECTURELAB_DEMO_DIR) and
  * never touches a real install.
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
+import os from "node:os";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const DATA = path.join(ROOT, ".demo-data");
+// Kept outside the project folder: the dev server watches everything in it
+// (node_modules/.cache included), so database writes there make it rebuild and
+// reload the page in a loop.
+const DATA = process.env.LECTURELAB_DEMO_DIR || path.join(os.homedir(), ".lecturelab-demo");
 const AI_PORT = Number(process.env.DEMO_AI_PORT || 11998);
 const APP_PORT = Number(process.env.PORT || 3000);
 const DELAY = Number(process.env.DEMO_AI_DELAY_MS || 60); // per word; raise it to study loading states
@@ -167,6 +171,6 @@ async function seed() {
     }
     await call(`/api/courses/${course.id}/documents`, { method: "POST", body: form });
   }
-  console.log(`\n  Demo ready: ${BASE}  (stand-in AI, sample data in .demo-data/)\n`);
+  console.log(`\n  Demo ready: ${BASE}  (stand-in AI, sample data in ${DATA})\n`);
 }
 seed().catch((e) => console.error("Demo seeding failed:", e.message));

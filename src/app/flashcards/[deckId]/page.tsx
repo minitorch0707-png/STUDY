@@ -122,7 +122,7 @@ export default function DeckPage() {
         </Card>
       ) : (
         <Card>
-          <ul className="divide-y divide-border">
+          <ul className="divide-y divide-border" data-animate>
             {cards.map((c) => (
               <li key={c.id} className="px-5 py-4">
                 {editing === c.id ? (

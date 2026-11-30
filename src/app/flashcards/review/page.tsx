@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, FileText, RotateCcw, Shuffle } from "lucide-react";
 import { Celebrate } from "@/components/celebrate";
+import { playSound } from "@/lib/sounds";
 import { Button, ButtonLink, Card, EmptyState, Kbd, ProgressBar, Skeleton, cn } from "@/components/ui";
 import { CourseDot } from "@/components/learning";
 import { api, useApi } from "@/lib/client";
@@ -70,6 +71,7 @@ function Review() {
     async (rating: 1 | 2 | 3 | 4) => {
       if (!card || !flipped) return;
       const durationMs = Date.now() - shownAt.current;
+      playSound(rating >= 3 ? "correct" : "tap");
       setFlipped(false);
       // "Again" cards come back later in this same session (learning steps).
       setQueue((q) => {
@@ -128,7 +130,7 @@ function Review() {
         <Card className="mt-8">
           {stats.total ? (
             <EmptyState
-              hero={<Celebrate label="Deck cleared" />}
+              hero={<Celebrate label="Deck cleared" badge="party" />}
               title="Session complete!"
               body={`You reviewed ${stats.total} card${stats.total > 1 ? "s" : ""}${stats.again ? ` and repeated ${stats.again} you found tricky` : ""}. They're scheduled to come back right before you'd forget them.`}
               action={

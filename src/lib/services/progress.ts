@@ -2,6 +2,7 @@ import "server-only";
 import { db, nowIso } from "@/lib/db";
 import { STATUS_LABEL } from "@/lib/learning/mastery";
 import { listTopics } from "./topics";
+import { addDays, localDateIso } from "@/lib/dates";
 
 export type Recommendation = {
   id: string;
@@ -125,20 +126,50 @@ export function dashboard() {
   return { recommendations: recommendations(5), plan: todaysPlanItems(), struggling, upcoming: upcomingEvents(4), flashcards: { due, fresh }, streak, onboarding };
 }
 
+/**
+ * Study activity per local calendar day (lessons, answers, quiz questions,
+ * flashcard reviews, tutor questions). Timestamps are stored in UTC, so they're
+ * bucketed by the student's local date here.
+ */
+export function studyDays(sinceDays = 400): Map<string, number> {
+  const since = new Date(Date.now() - sinceDays * 86_400_000).toISOString();
+  const rows = db()
+    .prepare(
+      `SELECT created_at t FROM learning_events WHERE created_at >= ?
+       UNION ALL SELECT reviewed_at FROM reviews WHERE reviewed_at >= ?
+       UNION ALL SELECT created_at FROM chat_messages WHERE role = 'user' AND created_at >= ?`,
+    )
+    .all(since, since, since) as { t: string }[];
+  const days = new Map<string, number>();
+  for (const r of rows) {
+    const d = localDateIso(new Date(r.t));
+    days.set(d, (days.get(d) ?? 0) + 1);
+  }
+  return days;
+}
+
+/** Heatmap data for the last ~26 weeks, oldest first, with intensity levels 0–4. */
+export function studyHeatmap(weeks = 26) {
+  const days = studyDays(weeks * 7 + 7);
+  const end = localDateIso();
+  const out: { date: string; count: number; level: number }[] = [];
+  for (let i = weeks * 7 - 1; i >= 0; i--) {
+    const date = addDays(end, -i);
+    const count = days.get(date) ?? 0;
+    out.push({ date, count, level: count === 0 ? 0 : count < 5 ? 1 : count < 15 ? 2 : count < 30 ? 3 : 4 });
+  }
+  return out;
+}
+
+/** Consecutive local days with study activity, ending today (or yesterday, so it isn't lost before you study today). */
 export function studyStreak(): number {
-  const days = new Set(
-    (db()
-      .prepare(
-        `SELECT DISTINCT substr(created_at, 1, 10) d FROM learning_events UNION SELECT DISTINCT substr(reviewed_at, 1, 10) FROM reviews`,
-      )
-      .all() as { d: string }[]).map((r) => r.d),
-  );
+  const days = studyDays(400);
+  let d = localDateIso();
+  if (!days.has(d)) d = addDays(d, -1);
   let n = 0;
-  const d = new Date(today() + "T00:00:00Z");
-  if (!days.has(today())) d.setUTCDate(d.getUTCDate() - 1); // streak still alive if you studied yesterday
-  while (days.has(d.toISOString().slice(0, 10))) {
+  while (days.has(d)) {
     n++;
-    d.setUTCDate(d.getUTCDate() - 1);
+    d = addDays(d, -1);
   }
   return n;
 }
@@ -223,5 +254,6 @@ export function progressReport(courseId?: string) {
     flashcards: { total: cardTotals.total, mastered: cardTotals.mastered ?? 0, unseen: cardTotals.unseen ?? 0, accuracy30d: totalReviews ? totalCorrect / totalReviews : null, reviews30d: totalReviews },
     recommendations: recommendations(6),
     streak: studyStreak(),
+    heatmap: studyHeatmap(),
   };
 }

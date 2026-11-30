@@ -167,7 +167,7 @@ function DashboardInner() {
                 <Skeleton className="h-14" />
               </div>
             ) : data?.plan.length ? (
-              <ul className="divide-y divide-border">
+              <ul className="divide-y divide-border" data-animate>
                 {data.plan.map((i) => (
                   <li key={i.id} className="flex items-center gap-3 px-2 py-2.5">
                     <button onClick={() => toggle(i.id, !i.done)} aria-label={i.done ? "Mark not done" : "Mark done"} className="text-muted hover:text-primary">
@@ -184,7 +184,7 @@ function DashboardInner() {
                 ))}
               </ul>
             ) : (
-              <ul className="space-y-1.5">
+              <ul className="space-y-1.5" data-animate>
                 {data?.recommendations.map((r) => {
                   const Icon = REC_ICON[r.kind] ?? Lightbulb;
                   return (
@@ -247,7 +247,7 @@ function DashboardInner() {
           <CardHeader title="What you're struggling with" subtitle="Based on your actual quiz, check and flashcard answers" icon={<TrendingDown className="size-4" />} />
           <div className="p-5 pt-4">
             {data?.struggling.length ? (
-              <ul className="space-y-3.5">
+              <ul className="space-y-3.5" data-animate>
                 {data.struggling.map((t) => (
                   <li key={t.id} className="flex items-center gap-4">
                     <div className="min-w-0 flex-1">

@@ -7,6 +7,7 @@ import { Menu, Monitor, Moon, Sparkles, Sun, X } from "lucide-react";
 import { cn } from "./ui";
 import { openUpgrade, useApi } from "@/lib/client";
 import { ActivityEntry } from "./activity";
+import autoAnimate from "@formkit/auto-animate";
 
 /** Icons from the hand-authored LectureLab sprite (public/brand/icons.svg). */
 export type SpriteIcon = "home" | "courses" | "tutor" | "notes" | "practice" | "cards" | "calendar" | "grades" | "upload" | "settings" | "citation" | "activity" | "offline" | "resume";
@@ -186,7 +187,27 @@ function SidebarFooter({ mobile }: { mobile?: boolean }) {
   );
 }
 
+/**
+ * Smooth list animations: any element marked data-animate gets AutoAnimate
+ * (items glide in, out and into new positions). AutoAnimate turns itself off
+ * when the student prefers reduced motion.
+ */
+function useListAnimations() {
+  useEffect(() => {
+    const apply = () =>
+      document.querySelectorAll<HTMLElement>("[data-animate]:not([data-animated])").forEach((el) => {
+        el.dataset.animated = "1";
+        autoAnimate(el, { duration: 220, easing: "cubic-bezier(0.2, 0.75, 0.25, 1)" });
+      });
+    apply();
+    const mo = new MutationObserver(apply);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, []);
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
+  useListAnimations();
   const [open, setOpen] = useState(false);
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);

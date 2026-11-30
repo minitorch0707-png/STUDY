@@ -7,8 +7,11 @@ import { Activity, ArrowRight, BarChart3, Clock, Flame, Info, Layers, Lightbulb,
 import { ButtonLink, Card, CardHeader, EmptyState, PageHeader, Select, Skeleton } from "@/components/ui";
 import { MasteryBadge, MasteryBar, type Mastery } from "@/components/learning";
 import { formatDate, useApi } from "@/lib/client";
+import { Emoji } from "@/components/celebrate";
+import { StudyHeatmap } from "@/components/heatmap";
 
 interface Report {
+  heatmap: { date: string; count: number; level: number }[];
   scores: { id: string; at: string; pct: number; title: string; course_title: string }[];
   topics: { id: string; title: string; course_id: string; importance: number; mastery: Mastery }[];
   activity: { day: string; minutes: number; reviews: number; accuracy: number | null }[];
@@ -62,9 +65,12 @@ export default function ProgressPage() {
       {loading && !data ? (
         <Skeleton className="h-96" />
       ) : !hasAny ? (
+        <div className="space-y-5">
+        {data?.heatmap.some((d) => d.count > 0) && <StudyHeatmap days={data.heatmap} streak={data.streak} />}
         <Card>
           <EmptyState art="no-progress" title="No results yet" body="Take a practice quiz or review some flashcards. Your scores, strengths and weak spots will show up here." action={<div className="flex flex-wrap justify-center gap-2"><ButtonLink href="/exams/new">Start a practice exam</ButtonLink><ButtonLink href="/flashcards" variant="secondary">Review flashcards</ButtonLink></div>} />
         </Card>
+        </div>
       ) : (
         data && (
           <div className="space-y-5">
@@ -72,8 +78,10 @@ export default function ProgressPage() {
               <Stat icon={<Target className="size-3.5" />} label="Recent quiz average" value={avg != null ? `${avg}%` : "—"} hint={data.scores.length ? `last ${Math.min(5, data.scores.length)} quizzes` : "no quizzes yet"} />
               <Stat icon={<Layers className="size-3.5" />} label="Flashcard accuracy" value={data.flashcards.accuracy30d != null ? `${Math.round(data.flashcards.accuracy30d * 100)}%` : "—"} hint={`${data.flashcards.reviews30d} reviews · 30 days`} />
               <Stat icon={<Clock className="size-3.5" />} label="Measured study time" value={`${Math.floor(minutes30 / 60)}h ${minutes30 % 60}m`} hint="last 30 days" />
-              <Stat icon={<Flame className="size-3.5" />} label="Study streak" value={`${data.streak} day${data.streak === 1 ? "" : "s"}`} />
+              <Stat icon={<Emoji name="fire" size={16} />} label="Study streak" value={`${data.streak} day${data.streak === 1 ? "" : "s"}`} hint={data.streak >= 3 ? "on fire, keep it going" : undefined} />
             </div>
+
+            <StudyHeatmap days={data.heatmap} streak={data.streak} />
 
             <div className="grid gap-5 lg:grid-cols-2">
               <Card>

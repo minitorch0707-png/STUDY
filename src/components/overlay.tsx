@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircle2, AlertCircle, X } from "lucide-react";
+import { X } from "lucide-react";
+import { Toaster, toast as sonner } from "sonner";
 import { cn } from "./ui";
 
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
@@ -52,28 +53,35 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   );
 }
 
-type Toast = { id: number; message: string; tone: "success" | "error" };
-const ToastCtx = createContext<(message: string, tone?: Toast["tone"]) => void>(() => {});
+type Tone = "success" | "error";
+type ToastFn = (message: string, tone?: Tone, action?: { label: string; onClick: () => void }) => void;
+const ToastCtx = createContext<ToastFn>(() => {});
 export const useToast = () => useContext(ToastCtx);
 
+/** Toasts via Sonner: they stack, can be swiped away and can carry an action (e.g. Undo). */
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<Toast[]>([]);
-  const push = useCallback((message: string, tone: Toast["tone"] = "success") => {
-    const id = Date.now() + Math.random();
-    setToasts((t) => [...t, { id, message, tone }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), tone === "error" ? 7000 : 3500);
+  const push = useCallback<ToastFn>((message, tone = "success", action) => {
+    const opts = { duration: tone === "error" ? 7000 : 3500, action: action ? { label: action.label, onClick: action.onClick } : undefined };
+    if (tone === "error") sonner.error(message, opts);
+    else sonner.success(message, opts);
   }, []);
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2" aria-live="polite">
-        {toasts.map((t) => (
-          <div key={t.id} className="pointer-events-auto flex items-start gap-2.5 rounded-xl border border-border bg-surface px-4 py-3 text-sm shadow-pop animate-rise">
-            {t.tone === "success" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" /> : <AlertCircle className="mt-0.5 size-4 shrink-0 text-danger" />}
-            <span className="flex-1">{t.message}</span>
-          </div>
-        ))}
-      </div>
+      <Toaster
+        position="bottom-right"
+        theme="system"
+        richColors={false}
+        toastOptions={{
+          classNames: {
+            toast: "!rounded-xl !border !border-border !bg-surface !text-text !shadow-pop !font-sans",
+            description: "!text-muted",
+            actionButton: "!bg-primary !text-on-primary",
+            success: "[&_[data-icon]]:!text-success",
+            error: "[&_[data-icon]]:!text-danger",
+          },
+        }}
+      />
     </ToastCtx.Provider>
   );
 }

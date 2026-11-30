@@ -186,7 +186,7 @@ function FlashcardsInner() {
               <h2 className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-text-2">
                 <CourseDot color={decks[0].course_color} /> {course}
               </h2>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-animate>
                 {decks.map((d) => (
                   <Card key={d.id} className="group flex flex-col p-4">
                     <div className="flex items-start justify-between gap-2">

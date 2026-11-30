@@ -43,7 +43,7 @@ export default function ExamsPage() {
         </Card>
       ) : (
         <Card>
-          <ul className="divide-y divide-border">
+          <ul className="divide-y divide-border" data-animate>
             {data.map((q) => {
               const pct = q.last_attempt?.status === "graded" && q.last_attempt.max ? Math.round(((q.last_attempt.score ?? 0) / q.last_attempt.max) * 100) : null;
               return (

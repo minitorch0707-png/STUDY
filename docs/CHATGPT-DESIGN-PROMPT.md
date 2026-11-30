@@ -30,8 +30,8 @@ npm run demo                      # ready-made sample courses and topics
 The app opens at http://127.0.0.1:3000. Demo mode uses a stand-in AI (no
 download needed) that streams a sample answer, so every screen works, including
 loading and streaming states. `DEMO_AI_DELAY_MS=200 npm run demo` slows the AI
-down so you can see the waiting states properly. Demo data is in `.demo-data/`.
-Delete it (or use `--fresh`) to start over.
+down so you can see the waiting states properly. Demo data is in `~/.lecturelab-demo`.
+Use `--fresh` to start over.
 
 ## 2. Test it as a real student first (before changing anything)
 

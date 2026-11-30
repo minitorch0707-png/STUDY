@@ -280,7 +280,7 @@ function NotesInner() {
                 ))}
               </Select>
             )}
-            <ul className="space-y-1.5">
+            <ul className="space-y-1.5" data-animate>
               {notes?.map((n) => (
                 <li key={n.id}>
                   <button

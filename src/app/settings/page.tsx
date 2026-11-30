@@ -6,6 +6,7 @@ import { Badge, Button, Card, CardHeader, ErrorNote, Field, InfoNote, Input, Pag
 import { ThemeToggle } from "@/components/shell";
 import { Margin, useMarginVisible } from "@/components/margin";
 import { FasterModelOffer } from "@/components/speed";
+import { playSound, setSoundsEnabled, soundsEnabled } from "@/lib/sounds";
 import { LicenseForm, useLicense } from "@/components/pro";
 import { Copy, LifeBuoy, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -516,6 +517,7 @@ export default function SettingsPage() {
             </div>
           </Card>
           <MarginSetting />
+          <SoundSetting />
         </section>
 
         <section id="models">
@@ -589,6 +591,31 @@ function MarginSetting() {
         </div>
       </div>
       <input type="checkbox" role="switch" aria-label="Show Margin" checked={visible} onChange={(e) => setVisible(e.target.checked)} className="size-5 accent-[var(--primary)]" />
+    </Card>
+  );
+}
+
+function SoundSetting() {
+  const [on, setOn] = useState(false);
+  useEffect(() => setOn(soundsEnabled()), []);
+  return (
+    <Card className="mt-3 flex items-center justify-between gap-4 p-5">
+      <div>
+        <div className="text-sm font-medium">Sounds</div>
+        <div className="text-xs text-muted">Soft chimes when you save, get a card right, or finish a session.</div>
+      </div>
+      <input
+        type="checkbox"
+        role="switch"
+        aria-label="Sounds"
+        checked={on}
+        onChange={(e) => {
+          setOn(e.target.checked);
+          setSoundsEnabled(e.target.checked);
+          if (e.target.checked) playSound("saved", true);
+        }}
+        className="size-5 accent-[var(--primary)]"
+      />
     </Card>
   );
 }
