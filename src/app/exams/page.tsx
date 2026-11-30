@@ -39,7 +39,7 @@ export default function ExamsPage() {
         <Skeleton className="h-60" />
       ) : !data?.length ? (
         <Card>
-          <EmptyState icon={<ClipboardCheck className="size-5" />} title="No practice exams yet" body="Choose topics, question types and difficulty — LectureLab writes a fresh exam from your slides and marks it for you." action={<ButtonLink href="/exams/new">Create your first exam</ButtonLink>} />
+          <EmptyState art="no-exams" title="No practice exams yet" body="Choose topics, question types and difficulty — LectureLab writes a fresh exam from your slides and marks it for you." action={<ButtonLink href="/exams/new">Create your first exam</ButtonLink>} />
         </Card>
       ) : (
         <Card>

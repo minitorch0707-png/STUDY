@@ -25,3 +25,7 @@ Original LectureLab project artwork. No external fonts, scripts, or assets. Use 
 [Interactive preview](preview.html)
 
 ![Preview in light and dark](preview.png)
+
+## Built in (Claude, 2026-11-30)
+
+Built in: replaced `public/brand/icons.svg` (same ids, plus citation, activity, offline, resume).

@@ -140,12 +140,48 @@ h1,
   border-radius: 6px;
 }
 
-/* Margin: short CSS transitions on a few SVG layers. */
+/* Celebrations: confetti burst under 1.2 s (design/assets/celebrations). */
+.celebrate__burst {
+  position: absolute;
+  inset: 50% auto auto 50%;
+}
+.celebrate__burst i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  opacity: 0;
+  animation: confetti 0.95s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+}
+@keyframes confetti {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 14px)) rotate(var(--r)) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .celebrate__burst {
+    display: none;
+  }
+}
+
+/* Empty-state art: a short entrance (design/assets/empty-states). */
+.empty-art {
+  animation: rise 0.3s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+/* Margin: short CSS transitions on a few SVG layers (design/assets/margin). */
 .margin__body,
 .margin__eyes,
-.margin__check {
+.margin__badge {
   transform-box: fill-box;
-  transition: transform 0.35s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.25s ease;
+  transition: transform 0.35s cubic-bezier(0.2, 0.75, 0.25, 1), opacity 0.25s ease;
 }
 .margin__body {
   transform-origin: 50% 100%;
@@ -156,20 +192,39 @@ h1,
 .margin--ready .margin__eyes {
   animation: margin-blink 6s infinite;
 }
-.margin--studying .margin__body {
-  transform: rotate(9deg) translateY(1px);
+.margin--writing .margin__body {
+  transform: rotate(7deg) translateY(1px);
 }
-.margin--studying .margin__eyes {
-  transform: translate(1.5px, 2px);
+.margin--thinking .margin__body {
+  transform: rotate(-3deg);
 }
-.margin__check {
+.margin--sleepy .margin__body {
+  transform: rotate(-6deg) translateY(2px);
+}
+.margin__badge {
   transform-origin: center;
-  opacity: 0;
-  transform: translateY(6px) scale(0.6);
+  animation: margin-pop 0.32s cubic-bezier(0.2, 0.75, 0.25, 1.4) both;
 }
-.margin--saved .margin__check {
-  opacity: 1;
-  transform: none;
+.margin--saved .margin__body,
+.margin--streak .margin__body {
+  animation: margin-hop 0.5s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+.margin--saved .margin__corner,
+.margin--streak .margin__corner {
+  transform-box: fill-box;
+  transform-origin: 0 100%;
+  animation: margin-corner 0.4s ease both;
+}
+.margin__dot1 {
+  animation: margin-dot 1.2s ease-in-out infinite;
+}
+.margin__dot2 {
+  animation: margin-dot 1.2s ease-in-out 0.3s infinite;
+}
+.margin__pencil {
+  transform-box: fill-box;
+  transform-origin: 0 100%;
+  animation: margin-scribble 0.6s ease-in-out infinite alternate;
 }
 @keyframes margin-blink {
   0%, 94%, 100% {
@@ -179,14 +234,51 @@ h1,
     transform: scaleY(0.1);
   }
 }
+@keyframes margin-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes margin-hop {
+  0%, 100% {
+    transform: none;
+  }
+  40% {
+    transform: translateY(-5px) rotate(-3deg);
+  }
+}
+@keyframes margin-corner {
+  0%, 100% {
+    transform: none;
+  }
+  45% {
+    transform: rotate(-12deg);
+  }
+}
+@keyframes margin-dot {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes margin-scribble {
+  to {
+    transform: rotate(-10deg) translateX(-2px);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .margin__eyes {
+  .margin *,
+  .margin__body {
     animation: none !important;
-  }
-  .margin--studying .margin__body,
-  .margin--studying .margin__eyes {
-    transform: none;
+    transform: none !important;
   }
   *,
   *::before,

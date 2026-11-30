@@ -4,6 +4,7 @@ import clsx from "clsx";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { forwardRef, type ComponentProps, type ReactNode } from "react";
+import { Margin } from "./margin";
 
 export const cn = clsx;
 
@@ -127,10 +128,27 @@ export function ProgressBar({ value, tone = "primary", className, label }: { val
   );
 }
 
-export function EmptyState({ icon, title, body, action, className }: { icon: ReactNode; title: string; body?: ReactNode; action?: ReactNode; className?: string }) {
+export type EmptyArt = "no-activity" | "no-cards-due" | "no-courses" | "no-decks" | "no-documents" | "no-events" | "no-exams" | "no-grades" | "no-notes" | "no-plan" | "no-progress" | "no-topics";
+
+/**
+ * Empty screens: the illustration from public/brand/empty.svg with Margin
+ * peeking in, a plain title, and one real next action.
+ */
+export function EmptyState({ icon, art, hero, title, body, action, className }: { icon?: ReactNode; art?: EmptyArt; hero?: ReactNode; title: string; body?: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cn("flex flex-col items-center justify-center text-center px-6 py-12", className)}>
-      <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-primary-soft text-primary-text">{icon}</div>
+      {hero ? (
+        <div className="mb-3">{hero}</div>
+      ) : art ? (
+        <div className="empty-art relative mb-5" aria-hidden>
+          <svg viewBox="0 0 96 96" className="size-20">
+            <use href={`/brand/empty.svg#${art}`} />
+          </svg>
+          <Margin state={art === "no-cards-due" ? "saved" : "ready"} size={40} className="absolute -bottom-2 -right-6" />
+        </div>
+      ) : (
+        <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-primary-soft text-primary-text">{icon}</div>
+      )}
       <h3 className="text-[15px] font-semibold">{title}</h3>
       {body && <p className="mt-1.5 max-w-sm text-sm text-muted leading-relaxed">{body}</p>}
       {action && <div className="mt-5">{action}</div>}

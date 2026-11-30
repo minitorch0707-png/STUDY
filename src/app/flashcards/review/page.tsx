@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, FileText, PartyPopper, RotateCcw, Shuffle } from "lucide-react";
+import { ArrowLeft, FileText, RotateCcw, Shuffle } from "lucide-react";
+import { Celebrate } from "@/components/celebrate";
 import { Button, ButtonLink, Card, EmptyState, Kbd, ProgressBar, Skeleton, cn } from "@/components/ui";
 import { CourseDot } from "@/components/learning";
 import { api, useApi } from "@/lib/client";
@@ -127,7 +128,7 @@ function Review() {
         <Card className="mt-8">
           {stats.total ? (
             <EmptyState
-              icon={<PartyPopper className="size-5" />}
+              hero={<Celebrate label="Deck cleared" />}
               title="Session complete!"
               body={`You reviewed ${stats.total} card${stats.total > 1 ? "s" : ""}${stats.again ? ` and repeated ${stats.again} you found tricky` : ""}. They're scheduled to come back right before you'd forget them.`}
               action={
@@ -141,7 +142,7 @@ function Review() {
             />
           ) : (
             <EmptyState
-              icon={<RotateCcw className="size-5" />}
+              art="no-cards-due"
               title="Nothing due right now"
               body="You're all caught up. Turn on cram mode to study every card anyway."
               action={<Button onClick={() => setCram(true)}>Cram all cards</Button>}

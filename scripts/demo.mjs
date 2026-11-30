@@ -29,39 +29,71 @@ if (fresh) fs.rmSync(DATA, { recursive: true, force: true });
 fs.mkdirSync(DATA, { recursive: true });
 
 // ---------------------------------------------------------------- stand-in AI (Ollama-compatible)
+// The sample files are Criminal Law (LAW 101), so every stand-in answer is too.
 const ANSWER = `## In a nutshell
 
-Price elasticity of demand measures how strongly the quantity people buy reacts when the price changes [S1].
+**Mens rea** is the guilty mind: the mental element the prosecution must prove alongside the guilty act (actus reus) [S1].
 
 ## Key concepts
 
-- Elasticity compares **percentage** changes, not absolute ones [S1].
-- When the absolute value is greater than 1, demand is **elastic**: a 10% price rise cuts quantity by more than 10% [S1].
-- Goods with many close substitutes tend to have more elastic demand than necessities.
+- **Intention**: the defendant aimed to bring about the result, or saw it as virtually certain [S1].
+- **Recklessness**: the defendant was aware of a risk and unreasonably took it anyway [S1].
+- Mens rea and actus reus must happen **at the same time** (the coincidence principle) [S2].
 
 ## Recap
 
-- Elastic: |E| > 1. Inelastic: |E| < 1 [S1].
-- Revenue falls when price rises on elastic demand.`;
+- Guilty act + guilty mind, at the same time [S1].
+- Intention is harder to prove than recklessness.`;
 
 const words = ANSWER.split(/(?<=\s)/);
 const MODELS = ["qwen3:4b-instruct-2507-q4_K_M", "qwen3:4b", "nomic-embed-text:latest", "gemma3:4b"];
-function fake(schema) {
+
+let batch = 0;
+const LAW = {
+  topics: ["Mens rea", "Actus reus", "Causation", "Strict liability"],
+  terms: ["Mens rea", "Actus reus", "Recklessness", "Intention", "Causation", "Omission"],
+  defs: ["The guilty mind", "The guilty act", "Knowingly taking an unjustified risk", "Aiming to bring about a result", "The link between act and result", "A failure to act where there is a duty"],
+};
+/** A pool of distinct, valid questions (MCQ, true/false, short answer, matching), handed out in turn. */
+const POOL = [
+  { type: "mcq", prompt: "Which mental state requires that the defendant was aware of a risk and took it unreasonably?", options: ["Recklessness", "Intention", "Negligence", "Strict liability"], correctIndex: 0, explanation: "Recklessness is conscious, unjustified risk-taking [S1]." },
+  { type: "true_false", prompt: "For most offences the guilty act and the guilty mind must happen at the same time.", correctBoolean: true, explanation: "This is the coincidence principle [S2]." },
+  { type: "short_answer", prompt: "Explain the difference between direct and oblique intention, with an example.", modelAnswer: "Direct intention means aiming at the result; oblique intention means foreseeing the result as a virtual certainty of one's actions.", rubric: ["Defines direct intention as aiming at the result", "Defines oblique intention as virtual certainty", "Gives a relevant example"], explanation: "See the lecture on intention [S1]." },
+  { type: "matching", prompt: "Match each criminal law term to its meaning.", pairs: [0, 1, 2].map((i) => ({ left: LAW.terms[i], right: LAW.defs[i] })), explanation: "Core vocabulary from the lecture [S1]." },
+  { type: "mcq", prompt: "What does the prosecution have to prove for actus reus?", options: ["A voluntary guilty act or omission", "A guilty state of mind", "A previous conviction", "A confession"], correctIndex: 0, explanation: "Actus reus is the physical element [S1]." },
+  { type: "true_false", prompt: "A strict liability offence requires proof of intention for every element.", correctBoolean: false, explanation: "Strict liability needs no mens rea for at least one element [S2]." },
+  { type: "mcq", prompt: "When can a failure to act (an omission) be criminal?", options: ["When the defendant had a legal duty to act", "Whenever someone is harmed nearby", "Only on public roads", "Never under common law"], correctIndex: 0, explanation: "Omissions need a duty, e.g. by contract or relationship [S1]." },
+  { type: "short_answer", prompt: "Describe the 'but for' test in causation.", modelAnswer: "The result would not have happened but for the defendant's conduct, so their act is a factual cause.", rubric: ["States the result would not have occurred without the act", "Links it to factual causation"], explanation: "Causation lecture [S2]." },
+];
+function questions() {
+  const out = [];
+  for (let k = 0; k < 4; k++) out.push({ ...POOL[(batch + k) % POOL.length], sourceId: "S1", difficulty: "medium" });
+  batch += 4;
+  return { questions: out };
+}
+/** Generic structured answers: fill each field with readable, varied law content. */
+function fake(schema, key = "", i = 0) {
   if (!schema || typeof schema !== "object") return null;
-  if (schema.anyOf) return fake(schema.anyOf.find((s) => s.type !== "null") ?? schema.anyOf[0]);
-  if (schema.type === "object") return Object.fromEntries(Object.entries(schema.properties ?? {}).map(([k, v]) => [k, fake(v)]));
-  if (schema.type === "array") return Array.from({ length: Math.max(schema.minItems ?? 0, 3) }, (_, i) => fakeAt(schema.items, i));
-  if (schema.type === "string") return schema.enum ? schema.enum[0] : "Elasticity of demand";
-  if (schema.type === "integer" || schema.type === "number") return schema.minimum ?? 1;
+  if (schema.anyOf) return fake(schema.anyOf.find((s) => s.type !== "null") ?? schema.anyOf[0], key, i);
+  if (schema.type === "object") return Object.fromEntries(Object.entries(schema.properties ?? {}).map(([k, v]) => [k, fake(v, k, i)]));
+  if (schema.type === "array") {
+    const n = /options/i.test(key) ? 4 : Math.max(schema.minItems ?? 0, 3);
+    return Array.from({ length: n }, (_, j) => fake(schema.items, key, j));
+  }
+  if (schema.type === "string") {
+    if (schema.enum) return schema.enum[0];
+    if (/title|name|topic/i.test(key)) return LAW.topics[i % LAW.topics.length];
+    if (/front|term|question|prompt/i.test(key)) return `What is ${LAW.terms[i % LAW.terms.length].toLowerCase()}?`;
+    if (/back|answer|definition/i.test(key)) return `${LAW.defs[i % LAW.defs.length]} [S1].`;
+    if (/option/i.test(key)) return LAW.terms[i % LAW.terms.length];
+    if (/date/i.test(key)) return null;
+    return `${LAW.defs[i % LAW.defs.length]} — from your lecture [S1].`;
+  }
+  if (schema.type === "integer" || schema.type === "number") return /index/i.test(key) ? 0 : (schema.minimum ?? 1);
   if (schema.type === "boolean") return false;
   return null;
 }
-const fakeAt = (schema, i) => {
-  const v = fake(schema);
-  if (v && typeof v === "object" && "title" in v) v.title = ["Elasticity", "Market equilibrium", "Consumer surplus"][i % 3];
-  if (v && typeof v === "object" && "options" in v && Array.isArray(v.options)) v.options = ["Elastic", "Inelastic", "Unit elastic", "Perfectly inelastic"];
-  return v;
-};
+const structured = (format) => (format?.properties?.questions ? questions() : fake(format));
 const readBody = (req) => new Promise((ok) => { let s = ""; req.on("data", (d) => (s += d)); req.on("end", () => { try { ok(s ? JSON.parse(s) : {}); } catch { ok({}); } }); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -81,7 +113,7 @@ http
     }
     if (req.url === "/api/chat") {
       if (!b.stream) {
-        const content = b.format ? JSON.stringify(fake(b.format)) : "Elasticity measures responsiveness of quantity to price [S1].";
+        const content = b.format ? JSON.stringify(structured(b.format)) : "Mens rea is the guilty mind that must accompany the guilty act [S1].";
         await sleep(400);
         return json({ model: b.model, message: { content }, done: true, prompt_eval_count: 600, eval_count: 80, eval_duration: 2e9 });
       }
@@ -126,8 +158,8 @@ async function seed() {
   if (courses.length === 0) {
     await call("/api/settings", jsonInit("PATCH", { chatModel: MODELS[0] }));
     await call("/api/setup/complete", jsonInit("POST", { chatModel: MODELS[0], embeddingModel: "nomic-embed-text" })).catch(() => {});
-    const course = await call("/api/courses", jsonInit("POST", { title: "Microeconomics", code: "ECON 1006" }));
-    await call("/api/courses", jsonInit("POST", { title: "Criminal Law", code: "LAW 101" })).catch(() => {});
+    // Matches the sample files (all Criminal Law), so answers and citations agree.
+    const course = await call("/api/courses", jsonInit("POST", { title: "Criminal Law", code: "LAW 101" }));
     const form = new FormData();
     for (const f of ["Reading - Actus Reus.pdf", "Week 3 - Lecture 3 - Mens Rea.pptx", "LAW101 Syllabus.docx"]) {
       const p = path.join(ROOT, "test-fixtures", "files", f);

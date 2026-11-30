@@ -151,9 +151,11 @@ function FlashcardsInner() {
             <Button variant="secondary" onClick={() => setManual(true)} icon={<Plus className="size-4" />}>
               New deck
             </Button>
-            <Button onClick={() => setGen(true)} icon={<Sparkles className="size-4" />}>
-              Generate from a topic
-            </Button>
+            {data && data.length > 0 && (
+              <Button onClick={() => setGen(true)} icon={<Sparkles className="size-4" />}>
+                Generate from a topic
+              </Button>
+            )}
           </>
         }
       />
@@ -175,7 +177,7 @@ function FlashcardsInner() {
         <Skeleton className="h-56" />
       ) : !data?.length ? (
         <Card>
-          <EmptyState icon={<Layers className="size-5" />} title="No flashcards yet" body="Generate a deck from any topic in your courses, or make your own cards." action={<Button onClick={() => setGen(true)} icon={<Sparkles className="size-4" />}>Generate from a topic</Button>} />
+          <EmptyState art="no-decks" title="No flashcards yet" body="Generate a deck from any topic in your courses, or make your own cards." action={<Button onClick={() => setGen(true)} icon={<Sparkles className="size-4" />}>Generate from a topic</Button>} />
         </Card>
       ) : (
         <div className="space-y-6">

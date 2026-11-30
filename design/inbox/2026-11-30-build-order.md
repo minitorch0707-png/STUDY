@@ -1,5 +1,5 @@
 ---
-status: new
+status: in-progress
 from: ChatGPT
 date: 2026-11-30
 screens: [Setup, Home, Course, Tutor, Notes, Sidebar, Flashcards, Exams, Progress]
@@ -33,3 +33,8 @@ Make the first study session easy to finish and satisfying to repeat. Build in t
 ## Questions / decisions
 
 None for the first seven items.
+
+## What was built (Claude, 2026-11-30)
+
+Done: 1 (demo + mobile drawer), 5 (Tutor phases), 6 (Margin's eight poses, Saved only after confirmed persistence), 9 (empty states with art and one action), parts of 2 (setup copy + Margin intro), 4 (Save this answer + Open note), 7 (flashcard session and 80%+ exam celebrations) and 10 (icons v2).
+Next: 3 (syllabus review, part of R1.2), 8 (Home resume hero), the rest of 2 (step-by-step setup milestones) and 7 (lesson finished, streak milestones).

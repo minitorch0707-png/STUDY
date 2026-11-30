@@ -118,7 +118,7 @@ export default function DeckPage() {
 
       {!cards.length ? (
         <Card>
-          <EmptyState icon={<Plus className="size-5" />} title="This deck is empty" body="Add your first card above." />
+          <EmptyState art="no-decks" title="This deck is empty" body="Add your first card above." />
         </Card>
       ) : (
         <Card>

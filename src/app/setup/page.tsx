@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Circle, Cpu, Download, GraduationCap, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import { CheckCircle2, Circle, Cpu, Download, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import { Margin } from "@/components/margin";
 import { Button, Card, ErrorNote, ProgressBar, cn } from "@/components/ui";
 import { api, readStream, useApi } from "@/lib/client";
 
@@ -103,11 +104,10 @@ export default function SetupPage() {
   return (
     <div className="mx-auto max-w-xl animate-rise py-6">
       <div className="mb-8 text-center">
-        <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 text-white shadow-card">
-          <GraduationCap className="size-7" />
-        </div>
-        <h1 className="mt-5 text-2xl font-semibold tracking-tight sm:text-3xl">Welcome to LectureLab</h1>
-        <p className="mt-2 text-[15px] text-muted">One quick setup and your private AI tutor is ready. It runs entirely on this computer: free, offline, and your files never leave it.</p>
+        {/* Meet Margin: reads while setup runs, celebrates only when everything is ready. */}
+        <Margin state={error ? "interrupted" : running ? "thinking" : "ready"} size={96} className="mx-auto" />
+        <h1 className="mt-4 text-[34px] leading-tight sm:text-[40px]">Meet Margin, your study buddy</h1>
+        <p className="mt-2 text-[15px] text-muted">One quick setup and your private AI tutor is ready. It runs entirely on this computer, for free, and your files never leave it. Setup needs the internet once; after that you can study offline.</p>
       </div>
 
       <Card className="p-6">
@@ -142,7 +142,7 @@ export default function SetupPage() {
           {running ? "Setting up… you can leave this open" : totalGB > 0.05 ? `Set everything up (${totalGB.toFixed(1)} GB download)` : "Finish setup"}
         </Button>
         {!data.engine.supported && !data.ai.reachable && <p className="mt-3 text-center text-xs text-danger">Automatic setup isn&apos;t available on this system. Install Ollama from ollama.com, then reopen this page.</p>}
-        <p className="mt-3 text-center text-xs text-muted">Depending on your internet this takes 5–20 minutes. It only happens once.</p>
+        {totalGB > 0.05 && <p className="mt-3 text-center text-xs text-muted">A one-time {totalGB.toFixed(1)} GB download: about {Math.max(2, Math.round(totalGB * 4))}–{Math.max(5, Math.round(totalGB * 10))} minutes on typical home internet.</p>}
       </Card>
 
       <div className="mt-6 grid gap-3 text-xs text-muted sm:grid-cols-3">

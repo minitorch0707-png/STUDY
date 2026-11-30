@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronLeft, CircleDashed, FileText, Loader2, RotateCcw, Send, Timer, XCircle } from "lucide-react";
 import { Badge, Button, Card, ErrorNote, InfoNote, ProgressBar, Select, Skeleton, Textarea, cn } from "@/components/ui";
 import { Markdown } from "@/components/learning";
+import { Celebrate } from "@/components/celebrate";
 import { useToast } from "@/components/overlay";
 import { api, useApi } from "@/lib/client";
 
@@ -287,6 +288,7 @@ function Results({ data, onRetake, retaking }: { data: AttemptData; onRetake: ()
           </div>
         </div>
         <div>
+          {pct >= 80 && <Celebrate label="High score" size={44} />}
           <h2 className="text-lg font-semibold">{pct >= 85 ? "Excellent work!" : pct >= 70 ? "Good result" : pct >= 50 ? "Getting there" : "Let's work on this"}</h2>
           <p className="mt-1 text-sm text-muted">
             {wrong ? `${wrong} question${wrong > 1 ? "s" : ""} to review. Retake them with fresh questions on the same ideas.` : "You got everything right — try a harder exam next."}

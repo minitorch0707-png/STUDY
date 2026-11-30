@@ -202,7 +202,7 @@ function PlannerInner() {
             <Skeleton className="h-72" />
           ) : !plans.length ? (
             <Card>
-              <EmptyState icon={<CalendarDays className="size-5" />} title="No study plan yet" body="Pick an exam and how much time you have each day. LectureLab spreads your topics out, schedules reviews, and ends with a mock exam." action={<Button onClick={() => setPlanOpen(true)} disabled={!courses?.length}>Create a study plan</Button>} />
+              <EmptyState art="no-plan" title="No study plan yet" body="Pick an exam and how much time you have each day. LectureLab spreads your topics out, schedules reviews, and ends with a mock exam." action={<Button onClick={() => setPlanOpen(true)} disabled={!courses?.length}>Create a study plan</Button>} />
             </Card>
           ) : (
             plans.map((p) => {

@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Menu, Monitor, Moon, Sparkles, Sun, X } from "lucide-react";
 import { cn } from "./ui";
 import { openUpgrade, useApi } from "@/lib/client";
 import { ActivityEntry } from "./activity";
 
 /** Icons from the hand-authored LectureLab sprite (public/brand/icons.svg). */
-export type SpriteIcon = "home" | "courses" | "tutor" | "notes" | "practice" | "cards" | "calendar" | "grades" | "upload" | "settings";
+export type SpriteIcon = "home" | "courses" | "tutor" | "notes" | "practice" | "cards" | "calendar" | "grades" | "upload" | "settings" | "citation" | "activity" | "offline" | "resume";
 export function Icon({ name, className }: { name: SpriteIcon; className?: string }) {
   return (
     <svg className={cn("size-[18px] shrink-0", className)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinejoin="round" strokeLinecap="round" aria-hidden>
@@ -44,7 +44,7 @@ const NAV_GROUPS: { label: string; items: { href: string; label: string; icon: S
     label: "Plan",
     items: [
       // Calendar opens the study planner until the full Calendar and Grades pages land.
-      { href: "/planner", label: "Calendar", icon: "calendar" },
+      { href: "/planner", label: "Study planner", icon: "calendar" },
       { href: "/progress", label: "Progress", icon: "grades" },
       { href: "/settings", label: "Settings", icon: "settings" },
     ],
@@ -190,6 +190,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLDivElement>(null);
+  // Keyboard: focus moves into the menu, Tab stays inside it, Escape closes it,
+  // and focus returns to the Menu button afterwards.
+  useEffect(() => {
+    if (!open) return;
+    const el = drawer.current;
+    el?.querySelector<HTMLElement>("[data-close]")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setOpen(false);
+      } else if (e.key === "Tab" && el) {
+        const f = [...el.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input, select, [tabindex]:not([tabindex="-1"])')];
+        if (!f.length) return;
+        if (e.shiftKey && document.activeElement === f[0]) {
+          e.preventDefault();
+          f[f.length - 1].focus();
+        } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) {
+          e.preventDefault();
+          f[0].focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    const trigger = menuButton.current;
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      trigger?.focus();
+    };
+  }, [open]);
   // Distraction-free screens
   const focus = path.startsWith("/flashcards/review") || path.startsWith("/setup");
 
@@ -211,7 +242,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {!focus && (
         <div className="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between bg-nav px-4 lg:hidden print:hidden">
           <Logo />
-          <button onClick={() => setOpen(true)} className="rounded-lg p-2 text-nav-text hover:bg-white/10" aria-label="Open menu">
+          <button ref={menuButton} onClick={() => setOpen(true)} className="rounded-lg p-2 text-nav-text hover:bg-white/10" aria-label="Open menu" aria-expanded={open}>
             <Menu className="size-5" />
           </button>
         </div>
@@ -219,10 +250,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-72 flex-col bg-nav px-4 py-5 shadow-pop">
+          <div ref={drawer} className="absolute inset-y-0 left-0 flex w-72 flex-col bg-nav px-4 py-5 shadow-pop">
             <div className="flex items-center justify-between">
               <Logo />
-              <button onClick={() => setOpen(false)} className="rounded-lg p-2 text-nav-text hover:bg-white/10" aria-label="Close menu">
+              <button data-close onClick={() => setOpen(false)} className="rounded-lg p-2 text-nav-text hover:bg-white/10" aria-label="Close menu">
                 <X className="size-5" />
               </button>
             </div>

@@ -1,5 +1,5 @@
 ---
-status: new
+status: in-progress
 from: ChatGPT
 date: 2026-11-30
 screens: [Home, Setup, Course, Tutor, Notes, Flashcards, Exams, Calendar, Progress, Settings, Sidebar]
@@ -53,3 +53,22 @@ A note save and its confirmed label were reproduced in the mobile probe. Leaving
 ## Questions / decisions
 
 None for the first three fixes.
+
+## What was built (Claude, 2026-11-30)
+
+Built:
+- **Demo answer and sources agree.** The demo now seeds one Criminal Law course from the law files, and the stand-in AI answers about mens rea with matching citations.
+- **Demo exams work.** The stand-in hands out a pool of valid, distinct questions (MCQ, true/false, short answer, matching); a 6-question exam generates in full.
+- **Mobile menu keyboard.** Focus moves to Close on open, Tab stays inside, Escape closes, focus returns to Menu (verified at 390 px).
+- **Setup copy.** "Setup needs the internet once; after that you can study offline." The time estimate only shows when there is something to download, and is based on its size.
+- **One honest phase in Tutor.** Margin and the text go Ready → "Reading your slides…" (before the first word) → "Writing…" → "Saved". The lesson and the reply placeholders use the same wording.
+- **Saved and where.** Buttons are now "Save this answer" and "Update topic summary". After a confirmed save, the status reads "Saved to Notes" with an **Open note** button.
+- **Naming.** The sidebar says "Study planner" (it opens the planner) until the real Calendar ships.
+- **Flashcards.** No duplicate "Generate from a topic" button while the empty state shows it.
+- **Progress.** The empty state links "Start a practice exam" and "Review flashcards".
+
+Still open (waits for the syllabus/calendar work, R1.2):
+- "4 dates need review" after a syllabus import, and leading the planner with dates to review.
+- Simplify the exam builder (Customize group, Pro note next to Timed).
+- Study activity: lead with study actions, tokens secondary.
+- Settings: everyday toggles above a collapsed "Models and diagnostics".

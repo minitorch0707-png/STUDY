@@ -226,7 +226,7 @@ function LessonProgress({ topicId, title, lesson, questions, checksDone, savedCo
               }
             }}
           >
-            Update notes
+            Update topic summary
           </Button>
         </div>
       </div>
@@ -431,6 +431,7 @@ function TutorInner() {
   const [checksDone, setChecksDone] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [savedFlash, flashSaved] = useSavedFlash();
+  const [savedWhat, setSavedWhat] = useState<{ text: string; noteId?: string }>({ text: "Stored on this computer" });
   const endRef = useRef<HTMLDivElement>(null);
   const loaded = useRef(false);
 
@@ -496,7 +497,10 @@ function TutorInner() {
           const d = await refresh();
           const item = kind === "lesson" ? d.lesson : d.chat.find((m) => m.id === id);
           // "Saved" only once the stored record says complete.
-          if (ok && item?.status === "complete") flashSaved();
+          if (ok && item?.status === "complete") {
+            setSavedWhat({ text: kind === "lesson" ? "Lesson stored on this computer" : "Answer stored on this computer" });
+            flashSaved();
+          }
         } catch {
           /* keep what we have */
         }
@@ -674,11 +678,11 @@ function TutorInner() {
   const saveToNotes = async (messageId: string) => {
     setSavingId(messageId);
     try {
-      const r = await api<{ savedMessageIds: string[]; alreadySaved: boolean }>(`/api/topics/${topicId}/notes`, { method: "POST", json: { messageId } });
+      const r = await api<{ savedMessageIds: string[]; alreadySaved: boolean; note: { id: string } | null }>(`/api/topics/${topicId}/notes`, { method: "POST", json: { messageId } });
       setSaved(new Set(r.savedMessageIds));
       if (r.savedMessageIds.includes(messageId)) {
+        setSavedWhat({ text: r.alreadySaved ? "Already in your Notes" : "Saved to Notes", noteId: r.note?.id });
         flashSaved();
-        toast(r.alreadySaved ? "Already in your notes" : "Saved to your notes");
       }
       setNotesTick((t) => t + 1);
     } catch (e) {
@@ -700,13 +704,16 @@ function TutorInner() {
     if (lesson && (lesson.status === "interrupted" || lesson.status === "failed")) return { kind: "lesson" as const, id: lesson.id, status: lesson.status };
     return null;
   }, [chat, lesson]);
-  const marginState: MarginState = generating ? "studying" : savedFlash ? "saved" : stopped ? "interrupted" : "ready";
+  const hasWords = streamingKeys.some((k) => (liveView.get(k)?.text.length ?? 0) > 0);
+  const marginState: MarginState = generating ? (hasWords ? "writing" : "thinking") : savedFlash ? "saved" : stopped ? "interrupted" : "ready";
   const marginMessage =
-    marginState === "studying"
-      ? "Your tutor is writing. You can switch screens — it keeps going."
-      : marginState === "saved"
-        ? "Stored on this computer"
-        : marginState === "interrupted"
+    marginState === "thinking"
+      ? "Finding the right slides first. You can switch screens; it keeps going."
+      : marginState === "writing"
+        ? "Your tutor is writing. You can switch screens; it keeps going."
+        : marginState === "saved"
+          ? savedWhat.text
+          : marginState === "interrupted"
           ? stopped!.status === "interrupted"
             ? `The ${stopped!.kind === "lesson" ? "lesson" : "answer"} stopped before it finished.`
             : `The ${stopped!.kind === "lesson" ? "lesson" : "answer"} couldn't finish.`
@@ -764,7 +771,11 @@ function TutorInner() {
               state={marginState}
               message={marginMessage}
               action={
-                marginState === "interrupted" && stopped ? (
+                marginState === "saved" && savedWhat.noteId ? (
+                  <ButtonLink href={`/notes?id=${savedWhat.noteId}`} size="sm" variant="secondary">
+                    Open note
+                  </ButtonLink>
+                ) : marginState === "interrupted" && stopped ? (
                   <Button size="sm" variant="secondary" disabled={!aiReady} onClick={() => retry(stopped.kind, stopped.id)} icon={<RotateCcw className="size-3.5" />}>
                     Retry
                   </Button>
@@ -797,7 +808,7 @@ function TutorInner() {
                   {lesson?.status === "complete" && <SourceRow text={lessonText} sources={lessonSources} onOpen={setPreview} />}
                 </>
               ) : lesson?.status === "streaming" ? (
-                <p className="text-sm text-muted">Reading your slides… the first words can take a little while on a laptop.</p>
+                <p className="text-sm text-muted">Reading your slides… the first words take a few seconds on a laptop.</p>
               ) : (
                 <div className="flex flex-col items-start gap-3 rounded-xl bg-surface-2 p-5">
                   <p className="text-sm text-text-2">Your tutor will write an introduction, explain the key concepts, give examples, highlight what your lecturer emphasised, and finish with a recap.</p>
@@ -856,7 +867,7 @@ function TutorInner() {
                     {text ? (
                       <Markdown text={text} sources={sources} onCite={setPreview} verify={m.status === "complete"} />
                     ) : m.status === "streaming" ? (
-                      <p className="text-sm text-muted">Thinking…</p>
+                      <p className="text-sm text-muted">Reading your slides…</p>
                     ) : null}
                     {m.status === "streaming" && text && <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-primary align-middle" aria-hidden />}
                     {(m.status === "interrupted" || m.status === "failed") && <StoppedNote status={m.status} error={m.error} onRetry={() => retry("msg", m.id)} disabled={!aiReady || answerBusy} />}
@@ -865,11 +876,11 @@ function TutorInner() {
                         <SourceRow text={text} sources={sources} onOpen={setPreview} inline />
                         {saved.has(m.id) ? (
                           <span className="inline-flex items-center gap-1.5 rounded-lg bg-success-soft px-2.5 py-1 text-xs font-medium text-success">
-                            <Check className="size-3.5" aria-hidden /> Saved to notes
+                            <Check className="size-3.5" aria-hidden /> Saved to Notes
                           </span>
                         ) : (
                           <Button size="sm" variant="soft" loading={savingId === m.id} onClick={() => saveToNotes(m.id)} icon={<NotebookPen className="size-3.5" />}>
-                            Save to notes
+                            Save this answer
                           </Button>
                         )}
                         {m.generation_id && (

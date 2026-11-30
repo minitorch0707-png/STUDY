@@ -56,7 +56,7 @@ export default function TutorHome() {
       <PageHeader title="AI Tutor" subtitle="Pick a topic and your tutor will teach it from your own course materials, with links back to the exact slides." />
       {courses && !courses.length ? (
         <Card>
-          <EmptyState icon={<BookOpen className="size-5" />} title="Add a course first" body="Your tutor teaches from the files you upload." action={<ButtonLink href="/courses?new=1">Create a course</ButtonLink>} />
+          <EmptyState art="no-courses" title="Add a course first" body="Your tutor teaches from the files you upload." action={<ButtonLink href="/courses?new=1">Create a course</ButtonLink>} />
         </Card>
       ) : (
         <>
@@ -94,7 +94,7 @@ export default function TutorHome() {
             </div>
           ) : !data.topics.length ? (
             <Card>
-              <EmptyState icon={<BookOpen className="size-5" />} title="No topics in this course yet" body="Upload lecture files and LectureLab will organise them into topics." action={<ButtonLink href={`/courses/${courseId}`}>Upload materials</ButtonLink>} />
+              <EmptyState art="no-topics" title="No topics in this course yet" body="Upload lecture files and LectureLab will organise them into topics." action={<ButtonLink href={`/courses/${courseId}`}>Upload materials</ButtonLink>} />
             </Card>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">

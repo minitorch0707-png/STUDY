@@ -288,7 +288,8 @@ function Topics({ data }: { data: CourseData }) {
     return (
       <Card>
         <EmptyState
-          icon={processing ? <Loader2 className="size-5 animate-spin" /> : <BookOpen className="size-5" />}
+          icon={processing ? <Loader2 className="size-5 animate-spin" /> : undefined}
+          art={processing ? undefined : "no-topics"}
           title={processing ? "Finding topics…" : "No topics yet"}
           body={processing ? "LectureLab is reading your files. Topics appear here as each file finishes." : "Upload lecture slides or notes, and LectureLab will organise them into topics you can learn and practise."}
         />

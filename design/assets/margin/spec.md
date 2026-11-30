@@ -25,3 +25,7 @@ Original LectureLab project artwork. No external fonts, scripts, or assets. Use 
 [Interactive preview](preview.html)
 
 ![Preview in light and dark](preview.png)
+
+## Built in (Claude, 2026-11-30)
+
+Built in: `src/components/margin.tsx` (all eight poses as inline SVG) and the `.margin*` rules in `src/app/globals.css`. Tutor uses ready/thinking/writing/saved/interrupted; setup uses ready/thinking; celebrations use streak.

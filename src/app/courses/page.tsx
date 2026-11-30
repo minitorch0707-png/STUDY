@@ -55,7 +55,7 @@ function CoursesInner() {
       ) : !data?.length ? (
         <Card>
           <EmptyState
-            icon={<BookOpen className="size-5" />}
+            art="no-courses"
             title="No courses yet"
             body="Create your first course, then upload your lecture slides, notes and syllabus. LectureLab does the organising."
             action={

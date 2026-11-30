@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { cn } from "./ui";
+import cn from "clsx";
 
 /**
  * Margin: a folded graph-paper bookmark with dot eyes and a cobalt corner.
@@ -9,11 +9,13 @@ import { cn } from "./ui";
  * text, so Margin is decoration on top of an accessible status line.
  *
  *  ready        still, with an occasional blink
- *  studying     leans forward while the tutor is writing
- *  saved        raises a small check, only after the app confirmed a save
+ *  thinking     reading the sources, before the first word arrives
+ *  writing      leans forward with a pencil while the tutor writes
+ *  saved        happy eyes and a check, only after the app confirmed a save
  *  interrupted  still, next to a short status message and a retry button
+ *  confused / sleepy / streak  for missing sources, idle time and streak milestones
  */
-export type MarginState = "ready" | "studying" | "saved" | "interrupted";
+export type MarginState = "ready" | "thinking" | "writing" | "saved" | "interrupted" | "confused" | "sleepy" | "streak";
 
 const PREF = "ll-margin";
 const EVENT = "ll-margin-pref";
@@ -45,44 +47,67 @@ export function useMarginVisible() {
   return [visible, set] as const;
 }
 
+const INK = "var(--margin-ink)";
+const ACC = "var(--primary)";
+const line = { stroke: INK, strokeWidth: 3, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+const accLine = { ...line, stroke: ACC };
+const dots = (y2 = 46) => (
+  <>
+    <circle cx="40" cy="46" r="2.5" fill={INK} />
+    <circle cx="57" cy={y2} r="2.5" fill={INK} />
+  </>
+);
+
+/** Face and badge for each pose (from the design kit in design/assets/margin). */
+const POSES: Record<MarginState, { eyes: React.ReactNode; mouth: string; badge?: React.ReactNode }> = {
+  ready: { eyes: dots(), mouth: "M44 54q5 5 10 0" },
+  thinking: {
+    eyes: dots(),
+    mouth: "M45 55h8",
+    badge: (
+      <>
+        <circle className="margin__dot1" cx="81" cy="15" r="2" fill={ACC} />
+        <circle className="margin__dot2" cx="87" cy="9" r="3" fill={ACC} />
+      </>
+    ),
+  },
+  writing: { eyes: <path d="M37 46h5m12 0h5" {...line} />, mouth: "M45 54q4 3 8 0", badge: <path className="margin__pencil" d="m71 63 14-15 4 4-14 15-6 2z" {...accLine} /> },
+  saved: { eyes: <path d="m36 46 4 3 5-5m8 2 4 3 5-5" {...line} />, mouth: "M43 54q6 9 12 0", badge: <path d="m77 37 4 4 8-9" {...line} stroke="var(--success)" strokeWidth={3.5} /> },
+  interrupted: { eyes: dots(), mouth: "M44 57q5-6 10 0", badge: <path d="M83 20v8m0 5v1" {...line} stroke="var(--warning)" /> },
+  confused: { eyes: dots(43), mouth: "M44 56q4-4 9-1", badge: <path d="M78 30q0-6 5-6t5 5q0 3-4 5v3m0 5v1" {...accLine} /> },
+  sleepy: { eyes: <path d="M36 46q4 3 8 0m9 0q4 3 8 0" {...line} />, mouth: "M46 56q3-3 6 0q-3 3-6 0", badge: <path d="M77 18h9l-9 8h9" {...accLine} /> },
+  streak: { eyes: dots(), mouth: "M43 53q6 11 12 0", badge: <path d="M77 31q-3-10 5-17 0 6 3 8 5-3 3-9 10 12 1 19-6 4-12-1z" {...line} stroke="#E8590C" fill="#FFB347" /> },
+};
+
 export function Margin({ state, size = 40, className }: { state: MarginState; size?: number; className?: string }) {
+  const pose = POSES[state];
   return (
-    <svg
-      viewBox="0 0 40 48"
-      width={size}
-      height={(size * 48) / 40}
-      className={cn("margin shrink-0 overflow-visible", `margin--${state}`, className)}
-      data-state={state}
-      aria-hidden
-    >
-      <defs>
-        <pattern id="margin-grid" width="5" height="5" patternUnits="userSpaceOnUse">
-          <path d="M5 0H0V5" fill="none" stroke="var(--margin-grid)" strokeWidth="0.6" />
-        </pattern>
-      </defs>
+    <svg viewBox="0 0 96 96" width={size} height={size} className={cn("margin shrink-0 overflow-visible", `margin--${state}`, className)} data-state={state} aria-hidden fill="none">
       <g className="margin__body">
-        {/* bookmark: paper with a notch at the bottom, top-right corner folded */}
-        <path d="M6 4h20l8 8v32l-14-8-14 8z" fill="var(--margin-paper)" stroke="var(--margin-ink)" strokeWidth="1.6" strokeLinejoin="round" />
-        <path d="M6 4h20l8 8v32l-14-8-14 8z" fill="url(#margin-grid)" />
-        <path d="M26 4v8h8z" fill="var(--primary)" stroke="var(--margin-ink)" strokeWidth="1.6" strokeLinejoin="round" />
-        <g className="margin__eyes">
-          <circle cx="15" cy="21" r="1.9" fill="var(--margin-ink)" />
-          <circle cx="24" cy="21" r="1.9" fill="var(--margin-ink)" />
+        <path d="M23 12h38l14 15v56l-26-10-26 10Z" fill="var(--margin-paper)" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+        <path d="M27 31h44m-44 9h44m-44 17h44M34 18v56m11-56v53m11-53v54m10-42v46" stroke="var(--margin-grid)" strokeWidth="0.8" strokeLinecap="round" />
+        <path className="margin__corner" d="M61 12v15h14Z" fill={ACC} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+        <g className="margin__eyes">{pose.eyes}</g>
+        <path d={pose.mouth} {...line} />
+      </g>
+      {pose.badge && (
+        <g key={state} className="margin__badge">
+          {pose.badge}
         </g>
-      </g>
-      <g className="margin__check">
-        <circle cx="34" cy="34" r="6" fill="var(--success)" />
-        <path d="m31.2 34.1 2 2 3.8-4" fill="none" stroke="var(--surface)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      </g>
+      )}
     </svg>
   );
 }
 
 const TEXT: Record<MarginState, string> = {
   ready: "Ready",
-  studying: "Writing…",
+  thinking: "Reading your slides…",
+  writing: "Writing…",
   saved: "Saved",
   interrupted: "Interrupted",
+  confused: "Needs a source",
+  sleepy: "Resting",
+  streak: "On a roll",
 };
 
 /**
@@ -95,7 +120,7 @@ export function MarginStatus({ state, message, action, className }: { state: Mar
     <div className={cn("group flex items-center gap-3", className)}>
       {visible && <Margin state={state} size={30} />}
       <div className="min-w-0 text-[13px]" role="status" aria-live="polite">
-        <span className={cn("font-semibold", state === "interrupted" ? "text-warning" : state === "saved" ? "text-success" : "text-text")}>{TEXT[state]}</span>
+        <span className={cn("font-semibold", state === "interrupted" || state === "confused" ? "text-warning" : state === "saved" || state === "streak" ? "text-success" : "text-text")}>{TEXT[state]}</span>
         {message && <span className="text-muted"> · {message}</span>}
       </div>
       {action}

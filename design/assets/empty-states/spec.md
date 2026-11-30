@@ -25,3 +25,7 @@ Original LectureLab project artwork. No external fonts, scripts, or assets. Use 
 [Interactive preview](preview.html)
 
 ![Preview in light and dark](preview.png)
+
+## Built in (Claude, 2026-11-30)
+
+Built in: `public/brand/empty.svg` (sprite of all 12) and `EmptyState art="…"` in `src/components/ui.tsx`, with a small Margin beside each. Used on Courses, Tutor, Notes, Flashcards, Exams, Planner and Progress.

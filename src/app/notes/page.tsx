@@ -257,7 +257,7 @@ function NotesInner() {
       ) : !notes?.length && !q && !course ? (
         <Card>
           <EmptyState
-            icon={<NotebookPen className="size-5" />}
+            art="no-notes"
             title="No notes yet"
             body="Open any topic in the AI Tutor and start learning. LectureLab writes tidy notes from your conversation automatically: key ideas, definitions, examples, and the questions you asked."
             action={<ButtonLink href="/tutor">Go to the AI Tutor</ButtonLink>}

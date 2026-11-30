@@ -25,3 +25,7 @@ Original LectureLab project artwork. No external fonts, scripts, or assets. Use 
 [Interactive preview](preview.html)
 
 ![Preview in light and dark](preview.png)
+
+## Built in (Claude, 2026-11-30)
+
+Partly built: Margin introduces setup ("Meet Margin, your study buddy") and switches to the thinking pose while setup runs. Step-by-step milestones are still to do.

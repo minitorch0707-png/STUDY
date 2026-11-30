@@ -2,6 +2,8 @@
 
 Newest first. One line per change: date · who · what · files or pull request.
 
+- 2026-11-30 · Claude · Wrote the round-2 brief for ChatGPT (bolder art, full-fidelity mockups, hype theme option) · [brief](inbox/2026-11-30-round-2-brief-for-chatgpt.md).
+- 2026-11-30 · Claude · Built design batch 1 from the inbox: demo fixes (law answer, valid exams), keyboard-safe mobile menu, honest Tutor phases, "Saved to Notes" + Open note, Margin's 8 poses, empty-state art with Margin, confetti celebrations, icons v2, setup copy and Meet Margin header · [usability report](inbox/2026-11-30-usability-report.md) · [build order](inbox/2026-11-30-build-order.md).
 - 2026-11-30 · ChatGPT · Tested the new-student journey and documented findings with screenshots · [usability report](inbox/2026-11-30-usability-report.md).
 - 2026-11-30 · ChatGPT · Ranked ten implementation steps across the studio deliverables · [build order](inbox/2026-11-30-build-order.md).
 - 2026-11-30 · ChatGPT · Compared nine study tools and ranked offline positioning · [brief](inbox/2026-11-30-competitors.md).

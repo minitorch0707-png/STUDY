@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Activity, ArrowRight, BarChart3, Clock, Flame, Info, Layers, Lightbulb, Target } from "lucide-react";
-import { Card, CardHeader, EmptyState, PageHeader, Select, Skeleton } from "@/components/ui";
+import { ButtonLink, Card, CardHeader, EmptyState, PageHeader, Select, Skeleton } from "@/components/ui";
 import { MasteryBadge, MasteryBar, type Mastery } from "@/components/learning";
 import { formatDate, useApi } from "@/lib/client";
 
@@ -63,7 +63,7 @@ export default function ProgressPage() {
         <Skeleton className="h-96" />
       ) : !hasAny ? (
         <Card>
-          <EmptyState icon={<BarChart3 className="size-5" />} title="No results yet" body="Take a practice quiz or review some flashcards. Your scores, strengths and weak spots will show up here." />
+          <EmptyState art="no-progress" title="No results yet" body="Take a practice quiz or review some flashcards. Your scores, strengths and weak spots will show up here." action={<div className="flex flex-wrap justify-center gap-2"><ButtonLink href="/exams/new">Start a practice exam</ButtonLink><ButtonLink href="/flashcards" variant="secondary">Review flashcards</ButtonLink></div>} />
         </Card>
       ) : (
         data && (
