@@ -8,6 +8,7 @@ read at the start of every chat and built into the app.
 | --- | --- |
 | `inbox/` | Ideas, briefs, feedback, usability reports and feature requests waiting to be built. One Markdown file per idea, made from `inbox/_TEMPLATE.md`. |
 | `mockups/` | Pictures of how screens should look: PNG/JPG screenshots or mockups, and editable SVG. Link them from the inbox file that describes them. |
+| `assets/` | Ready-to-build visuals and animations: one folder each with the asset (SVG/CSS/Lottie/PNG), a `spec.md` and a `preview.html`. See `assets/README.md`. |
 | `done/` | Inbox files move here once they're built, with a note of what was done. |
 | `reference/` | Earlier handoffs and research (product spec, mockups, benchmarks). Read-only history. |
 | `LOG.md` | A running diary: who changed what, when, and why. Newest at the top. |
