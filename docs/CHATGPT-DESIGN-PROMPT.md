@@ -81,7 +81,21 @@ and explain why.
   `prefers-reduced-motion` respected, works at 390px wide, one main action per screen.
 - Use the existing design tokens (CSS variables) instead of hard-coded colours, so dark mode keeps working.
 
-## 5. How to deliver
+## 5. Save your work in the shared design workspace
+
+The repo has a shared design desk in `design/` (read `design/README.md`). Other AI
+chats pull from it, so everything you make must end up there:
+
+- **Usability reports, ideas and design directions** → one Markdown file each in
+  `design/inbox/`, made from `design/inbox/_TEMPLATE.md` (`status: new`).
+  Ideas you build yourself go in with `status: done` and a "What was built" note.
+- **Mockups and screenshots** → `design/mockups/` (PNG, or SVG when you draw it),
+  linked from the inbox file.
+- **Images the app shows** (logo, Margin, icons, illustrations, empty states) →
+  `public/brand/`, preferably as **SVG** so any AI can edit them later.
+- Add one line per change to `design/LOG.md`.
+
+## 6. How to deliver
 
 - Work on a new branch per theme (e.g. `design/home-and-onboarding`) and open
   small, separate pull requests, each with **before/after screenshots** (laptop
@@ -92,5 +106,20 @@ and explain why.
   better for students, what to look at, and anything you weren't sure about.
 - Finish with a short list of **next suggestions** you didn't do yet, ranked by impact.
 
-Start with step 2 (the usability report) and the design directions. Then
+Start by pulling `main` and reading `AGENTS.md` and `design/inbox/`. Then do step 2 (the usability report) and the design directions, saved in `design/`. Then
 implement the top-ranked fixes, beginning with first-run setup, Home and the Tutor.
+
+---
+
+## Using ordinary ChatGPT chats too
+
+Regular ChatGPT chats (with the GitHub connector turned on) can **read** the repo
+but can't save to it. Use them for brainstorming and image generation:
+
+1. Ask: *"Read minitorch0707-png/STUDY: design/README.md, design/inbox and
+   design/LOG.md. Then help me design ___. Write the result as a file following
+   design/inbox/_TEMPLATE.md."*
+2. Save what it makes into the repo on github.com: open the `design/inbox` or
+   `design/mockups` folder → **Add file → Upload files** (or **Create new file** and
+   paste the text) → **Commit changes**.
+3. The next Codex task, or Claude chat, picks it up from the inbox automatically.
