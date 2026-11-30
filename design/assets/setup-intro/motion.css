@@ -1,0 +1,4 @@
+
+@keyframes ll-setup-intro{from{opacity:.65;transform:translateY(4px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.ll-setup-intro{animation:ll-setup-intro 300ms cubic-bezier(.2,.75,.25,1) both}
+@media(prefers-reduced-motion:reduce){.ll-setup-intro,.ll-setup-intro *, .ll-setup-intro *::before,.ll-setup-intro *::after{animation:none!important;transition:none!important;transform:none!important}}

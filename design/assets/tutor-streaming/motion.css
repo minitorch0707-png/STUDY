@@ -1,0 +1,4 @@
+@keyframes ll-phase{50%{opacity:.55}}.ll-tutor-streaming #mark{animation:ll-phase 900ms ease-in-out 3}
+@keyframes ll-tutor-streaming{from{opacity:.65;transform:translateY(4px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.ll-tutor-streaming{animation:ll-tutor-streaming 180ms cubic-bezier(.2,.75,.25,1) both}
+@media(prefers-reduced-motion:reduce){.ll-tutor-streaming,.ll-tutor-streaming *, .ll-tutor-streaming *::before,.ll-tutor-streaming *::after{animation:none!important;transition:none!important;transform:none!important}}

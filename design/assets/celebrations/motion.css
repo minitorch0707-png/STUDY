@@ -1,0 +1,8 @@
+
+@keyframes ll-celebrations{from{opacity:.65;transform:translateY(4px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.ll-celebrations{animation:ll-celebrations 760ms cubic-bezier(.2,.75,.25,1) both}
+@media(prefers-reduced-motion:reduce){.ll-celebrations,.ll-celebrations *, .ll-celebrations *::before,.ll-celebrations *::after{animation:none!important;transition:none!important;transform:none!important}}
+
+@keyframes ll-ray-pop{0%{opacity:0;transform:scale(.62)}40%{opacity:1;transform:scale(1.08)}78%,100%{opacity:0;transform:scale(1.24)}}
+.ll-celebrations #rays{transform-origin:center;animation:ll-ray-pop 760ms cubic-bezier(.2,.75,.25,1) both}
+@media(prefers-reduced-motion:reduce){.ll-celebrations #rays{opacity:0}}

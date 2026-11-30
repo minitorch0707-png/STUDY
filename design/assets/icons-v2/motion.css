@@ -1,0 +1,4 @@
+
+@keyframes ll-icons-v2{from{opacity:.65;transform:translateY(4px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.ll-icons-v2{animation:ll-icons-v2 160ms cubic-bezier(.2,.75,.25,1) both}
+@media(prefers-reduced-motion:reduce){.ll-icons-v2,.ll-icons-v2 *, .ll-icons-v2 *::before,.ll-icons-v2 *::after{animation:none!important;transition:none!important;transform:none!important}}

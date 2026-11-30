@@ -1,0 +1,8 @@
+ .ll-press,.ll-card{min-height:44px;transition:transform 140ms cubic-bezier(.2,.75,.25,1)}.ll-press:enabled:active,.ll-card:enabled:active{transform:scale(.98)}.ll-press[aria-pressed=true]{border-bottom:4px solid var(--accent,#2446D8)}.ll-toggle,.ll-checkbox,.ll-progress{accent-color:var(--accent,#2446D8)}.ll-toggle:checked,.ll-checkbox:checked{animation:ll-check 140ms ease-out}@keyframes ll-check{50%{transform:scale(1.16)}}@media(hover:hover){.ll-card:enabled:hover{transform:translateY(-2px)}}
+@keyframes ll-micro-interactions{from{opacity:.65;transform:translateY(4px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.ll-micro-interactions{animation:ll-micro-interactions 140ms cubic-bezier(.2,.75,.25,1) both}
+@media(prefers-reduced-motion:reduce){.ll-micro-interactions,.ll-micro-interactions *, .ll-micro-interactions *::before,.ll-micro-interactions *::after{animation:none!important;transition:none!important;transform:none!important}}
+
+@keyframes ll-progress-confirm{50%{transform:scaleX(.98);opacity:.82}}
+.ll-progress[data-confirmed=true]{transform-origin:left;animation:ll-progress-confirm 140ms ease-out}
+@media(prefers-reduced-motion:reduce){.ll-press,.ll-card,.ll-toggle,.ll-checkbox,.ll-progress{animation:none!important;transition:none!important;transform:none!important}}
