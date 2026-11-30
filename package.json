@@ -17,6 +17,7 @@
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@formkit/auto-animate": "^0.11.0",
+    "@huggingface/transformers": "^4.3.2",
     "anki-apkg-export": "^5.0.0",
     "better-sqlite3": "^12.11.1",
     "canvas-confetti": "^1.9.4",

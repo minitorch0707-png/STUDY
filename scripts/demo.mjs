@@ -150,7 +150,8 @@ const app = spawn("npx", ["next", "dev", "-H", "127.0.0.1", "-p", String(APP_POR
   cwd: ROOT,
   stdio: "inherit",
   shell: process.platform === "win32",
-  env: { ...process.env, LECTURELAB_DATA_DIR: DATA, OLLAMA_URL: `http://127.0.0.1:${AI_PORT}` },
+  // NODE_USE_ENV_PROXY: lets one-time model downloads (speech-to-text) work behind an HTTPS proxy.
+  env: { ...process.env, LECTURELAB_DATA_DIR: DATA, OLLAMA_URL: `http://127.0.0.1:${AI_PORT}`, ...(process.env.HTTPS_PROXY ? { NODE_USE_ENV_PROXY: "1" } : {}) },
 });
 const stop = () => { app.kill(); process.exit(0); };
 process.on("SIGINT", stop);

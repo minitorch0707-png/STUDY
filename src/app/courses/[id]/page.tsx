@@ -3,24 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import {
-  AlertTriangle,
-  BookOpen,
-  Check,
-  ClipboardCheck,
-  Eye,
-  FileText,
-  Layers,
-  Loader2,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Replace,
-  Sparkles,
-  Trash2,
-  X,
-} from "lucide-react";
+import { AlertTriangle, BookOpen, Check, ClipboardCheck, Eye, FileText, Layers, Loader2, Mic, MoreHorizontal, Pencil, Plus, RefreshCw, Replace, Sparkles, Trash2, X } from "lucide-react";
 import { Badge, Button, ButtonLink, Card, EmptyState, ErrorNote, InfoNote, Input, ProgressBar, Select, Skeleton, Tabs, cn } from "@/components/ui";
 import { Modal, useToast } from "@/components/overlay";
 import { Uploader } from "@/components/uploader";
@@ -267,6 +250,13 @@ function Materials({ data, reload }: { data: CourseData; reload: () => void }) {
             reload();
           }}
         />
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3 text-[13px] text-muted">
+          <Mic className="size-4" aria-hidden />
+          <span>Got a lecture recording?</span>
+          <ButtonLink href={`/record?course=${data.course.id}`} size="sm" variant="soft">
+            Record or import a lecture
+          </ButtonLink>
+        </div>
       </Card>
       {[...grouped.entries()].map(([group, docs]) => (
         <Card key={group}>

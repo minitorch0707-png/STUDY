@@ -9,7 +9,7 @@
 // Everything runs locally; the only network calls are downloads, update
 // checks, and (for Pro) checking a licence key with the store.
 
-const { app, BrowserWindow, Menu, dialog, nativeTheme, shell } = require("electron");
+const { app, BrowserWindow, Menu, dialog, nativeTheme, session, shell, systemPreferences } = require("electron");
 const { spawn, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const net = require("node:net");
@@ -139,6 +139,33 @@ function isAppUrl(url) {
   return baseUrl && url.startsWith(baseUrl);
 }
 
+/**
+ * Microphone (for recording lectures) is allowed for LectureLab's own pages
+ * only. On macOS this shows the system "allow microphone" prompt once.
+ * Every other permission request from web content is refused.
+ */
+function setupPermissions() {
+  const ses = session.defaultSession;
+  ses.setPermissionRequestHandler(async (wc, permission, callback, details) => {
+    const own = isAppUrl(details.requestingUrl || wc.getURL());
+    if (permission === "media" && own) {
+      const wantsAudioOnly = !details.mediaTypes || details.mediaTypes.every((t) => t === "audio");
+      if (!wantsAudioOnly) return callback(false);
+      if (process.platform === "darwin") {
+        try {
+          return callback(await systemPreferences.askForMediaAccess("microphone"));
+        } catch {
+          return callback(false);
+        }
+      }
+      return callback(true);
+    }
+    if ((permission === "clipboard-sanitized-write" || permission === "fullscreen") && own) return callback(true);
+    callback(false);
+  });
+  ses.setPermissionCheckHandler((wc, permission, origin) => (permission === "media" || permission === "clipboard-sanitized-write" ? isAppUrl(origin) : false));
+}
+
 function createMainWindow() {
   mainWindow = new BrowserWindow({
     width: 1320,
@@ -252,6 +279,7 @@ async function checkForUpdates(manual = false) {
 // ---------------------------------------------------------------- Lifecycle
 app.whenReady().then(async () => {
   buildMenu();
+  setupPermissions();
   createSplash();
   const ok = await startServer();
   if (!ok) {

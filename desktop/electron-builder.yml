@@ -33,6 +33,9 @@ mac:
   # line and set CSC_LINK / CSC_KEY_PASSWORD secrets; see docs/RELEASING.md.
   identity: "-"
   hardenedRuntime: false
+  # Shown in the macOS "allow microphone" prompt (recording lectures).
+  extendInfo:
+    NSMicrophoneUsageDescription: "LectureLab records lectures so it can turn them into notes and flashcards. Audio is transcribed on this Mac and never uploaded."
   artifactName: LectureLab-Mac.${ext}
 dmg:
   title: LectureLab

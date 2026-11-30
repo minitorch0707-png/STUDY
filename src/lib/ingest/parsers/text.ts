@@ -54,5 +54,22 @@ export function splitMarkdownByHeadings(md: string, labelPrefix = "Section"): Pa
 }
 
 export function parseText(buf: Buffer): ParsedDocument {
-  return splitMarkdownByHeadings(buf.toString("utf8"), "Part");
+  const text = buf.toString("utf8");
+  if (text.startsWith("<!-- lecturelab:transcript -->")) return parseTranscript(text);
+  return splitMarkdownByHeadings(text, "Part");
+}
+
+/**
+ * Lecture transcripts made by LectureLab: one section per time block
+ * ("## 5:00–10:00"), labelled "At 5:00" so tutor citations point to the minute.
+ */
+export function parseTranscript(md: string): ParsedDocument {
+  // The "# title" line is dropped (the file name carries it) so it doesn't merge into the first block.
+  const body = md.replace("<!-- lecturelab:transcript -->", "").replace(/^\s*#\s[^\n]*\n/, "");
+  const doc = splitMarkdownByHeadings(body, "Part");
+  for (const s of doc.sections) {
+    const m = /^(\d+(?::\d{2}){1,2})\s*[–-]/.exec(s.title ?? "");
+    if (m) s.label = `At ${m[1]}`;
+  }
+  return doc;
 }

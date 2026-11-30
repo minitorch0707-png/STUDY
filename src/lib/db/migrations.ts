@@ -531,4 +531,35 @@ CREATE TABLE usage_events (
 CREATE INDEX idx_usage_day ON usage_events(day);
 `,
   },
+  {
+    id: 7,
+    sql: `
+-- Lecture recordings, transcribed on this computer (Whisper). Raw audio is kept
+-- only until each piece is transcribed, then deleted.
+CREATE TABLE recordings (
+  id TEXT PRIMARY KEY,
+  course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT 'mic',          -- mic | file
+  status TEXT NOT NULL DEFAULT 'recording',    -- recording | transcribing | ready | saved | failed
+  duration_s REAL NOT NULL DEFAULT 0,
+  language TEXT,                               -- NULL = detect automatically
+  document_id TEXT REFERENCES documents(id) ON DELETE SET NULL,
+  error TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX idx_recordings_course ON recordings(course_id, created_at);
+CREATE TABLE recording_segments (
+  recording_id TEXT NOT NULL REFERENCES recordings(id) ON DELETE CASCADE,
+  idx INTEGER NOT NULL,
+  start_s REAL NOT NULL,
+  end_s REAL NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',      -- pending | done | failed
+  text TEXT,
+  error TEXT,
+  PRIMARY KEY (recording_id, idx)
+);
+`,
+  },
 ];

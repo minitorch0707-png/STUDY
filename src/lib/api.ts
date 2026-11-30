@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { AIUnavailableError } from "@/lib/ai/types";
 import { resumeInterruptedJobs } from "@/lib/services/documents";
+import { resumeRecordings } from "@/lib/services/recordings";
 import { logEvent } from "@/lib/logs";
 import { LicenseError } from "@/lib/license";
 
@@ -13,9 +14,22 @@ export class HttpError extends Error {
   }
 }
 
+/** After a restart: finish transcribing lecture pieces that were still waiting (once). */
+function resumeRecordingsOnce() {
+  const g = globalThis as unknown as { __llRecResumed?: boolean };
+  if (g.__llRecResumed) return;
+  g.__llRecResumed = true;
+  try {
+    resumeRecordings();
+  } catch {
+    /* never block a request */
+  }
+}
+
 export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response> | Response) {
   return async (...args: A): Promise<Response> => {
     resumeInterruptedJobs();
+    resumeRecordingsOnce();
     try {
       return await fn(...args);
     } catch (e) {

@@ -44,10 +44,25 @@ jobs:
           cd .next/standalone/node_modules/better-sqlite3
           npx --yes prebuild-install@7 --platform darwin --arch arm64 --runtime node --target 22.23.5
 
+      - name: Swap in the Apple Silicon image library (speech-to-text loads it)
+        run: |
+          cd .next/standalone
+          V=$(node -p "require('./node_modules/sharp/package.json').optionalDependencies['@img/sharp-darwin-arm64']")
+          L=$(node -p "require('./node_modules/sharp/package.json').optionalDependencies['@img/sharp-libvips-darwin-arm64']")
+          mkdir -p /tmp/sharp-arm64 && cd /tmp/sharp-arm64
+          npm pack "@img/sharp-darwin-arm64@$V" "@img/sharp-libvips-darwin-arm64@$L"
+          cd "$GITHUB_WORKSPACE/.next/standalone/node_modules/@img"
+          rm -rf sharp-darwin-x64 sharp-libvips-darwin-x64 sharp-darwin-arm64 sharp-libvips-darwin-arm64
+          mkdir sharp-darwin-arm64 sharp-libvips-darwin-arm64
+          tar -xzf /tmp/sharp-arm64/img-sharp-darwin-arm64-$V.tgz -C sharp-darwin-arm64 --strip-components=1
+          tar -xzf /tmp/sharp-arm64/img-sharp-libvips-darwin-arm64-$L.tgz -C sharp-libvips-darwin-arm64 --strip-components=1
+
       - name: Check the bundle is Apple Silicon
         run: |
           file desktop/resources/node/node | grep -q arm64
           file .next/standalone/node_modules/better-sqlite3/build/Release/better_sqlite3.node | grep -q arm64
+          ls .next/standalone/node_modules/onnxruntime-node/bin/napi-v6/darwin/arm64/onnxruntime_binding.node
+          ls .next/standalone/node_modules/@img/sharp-darwin-arm64/lib/*.node
 
       - name: Package and upload
         working-directory: desktop

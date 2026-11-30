@@ -22,6 +22,21 @@ fs.cpSync(path.join(root, "public"), path.join(standalone, "public"), { recursiv
 // Never ship a developer's local data folder.
 fs.rmSync(path.join(standalone, "data"), { recursive: true, force: true });
 
+// Speech recognition (ONNX Runtime) ships native engines for every platform;
+// keep only the one this app runs on (saves ~400 MB), and drop the browser build.
+{
+  const targetArch = process.env.LECTURELAB_TARGET_ARCH || process.arch;
+  const ortBin = path.join(standalone, "node_modules", "onnxruntime-node", "bin", "napi-v6");
+  if (fs.existsSync(ortBin)) {
+    for (const p of fs.readdirSync(ortBin)) {
+      const pdir = path.join(ortBin, p);
+      if (p !== process.platform) fs.rmSync(pdir, { recursive: true, force: true });
+      else for (const a of fs.readdirSync(pdir)) if (a !== targetArch) fs.rmSync(path.join(pdir, a), { recursive: true, force: true });
+    }
+  }
+  fs.rmSync(path.join(standalone, "node_modules", "onnxruntime-web"), { recursive: true, force: true });
+}
+
 const plat = process.platform === "win32" ? "win" : process.platform;
 // LECTURELAB_TARGET_ARCH lets an Intel Mac build the Apple Silicon app (see release-mac.yml).
 const arch = process.env.LECTURELAB_TARGET_ARCH || process.arch;

@@ -50,7 +50,7 @@ Both run 100% on your computer. Unlock Pro from inside the app (**Settings → L
 
 ## Privacy
 
-Your files, quizzes and progress are stored only on your computer, and the AI runs there too. The only internet use: the one-time AI download, update checks, checking a Pro key, and (if you ask) finding YouTube or Wikipedia links for a topic.
+Your files, quizzes, recordings and progress are stored only on your computer, and the AI runs there too. Lecture recordings are transcribed on your computer, and the raw audio is deleted as soon as each piece is transcribed. The only internet use: the one-time AI downloads (the tutor model, and the speech-to-text model from Hugging Face the first time you record), update checks, checking a Pro key, and (if you ask) finding YouTube or Wikipedia links for a topic.
 
 ## Status
 
