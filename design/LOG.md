@@ -2,6 +2,8 @@
 
 Newest first. One line per change: date · who · what · files or pull request.
 
+- 2026-11-30 · ChatGPT · Tested the new-student journey and documented findings with screenshots · [usability report](inbox/2026-11-30-usability-report.md).
+- 2026-11-30 · ChatGPT · Ranked ten implementation steps across the studio deliverables · [build order](inbox/2026-11-30-build-order.md).
 - 2026-11-30 · ChatGPT · Compared nine study tools and ranked offline positioning · [brief](inbox/2026-11-30-competitors.md).
 - 2026-11-30 · ChatGPT · Screened ten names and recommended keeping LectureLab · [brief](inbox/2026-11-30-branding.md).
 - 2026-11-30 · ChatGPT · Modeled seven one-time revenue and acquisition experiments · [brief](inbox/2026-11-30-monetization.md).
