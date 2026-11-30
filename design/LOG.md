@@ -2,6 +2,12 @@
 
 Newest first. One line per change: date · who · what · files or pull request.
 
+- 2026-11-30 · ChatGPT · Compared nine study tools and ranked offline positioning · [brief](inbox/2026-11-30-competitors.md).
+- 2026-11-30 · ChatGPT · Screened ten names and recommended keeping LectureLab · [brief](inbox/2026-11-30-branding.md).
+- 2026-11-30 · ChatGPT · Modeled seven one-time revenue and acquisition experiments · [brief](inbox/2026-11-30-monetization.md).
+- 2026-11-30 · ChatGPT · Ranked eight study and sharing features by effort and offline behavior · [brief](inbox/2026-11-30-features.md).
+- 2026-11-30 · ChatGPT · Compared thirteen reuse candidates against the current stack · [brief](inbox/2026-11-30-open-source.md).
+- 2026-11-30 · ChatGPT · Sketched ten screen upgrades in desktop light and phone dark · [brief](inbox/2026-11-30-ui-upgrades.md).
 - 2026-11-30 · ChatGPT · Added the margin asset kit and offline preview · [spec](assets/margin/spec.md).
 - 2026-11-30 · ChatGPT · Added the celebrations asset kit and offline preview · [spec](assets/celebrations/spec.md).
 - 2026-11-30 · ChatGPT · Added the tutor streaming asset kit and offline preview · [spec](assets/tutor-streaming/spec.md).
