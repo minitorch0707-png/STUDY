@@ -48,6 +48,8 @@
     "react": "19.3.0",
     "react-activity-calendar": "^3.2.1",
     "react-dom": "19.3.0",
+    "react-force-graph-2d": "^1.29.3",
+    "react-force-graph-3d": "^1.29.3",
     "react-markdown": "^10.1.0",
     "recharts": "^3.11.0",
     "rehype-katex": "^7.0.1",
@@ -55,6 +57,7 @@
     "remark-math": "^6.0.0",
     "server-only": "^0.0.1",
     "sonner": "^2.0.8",
+    "three": "^0.187.0",
     "unpdf": "1.6",
     "word-extractor": "^1.0.4",
     "zod": "^4.6.7"

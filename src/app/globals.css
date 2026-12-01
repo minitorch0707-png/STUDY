@@ -141,6 +141,25 @@ h1,
   border-radius: 6px;
 }
 
+/* Knowledge map: deep-space backdrop with soft nebula glows (same in light and dark). */
+.knowledge-map {
+  background:
+    radial-gradient(1200px 600px at 15% 10%, rgb(36 70 216 / 0.35), transparent 60%),
+    radial-gradient(900px 500px at 85% 80%, rgb(173 193 255 / 0.18), transparent 60%),
+    radial-gradient(600px 400px at 60% 30%, rgb(244 114 182 / 0.12), transparent 60%),
+    #0b1226;
+}
+.knowledge-map::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(1px 1px at 20% 30%, rgb(255 255 255 / 0.5), transparent), radial-gradient(1px 1px at 70% 60%, rgb(255 255 255 / 0.4), transparent),
+    radial-gradient(1px 1px at 40% 80%, rgb(255 255 255 / 0.35), transparent), radial-gradient(1px 1px at 85% 20%, rgb(255 255 255 / 0.45), transparent);
+  background-size: 300px 300px;
+  opacity: 0.6;
+}
+
 /* Rich note editor (Tiptap). */
 .rich-editor mark {
   background: color-mix(in srgb, #f2c26b 55%, transparent);

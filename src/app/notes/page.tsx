@@ -244,9 +244,14 @@ function NotesInner() {
           title="Notes"
           subtitle="Your study notes. Conversations with the AI tutor are turned into notes automatically."
           actions={
-            <Button onClick={() => setCreating(true)} icon={<Plus className="size-4" />} disabled={!courses?.length}>
-              New note
-            </Button>
+            <>
+              <ButtonLink href="/sketches" variant="secondary">
+                Sketches
+              </ButtonLink>
+              <Button onClick={() => setCreating(true)} icon={<Plus className="size-4" />} disabled={!courses?.length}>
+                New note
+              </Button>
+            </>
           }
         />
       </div>
