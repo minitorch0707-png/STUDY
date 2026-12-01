@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { MindMapButton } from "@/components/mindmap";
+import { ListenButton } from "@/components/listen";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, Copy, Download, Loader2, NotebookPen, Pencil, Plus, Printer, RefreshCw, Search, Sparkles, Trash2 } from "lucide-react";
 import { Badge, Button, ButtonLink, Card, EmptyState, Field, Input, PageHeader, Select, Skeleton, Textarea, cn } from "@/components/ui";
@@ -116,6 +117,7 @@ function NoteView({ id, onChanged, onDeleted }: { id: string; onChanged: () => v
               Update
             </Button>
           )}
+          <ListenButton title={draft.title} markdown={draft.content} />
           <MindMapButton title={draft.title} markdown={draft.content} />
           <Button variant={editing ? "primary" : "secondary"} size="sm" icon={editing ? <Check className="size-3.5" /> : <Pencil className="size-3.5" />} onClick={() => setEditing(!editing)}>
             {editing ? "Done" : "Edit"}

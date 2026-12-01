@@ -14,3 +14,11 @@ describe("Anki export", () => {
     expect(cardToAnkiHtml("The **guilty mind** [S1]\n<b>x</b> & y")).toBe("The <b>guilty mind</b><br>&lt;b&gt;x&lt;/b&gt; &amp; y");
   });
 });
+
+describe("listen mode text", () => {
+  it("speaks prose only and joins short headings onto the next sentence", async () => {
+    const { speakableSentences } = await import("@/lib/speech-text");
+    const md = "## In a nutshell\n\n**Mens rea** is the guilty mind [S1]. It must be proved.\n\n```mermaid\nflowchart LR\n```\n\n| a | b |\n|---|---|\n\n- Recklessness is risk-taking [?](#uncertain)";
+    expect(speakableSentences(md)).toEqual(["In a nutshell. Mens rea is the guilty mind. It must be proved.", "Recklessness is risk-taking"]);
+  });
+});

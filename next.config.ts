@@ -15,8 +15,10 @@ const nextConfig: NextConfig = {
   // the engine for its own platform, see scripts/prepare-desktop.mjs).
   outputFileTracingIncludes: {
     "/api/**": ["./node_modules/onnxruntime-node/**", "./node_modules/onnxruntime-common/**"],
+    // Listen mode reads its voice files from disk at runtime: ship the four the app offers.
+    "/api/tts": ["./node_modules/kokoro-js/voices/{af_heart,am_michael,bf_emma,bm_george}.bin"],
   },
-  serverExternalPackages: ["better-sqlite3", "unpdf", "mammoth", "jszip", "cfb", "word-extractor", "anki-apkg-export", "@huggingface/transformers", "onnxruntime-node", "sharp"],
+  serverExternalPackages: ["better-sqlite3", "unpdf", "mammoth", "jszip", "cfb", "word-extractor", "anki-apkg-export", "@huggingface/transformers", "onnxruntime-node", "sharp", "kokoro-js", "phonemizer"],
 
   turbopack: {
     rules: {

@@ -40,6 +40,7 @@ import { MarginStatus, useSavedFlash, type MarginState } from "@/components/marg
 import { FasterModelOffer, QuickRepliesToggle } from "@/components/speed";
 import { burst } from "@/components/celebrate";
 import { MindMapButton } from "@/components/mindmap";
+import { ListenButton, RecapButton } from "@/components/listen";
 import { playSound } from "@/lib/sounds";
 import { ApiError, api, readStream, useApi } from "@/lib/client";
 
@@ -800,7 +801,9 @@ function TutorInner() {
               subtitle={lessonText ? "Built from your course files. Tap a slide chip to see where it came from." : "A structured lesson built from your slides"}
               action={
                 lesson?.status === "complete" ? (
-                  <div className="flex gap-1">
+                  <div className="flex flex-wrap justify-end gap-1">
+                    <ListenButton title={topic.title} markdown={lessonText} />
+                    <RecapButton topicId={topicId} title={topic.title} disabled={!aiReady} />
                     <MindMapButton title={topic.title} markdown={lessonText} />
                     <Button variant="ghost" size="sm" onClick={() => startLesson(true)} disabled={!aiReady || generating} icon={<RefreshCw className="size-3.5" />}>
                       Regenerate

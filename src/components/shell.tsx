@@ -10,6 +10,7 @@ import { ActivityEntry } from "./activity";
 import autoAnimate from "@formkit/auto-animate";
 import { Search } from "lucide-react";
 import { CommandPalette } from "./command";
+import { ListenPlayer } from "./listen";
 
 /** Icons from the hand-authored LectureLab sprite (public/brand/icons.svg). */
 export type SpriteIcon = "home" | "courses" | "tutor" | "notes" | "practice" | "cards" | "calendar" | "grades" | "upload" | "settings" | "citation" | "activity" | "offline" | "resume" | "mic";
@@ -312,6 +313,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       <CommandPalette />
+      <ListenPlayer />
       <main id="main" className={cn("min-w-0 flex-1 print:pt-0", !focus && "pt-14 lg:pt-0")}>
         <div className={cn("mx-auto w-full", focus ? "max-w-4xl px-4 py-6" : "max-w-[1120px] px-4 py-8 sm:px-8 lg:px-14 lg:py-12")}>{children}</div>
       </main>
