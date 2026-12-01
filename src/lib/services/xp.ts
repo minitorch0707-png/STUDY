@@ -7,7 +7,7 @@ import { QUESTS, REWARDS } from "@/lib/rewards";
  * XP and levels: every real bit of studying earns points (each action once).
  * Level n starts at 50·n·(n−1) XP: 0, 100, 300, 600, 1000, 1500 …
  */
-export type XpKind = "lesson" | "answer" | "card" | "exam" | "recording" | "game" | "quest";
+export type XpKind = "lesson" | "answer" | "card" | "exam" | "recording" | "game" | "quest" | "focus";
 export const XP_RULES: Record<XpKind, string> = {
   lesson: "+50 for finishing a lesson",
   answer: "+5 for each tutor answer",
@@ -16,6 +16,7 @@ export const XP_RULES: Record<XpKind, string> = {
   recording: "+40 for adding a lecture recording",
   game: "+1 per 100 arcade points (up to +60)",
   quest: "Bonus XP for each daily quest you finish",
+  focus: "+1 per minute of a finished focus session (up to +50)",
 };
 
 export function awardXp(kind: XpKind, refId: string, amount: number) {

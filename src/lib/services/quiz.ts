@@ -9,6 +9,7 @@ import { fingerprint, gradeObjective, isWritten, maxScoreFor, scoreRubric, seede
 import { logGeneration, runInBackground } from "./generations";
 import { getTopic, recordEvent, topicMastery, topicSectionIds } from "./topics";
 import { isPro } from "@/lib/license";
+import { recordQuizMistakes } from "./mistakes";
 
 export const quizConfigSchema = z.object({
   courseId: z.string(),
@@ -381,6 +382,11 @@ function finaliseIfComplete(attemptId: string, fromSubmit = false) {
   }
   db().prepare("UPDATE attempts SET status = 'graded', score = ?, max_score = ? WHERE id = ?").run(totals.score, totals.max, attemptId);
   awardXp("exam", attemptId, 10 + Math.round(50 * (totals.score / (totals.max || 1))));
+  try {
+    recordQuizMistakes(attemptId);
+  } catch (e) {
+    console.error("mistake book", e);
+  }
   // Record evidence for mastery (once).
   const already = db().prepare("SELECT 1 FROM learning_events WHERE ref_id LIKE ? LIMIT 1").get(`${attemptId}:%`);
   if (already) return;

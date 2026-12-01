@@ -626,4 +626,46 @@ CREATE TABLE game_scores (
 ALTER TABLE calendar_events ADD COLUMN review_note TEXT;
 `,
   },
+  {
+    id: 11,
+    sql: `
+-- Mistake Book: one row per missed question or card (reopened if missed again).
+CREATE TABLE mistakes (
+  id TEXT PRIMARY KEY,
+  course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  topic_id TEXT REFERENCES topics(id) ON DELETE SET NULL,
+  source TEXT NOT NULL,           -- quiz | card | arcade
+  ref_id TEXT NOT NULL,           -- question or card id
+  prompt TEXT NOT NULL,
+  your_answer TEXT,
+  correct_answer TEXT NOT NULL,
+  options TEXT,                   -- JSON list for a multiple-choice redo
+  explanation TEXT,
+  document_id TEXT REFERENCES documents(id) ON DELETE SET NULL,
+  section_idx INTEGER,
+  status TEXT NOT NULL DEFAULT 'open',  -- open | fixed
+  times_wrong INTEGER NOT NULL DEFAULT 1,
+  redo_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (source, ref_id)
+);
+CREATE INDEX idx_mistakes_status ON mistakes(status, updated_at);
+`,
+  },
+  {
+    id: 12,
+    sql: `
+-- Recap Library: the saved two-voice audio recap for each topic.
+CREATE TABLE recaps (
+  id TEXT PRIMARY KEY,
+  topic_id TEXT NOT NULL UNIQUE REFERENCES topics(id) ON DELETE CASCADE,
+  course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  lines TEXT NOT NULL,            -- JSON [{host, text}]
+  lesson_hash TEXT NOT NULL,      -- the lesson it was written from (to spot changes)
+  created_at TEXT NOT NULL
+);
+`,
+  },
 ];

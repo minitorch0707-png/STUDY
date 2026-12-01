@@ -5,7 +5,7 @@ import { awardXp, xpSummary } from "@/lib/services/xp";
 
 /** Save an arcade result, award XP once per game (by its id), return the best score. */
 export const POST = handle(async (req: Request) => {
-  const b = await body(req, z.object({ id: z.string().min(8).max(64), game: z.enum(["blitz", "match", "gravity", "source", "boss", "confidence", "timeline"]), deckId: z.string().nullable().optional(), score: z.number().int().min(0).max(1_000_000), detail: z.string().max(200).optional() }));
+  const b = await body(req, z.object({ id: z.string().min(8).max(64), game: z.enum(["blitz", "match", "gravity", "source", "boss", "confidence", "timeline", "truths"]), deckId: z.string().nullable().optional(), score: z.number().int().min(0).max(1_000_000), detail: z.string().max(200).optional() }));
   const exists = db().prepare("SELECT 1 FROM game_scores WHERE id = ?").get(b.id);
   if (!exists) db().prepare("INSERT INTO game_scores (id, game, deck_id, score, detail, created_at) VALUES (?,?,?,?,?,?)").run(b.id, b.game, b.deckId ?? null, b.score, b.detail ?? null, nowIso());
   const xp = b.game === "match" ? Math.min(60, Math.max(5, Math.round(b.score / 100))) : Math.min(60, Math.round(b.score / 100));

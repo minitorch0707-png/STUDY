@@ -14,7 +14,7 @@ import { ListenPlayer } from "./listen";
 import { XpBadge } from "./xp";
 
 /** Icons from the hand-authored LectureLab sprite (public/brand/icons.svg). */
-export type SpriteIcon = "home" | "courses" | "tutor" | "notes" | "practice" | "cards" | "calendar" | "grades" | "upload" | "settings" | "citation" | "activity" | "offline" | "resume" | "mic" | "sketch" | "map" | "arcade";
+export type SpriteIcon = "home" | "courses" | "tutor" | "notes" | "practice" | "cards" | "calendar" | "grades" | "upload" | "settings" | "citation" | "activity" | "offline" | "resume" | "mic" | "sketch" | "map" | "arcade" | "mistakes";
 export function Icon({ name, className }: { name: SpriteIcon; className?: string }) {
   return (
     <svg className={cn("size-[18px] shrink-0", className)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinejoin="round" strokeLinecap="round" aria-hidden>
@@ -38,6 +38,7 @@ const NAV_GROUPS: { label: string; items: { href: string; label: string; icon: S
       { href: "/tutor", label: "Tutor", icon: "tutor" },
       { href: "/notes", label: "Notes", icon: "notes" },
       { href: "/record", label: "Record lecture", icon: "mic" },
+      { href: "/recaps", label: "Recap Library", icon: "resume" },
     ],
   },
   {
@@ -46,6 +47,7 @@ const NAV_GROUPS: { label: string; items: { href: string; label: string; icon: S
       { href: "/exams", label: "Practice exams", icon: "practice" },
       { href: "/flashcards", label: "Flashcards", icon: "cards" },
       { href: "/play", label: "Arcade", icon: "arcade" },
+      { href: "/mistakes", label: "Mistake Book", icon: "mistakes" },
     ],
   },
   {
@@ -53,6 +55,7 @@ const NAV_GROUPS: { label: string; items: { href: string; label: string; icon: S
     items: [
       // Calendar opens the study planner until the full Calendar and Grades pages land.
       { href: "/planner", label: "Study planner", icon: "calendar" },
+      { href: "/focus", label: "Focus timer", icon: "activity" },
       { href: "/progress", label: "Progress", icon: "grades" },
       { href: "/settings", label: "Settings", icon: "settings" },
     ],
@@ -217,7 +220,7 @@ function Logo() {
 
 function SidebarFooter({ mobile }: { mobile?: boolean }) {
   return (
-    <div className="space-y-2">
+    <div className="mt-2 space-y-2 border-t border-white/10 pt-3">
       <XpBadge />
       <ProCard />
       <ActivityEntry />
@@ -296,7 +299,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="mt-6">
             <SearchButton />
           </div>
-          <div className="mt-6 flex-1 overflow-y-auto pr-1">
+          <div className="nav-scroll mt-6 min-h-0 flex-1 overflow-y-auto pr-1">
             <NavLinks />
           </div>
           <SidebarFooter />

@@ -58,6 +58,9 @@ function Viewer() {
           </p>
         </div>
         <div className="flex gap-2">
+          <Link href={`/study/${doc.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-[13px] font-medium text-on-primary hover:bg-primary-hover">
+            Study this lecture
+          </Link>
           {isPdf && (
             <Button variant="secondary" size="sm" onClick={() => setShowPdf(!showPdf)} icon={<PanelRight className="size-3.5" />}>
               {showPdf ? "Hide original" : "Show original"}

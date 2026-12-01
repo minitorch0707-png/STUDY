@@ -49,12 +49,12 @@ export function XpBadge() {
         <div className="flex items-center gap-2.5">
           <span className="xp-level grid size-8 shrink-0 place-items-center rounded-lg bg-[#2446d8] text-sm font-extrabold text-white shadow-[0_0_16px_rgba(36,70,216,.7)]">{data.level}</span>
           <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between text-xs">
-              <span className="font-semibold">
+            <div className="flex items-baseline justify-between gap-2 text-xs">
+              <span className="whitespace-nowrap font-semibold">
                 Level {data.level}
                 {data.today > 0 && <span className="ml-1.5 font-normal text-[#5fd39d]" title={`${data.today} XP earned today`}>+{data.today}</span>}
               </span>
-              <span className="tabular-nums text-nav-muted">
+              <span className="shrink-0 tabular-nums text-nav-muted">
                 {data.into}/{data.need} XP
               </span>
             </div>

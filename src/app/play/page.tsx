@@ -10,7 +10,7 @@ import { playSound } from "@/lib/sounds";
 import { unlocked } from "@/lib/rewards";
 import type { XpSummary } from "@/components/xp";
 import { ShowdownHost } from "@/components/showdown-host";
-import { BossRound, ConfidenceCheck, TimelineShuffle } from "@/components/arcade-more";
+import { BossRound, ConfidenceCheck, TimelineShuffle, TwoTruths } from "@/components/arcade-more";
 
 /**
  * Arcade: quick games made from the student's own flashcards (no AI needed).
@@ -606,7 +606,9 @@ export default function ArcadePage() {
   if (game && data && enough)
     return (
       <div className="arcade-stage fixed inset-x-0 bottom-0 top-14 z-20 overflow-y-auto px-4 py-8 sm:px-8 lg:left-[232px] lg:top-0 lg:px-14 lg:py-12">
-        {game === "boss" ? (
+        {game === "truths" ? (
+          <TwoTruths cards={data.cards} deckId={deckId} onExit={() => setGame(null)} />
+        ) : game === "boss" ? (
           <BossRound cards={data.cards} deckId={deckId} onExit={() => setGame(null)} />
         ) : game === "confidence" ? (
           <ConfidenceCheck cards={data.cards} deckId={deckId} onExit={() => setGame(null)} />
@@ -662,6 +664,7 @@ export default function ArcadePage() {
               { id: "blitz", title: "Blitz", emoji: "fire", blurb: "Pick the right answer before time runs out. 3 lives. Streaks multiply your points up to x5.", tag: "12 s per card" },
               { id: "match", title: "Match", emoji: "target", blurb: "Pair every term with its meaning as fast as you can. Wrong picks cost a second.", tag: "6 pairs" },
               { id: "source", title: "Source Hunt", emoji: "target", blurb: "Read a claim, find the slide that backs it up, then open the real source. 8 rounds, no timer.", tag: "Find the evidence" },
+              { id: "truths", title: "Two Truths and a Trap", emoji: "idea", blurb: "Three statements from your cards. One quietly swaps in the wrong meaning. Spot the trap.", tag: "6 rounds · no timer" },
               { id: "confidence", title: "Confidence Check", emoji: "brain", blurb: "Answer, then say how sure you were. Confidently wrong answers come back tomorrow.", tag: "10 cards · honest scoring" },
               { id: "timeline", title: "Timeline Shuffle", emoji: "calendar", blurb: "Put five topics back in the order your course teaches them. Arrow keys work too.", tag: "Course order" },
               { id: "boss", title: "Boss Round", emoji: "fire", blurb: "Your exam as a boss with 8 HP. Right answers hit; misses come back as rematches. No timer.", tag: "Unlocks at level 7" },

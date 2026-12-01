@@ -367,6 +367,12 @@
   display: none;
 }
 
+/* Sidebar links scroll above the footer; a soft fade shows there's more. */
+.nav-scroll {
+  mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent);
+  padding-bottom: 20px;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

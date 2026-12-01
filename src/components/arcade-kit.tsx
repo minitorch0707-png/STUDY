@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import { Margin } from "@/components/margin";
 import { Emoji } from "@/components/celebrate";
@@ -15,7 +15,7 @@ export interface GameCard {
   back: string;
   deck: string;
 }
-export type Game = "blitz" | "match" | "gravity" | "source" | "showdown" | "boss" | "confidence" | "timeline";
+export type Game = "blitz" | "match" | "gravity" | "source" | "showdown" | "boss" | "confidence" | "timeline" | "truths";
 
 export const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `g-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 export function shuffle<T>(a: T[]): T[] {
@@ -54,6 +54,13 @@ export function useMisses() {
 
 export function GameOver({ title, big, sub, newBest, missed = [], onAgain, onExit }: { title: string; big: string; sub: string; newBest?: boolean; missed?: GameCard[]; onAgain: () => void; onExit: () => void }) {
   const [reviewing, setReviewing] = useState(false);
+  // Misses go into the Mistake Book (once per round).
+  const reported = useRef(false);
+  useEffect(() => {
+    if (reported.current || !missed.length) return;
+    reported.current = true;
+    void api("/api/mistakes", { method: "POST", json: { cardIds: missed.map((c) => c.id) } }).catch(() => {});
+  }, [missed]);
   if (reviewing) return <MissedReview cards={missed} onDone={() => setReviewing(false)} />;
   return (
     <div className="arcade mx-auto grid max-w-4xl items-start gap-6 py-10 text-white md:grid-cols-[1fr_320px]">
@@ -92,6 +99,9 @@ export function GameOver({ title, big, sub, newBest, missed = [], onAgain, onExi
             <button onClick={() => setReviewing(true)} className="after-round__cta mt-4 w-full rounded-xl px-4 py-2.5 text-sm font-bold text-[#1a0b1f]">
               Review now →
             </button>
+            <a href="/mistakes" className="mt-2 block text-center text-xs text-white/60 hover:text-white">
+              Saved to your Mistake Book
+            </a>
           </>
         )}
       </div>

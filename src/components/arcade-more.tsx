@@ -400,3 +400,142 @@ export function TimelineShuffle({ onExit }: { onExit: () => void }) {
     </div>
   );
 }
+
+// ---------------------------------------------------------------- Two Truths and a Trap
+
+/**
+ * Two Truths and a Trap: three statements built from your own cards; two
+ * pair a term with its real meaning, one quietly swaps in another card's
+ * meaning. Find the trap; the reveal shows exactly what was swapped.
+ */
+export function TwoTruths({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; onExit: () => void }) {
+  const save = useScoreSaver("truths", deckId);
+  const [run, setRun] = useState(0);
+  const rounds = useMemo(() => {
+    const pool = shuffle(cards);
+    const out: { claims: { card: GameCard; shown: string; trap: boolean }[] }[] = [];
+    for (let i = 0; i + 3 <= pool.length && out.length < 6; i += 3) {
+      const [a, b, c] = pool.slice(i, i + 3);
+      const swap = shuffle(cards.filter((x) => x.id !== c.id && strip(x.back) !== strip(c.back)))[0];
+      if (!swap) break;
+      out.push({ claims: shuffle([{ card: a, shown: strip(a.back), trap: false }, { card: b, shown: strip(b.back), trap: false }, { card: c, shown: strip(swap.back), trap: true }]) });
+    }
+    return out;
+  }, [cards, run]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [k, setK] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [score, setScore] = useState(0);
+  const [over, setOver] = useState<{ best: boolean } | null>(null);
+  const misses = useMisses();
+  const round = rounds[k];
+
+  function pick(n: number) {
+    if (picked !== null || !round) return;
+    setPicked(n);
+    const trap = round.claims.findIndex((c) => c.trap);
+    if (n === trap) {
+      playSound("correct");
+      setScore((s) => s + 150);
+    } else {
+      playSound("tap");
+      misses.add(round.claims[trap].card);
+    }
+  }
+  async function next() {
+    if (k + 1 < rounds.length) {
+      setK(k + 1);
+      setPicked(null);
+      return;
+    }
+    const r = await save(score, `${score / 150}/${rounds.length} traps found`);
+    setOver({ best: !!r?.newBest });
+  }
+  useKeys((key) => {
+    const n = Number(key);
+    if (n >= 1 && n <= 3) pick(n - 1);
+    if (picked !== null && (key === "Enter" || key === " ")) void next();
+  });
+
+  if (rounds.length < 2)
+    return (
+      <div className="arcade mx-auto max-w-lg py-16 text-center text-white">
+        <div className="font-display text-3xl">Needs a few more cards</div>
+        <p className="mt-2 text-white/70">Two Truths and a Trap needs at least 6 flashcards.</p>
+        <Button className="mt-6" onClick={onExit}>
+          Back to arcade
+        </Button>
+      </div>
+    );
+  if (over)
+    return (
+      <GameOver
+        title="Traps found"
+        big={`${score / 150}/${rounds.length}`}
+        sub="Each trap paired a term with another card's meaning."
+        newBest={over.best}
+        missed={misses.missed}
+        onAgain={() => {
+          misses.reset();
+          setRun((r) => r + 1);
+          setK(0);
+          setPicked(null);
+          setScore(0);
+          setOver(null);
+        }}
+        onExit={onExit}
+      />
+    );
+  const trap = round.claims.findIndex((c) => c.trap);
+  return (
+    <div className="arcade mx-auto max-w-3xl text-white">
+      <Header onExit={onExit}>
+        <span className="rounded-full border border-white/20 px-3 py-1 text-sm">
+          {k + 1} of {rounds.length}
+        </span>
+        <span className="font-display ml-auto text-2xl tabular-nums">{score}</span>
+      </Header>
+      <div className="hunt-card mt-6 rounded-3xl p-6 sm:p-8">
+        <div className="text-xs font-semibold uppercase tracking-widest text-[#ff879e]">Two truths and a trap</div>
+        <div className="mt-1 text-xl font-semibold">Which statement gets it wrong?</div>
+        <div className="mt-5 space-y-3">
+          {round.claims.map((c, n) => {
+            const state = picked === null ? "idle" : n === trap ? "trap" : picked === n ? "wrong" : "ok";
+            return (
+              <button
+                key={n}
+                onClick={() => pick(n)}
+                disabled={picked !== null}
+                className={cn(
+                  "block w-full rounded-2xl border px-4 py-3 text-left transition-all",
+                  state === "idle" && "border-white/15 bg-white/5 hover:-translate-y-0.5 hover:border-[#ff879e]/70",
+                  state === "trap" && "border-[#ff879e] bg-[#ff879e]/15",
+                  state === "wrong" && "border-white/30 bg-white/10",
+                  state === "ok" && "border-[#4ade80]/50 bg-[#4ade80]/10",
+                )}
+              >
+                <div className="flex gap-3">
+                  <span className="grid size-6 shrink-0 place-items-center rounded-md bg-white/10 text-xs font-bold">{n + 1}</span>
+                  <span>
+                    <b>{strip(c.card.front)}</b> <span className="text-white/60">→</span> {c.shown}
+                  </span>
+                </div>
+                {picked !== null && n === trap && (
+                  <div className="mt-2 pl-9 text-sm text-white/80">
+                    The trap. It really means: <b className="text-[#4ade80]">{strip(c.card.back)}</b>
+                  </div>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {picked !== null && (
+          <div className="mt-5 flex items-center justify-between">
+            <span className="text-sm text-white/75">{picked === trap ? "You spotted it." : "Not that one: the pink one swapped meanings."}</span>
+            <Button onClick={() => void next()}>{k + 1 < rounds.length ? "Next →" : "Finish"}</Button>
+          </div>
+        )}
+      </div>
+      <p className="mt-4 text-center text-xs text-white/50">Keys 1–3 · Enter for the next one · no timer</p>
+    </div>
+  );
+}

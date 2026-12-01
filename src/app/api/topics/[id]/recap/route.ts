@@ -3,6 +3,7 @@ import { handle, HttpError, notFound, rateLimit } from "@/lib/api";
 import { generateJson, requireChatModel } from "@/lib/ai";
 import { getTopic } from "@/lib/services/topics";
 import { getLesson } from "@/lib/services/tutor";
+import { getRecap, lessonHash, saveRecap } from "@/lib/services/recaps";
 
 /**
  * Audio recap: a short two-voice conversation about the topic (like a mini
@@ -16,12 +17,16 @@ const schema = z.object({
     .max(16),
 });
 
-export const POST = handle(async (_req: Request, ctx: RouteContext<"/api/topics/[id]/recap">) => {
+/** The saved recap plays instantly; ?fresh=1 (Rebuild) writes a new one. */
+export const POST = handle(async (req: Request, ctx: RouteContext<"/api/topics/[id]/recap">) => {
   const { id } = await ctx.params;
-  rateLimit("recap", 10);
   const topic = getTopic(id) ?? notFound("Topic not found");
   const lesson = getLesson(id);
   if (!lesson || lesson.status !== "complete") throw new HttpError(400, "Open the lesson first; the recap is made from it.");
+  const saved = getRecap(id);
+  const hash = lessonHash(lesson.content);
+  if (saved && !new URL(req.url).searchParams.get("fresh")) return Response.json({ title: topic.title, lines: saved.lines, saved: true, stale: saved.lesson_hash !== hash });
+  rateLimit("recap", 10);
   await requireChatModel();
   const material = lesson.content.replace(/\s*\[S\d+(?:\s*,\s*S?\d+)*\]/g, "").slice(0, 6000);
   const res = await generateJson(schema, {
@@ -39,5 +44,6 @@ export const POST = handle(async (_req: Request, ctx: RouteContext<"/api/topics/
     temperature: 0.6,
     usage: { task: "recap" },
   });
-  return Response.json({ title: topic.title, lines: res.lines });
+  saveRecap(id, topic.course_id, topic.title, res.lines, hash);
+  return Response.json({ title: topic.title, lines: res.lines, saved: false, stale: false });
 });

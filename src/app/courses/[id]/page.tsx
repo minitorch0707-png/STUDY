@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, BookOpen, Check, ClipboardCheck, Eye, FileText, Layers, Loader2, Mic, MoreHorizontal, Pencil, Plus, RefreshCw, Replace, Sparkles, Trash2, X } from "lucide-react";
+import { AlertTriangle, BookOpen, CalendarPlus, Check, ClipboardCheck, Eye, FileText, Layers, Loader2, Mic, MoreHorizontal, Pencil, Plus, RefreshCw, Replace, Sparkles, Trash2, X } from "lucide-react";
 import { Badge, Button, ButtonLink, Card, EmptyState, ErrorNote, InfoNote, Input, ProgressBar, Select, Skeleton, Tabs, cn } from "@/components/ui";
 import { Modal, useToast } from "@/components/overlay";
 import { Uploader } from "@/components/uploader";
@@ -209,7 +209,9 @@ function DocRow({ d, onChange }: { d: Doc; onChange: () => void }) {
           ) : d.status === "failed" ? (
             <Badge tone="danger">Failed</Badge>
           ) : (
-            <Badge tone="success">Ready</Badge>
+            <Link href={`/study/${d.id}`} className="inline-flex items-center gap-1 rounded-lg bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-text hover:bg-primary hover:text-on-primary">
+              Study this →
+            </Link>
           )}
         </div>
 
@@ -259,6 +261,11 @@ function DocRow({ d, onChange }: { d: Doc; onChange: () => void }) {
       {d.status === "failed" && d.status_detail && <p className="mt-2 text-xs text-danger">{d.status_detail}</p>}
       {busy && d.status_detail && <p className="mt-1.5 text-right text-xs text-muted">{d.status_detail}</p>}
       {busy && <UploadStages d={d} />}
+      {busy && d.section_count > 0 && (
+        <Link href={`/study/${d.id}`} className="mt-1.5 inline-block text-xs font-medium text-primary-text hover:underline">
+          Start studying this lecture now →
+        </Link>
+      )}
       {(showWarn || d.status === "failed") && d.warnings.length > 0 && (
         <ul className="mt-2.5 space-y-1 rounded-xl bg-warning-soft px-3.5 py-2.5 text-xs text-warning">
           {d.warnings.map((w, i) => (
@@ -499,9 +506,16 @@ function Dates({ data, reload }: { data: CourseData; reload: () => void }) {
       <Card>
         <div className="flex items-center justify-between border-b border-border px-5 py-3">
           <div className="text-sm font-semibold">Exams & deadlines</div>
-          <Button size="sm" variant="secondary" onClick={() => setAdding(true)} icon={<Plus className="size-3.5" />}>
-            Add date
-          </Button>
+          <div className="flex gap-2">
+            {confirmed.length > 0 && (
+              <a href={`/api/calendar/ics?course=${data.course.id}`} download className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-[13px] font-medium hover:bg-surface-2" title="For Apple Calendar, Google Calendar or Outlook">
+                <CalendarPlus className="size-3.5" /> Add to my calendar
+              </a>
+            )}
+            <Button size="sm" variant="secondary" onClick={() => setAdding(true)} icon={<Plus className="size-3.5" />}>
+              Add date
+            </Button>
+          </div>
         </div>
         {confirmed.length ? (
           <ul className="divide-y divide-border" data-animate>
