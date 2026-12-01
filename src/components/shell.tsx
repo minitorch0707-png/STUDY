@@ -11,9 +11,10 @@ import autoAnimate from "@formkit/auto-animate";
 import { Search } from "lucide-react";
 import { CommandPalette } from "./command";
 import { ListenPlayer } from "./listen";
+import { XpBadge } from "./xp";
 
 /** Icons from the hand-authored LectureLab sprite (public/brand/icons.svg). */
-export type SpriteIcon = "home" | "courses" | "tutor" | "notes" | "practice" | "cards" | "calendar" | "grades" | "upload" | "settings" | "citation" | "activity" | "offline" | "resume" | "mic" | "sketch" | "map";
+export type SpriteIcon = "home" | "courses" | "tutor" | "notes" | "practice" | "cards" | "calendar" | "grades" | "upload" | "settings" | "citation" | "activity" | "offline" | "resume" | "mic" | "sketch" | "map" | "arcade";
 export function Icon({ name, className }: { name: SpriteIcon; className?: string }) {
   return (
     <svg className={cn("size-[18px] shrink-0", className)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinejoin="round" strokeLinecap="round" aria-hidden>
@@ -44,6 +45,7 @@ const NAV_GROUPS: { label: string; items: { href: string; label: string; icon: S
     items: [
       { href: "/exams", label: "Practice exams", icon: "practice" },
       { href: "/flashcards", label: "Flashcards", icon: "cards" },
+      { href: "/play", label: "Arcade", icon: "arcade" },
     ],
   },
   {
@@ -141,10 +143,10 @@ function ProCard() {
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
   return (
-    <nav className="space-y-5" aria-label="Main">
+    <nav className="space-y-3.5" aria-label="Main">
       {NAV_GROUPS.map((g) => (
         <div key={g.label}>
-          <div className="mb-1.5 px-3 text-[12px] font-semibold text-nav-muted">{g.label}</div>
+          <div className="mb-1 px-3 text-[11.5px] font-semibold text-nav-muted">{g.label}</div>
           <div className="space-y-0.5">
             {g.items.map((n) => {
               const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
@@ -155,7 +157,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-3 rounded-xl px-3 py-2 text-[15px] transition-colors",
+                    "flex items-center gap-3 rounded-xl px-3 py-[7px] text-[14.5px] transition-colors",
                     active ? "bg-nav-2 font-medium text-nav-text ring-1 ring-white/5" : "text-nav-text/85 hover:bg-white/5 hover:text-nav-text",
                   )}
                 >
@@ -200,6 +202,7 @@ function Logo() {
 function SidebarFooter({ mobile }: { mobile?: boolean }) {
   return (
     <div className="space-y-2">
+      <XpBadge />
       <ProCard />
       <ActivityEntry />
       <AIStatus />

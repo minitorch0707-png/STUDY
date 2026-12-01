@@ -16,6 +16,7 @@ const PAGES: { label: string; href: string; icon: SpriteIcon }[] = [
   { label: "Tutor", href: "/tutor", icon: "tutor" },
   { label: "Notes", href: "/notes", icon: "notes" },
   { label: "Knowledge map", href: "/map", icon: "map" },
+  { label: "Arcade: Blitz and Match", href: "/play", icon: "arcade" },
   { label: "Record a lecture", href: "/record", icon: "mic" },
   { label: "Sketch pad", href: "/sketches", icon: "sketch" },
   { label: "Practice exams", href: "/exams", icon: "practice" },

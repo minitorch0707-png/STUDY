@@ -592,4 +592,30 @@ CREATE TABLE sketches (
 CREATE INDEX idx_sketches_course ON sketches(course_id, updated_at);
 `,
   },
+  {
+    id: 9,
+    sql: `
+-- XP for studying (levels, like a game). One row per rewarded action; the
+-- (kind, ref_id) pair makes every award happen at most once.
+CREATE TABLE xp_events (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,            -- lesson | answer | card | exam | recording | game
+  ref_id TEXT NOT NULL,
+  amount INTEGER NOT NULL,
+  day TEXT NOT NULL,             -- local date
+  created_at TEXT NOT NULL,
+  UNIQUE (kind, ref_id)
+);
+CREATE INDEX idx_xp_day ON xp_events(day);
+-- Arcade games played from flashcards (best scores).
+CREATE TABLE game_scores (
+  id TEXT PRIMARY KEY,
+  game TEXT NOT NULL,            -- blitz | match
+  deck_id TEXT,
+  score INTEGER NOT NULL,
+  detail TEXT,
+  created_at TEXT NOT NULL
+);
+`,
+  },
 ];

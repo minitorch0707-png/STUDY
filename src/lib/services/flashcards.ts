@@ -1,4 +1,5 @@
 import "server-only";
+import { awardXp } from "./xp";
 import { z } from "zod";
 import { db, newId, nowIso } from "@/lib/db";
 import { generateJson, getLLM, requireChatModel } from "@/lib/ai";
@@ -175,5 +176,6 @@ export function reviewCard(cardId: string, rating: Rating, durationMs?: number) 
     // Again = forgot (0), Hard = shaky (0.6), Good/Easy = remembered (1).
     if (card.topic_id) recordEvent({ courseId: card.course_id, topicId: card.topic_id, kind: "flashcard", score: rating === 1 ? 0 : rating === 2 ? 0.6 : 1, refId: cardId });
   })();
+  awardXp("card", `${cardId}:${now.toISOString()}`, rating >= 3 ? 3 : 2);
   return { ...next, mastered: isMastered(next) };
 }

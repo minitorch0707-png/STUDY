@@ -1,4 +1,5 @@
 import "server-only";
+import { awardXp } from "./xp";
 import { z } from "zod";
 import { db, newId, nowIso, parseJson } from "@/lib/db";
 import { generateJson, getLLM, requireChatModel } from "@/lib/ai";
@@ -379,6 +380,7 @@ function finaliseIfComplete(attemptId: string, fromSubmit = false) {
     return;
   }
   db().prepare("UPDATE attempts SET status = 'graded', score = ?, max_score = ? WHERE id = ?").run(totals.score, totals.max, attemptId);
+  awardXp("exam", attemptId, 10 + Math.round(50 * (totals.score / (totals.max || 1))));
   // Record evidence for mastery (once).
   const already = db().prepare("SELECT 1 FROM learning_events WHERE ref_id LIKE ? LIMIT 1").get(`${attemptId}:%`);
   if (already) return;

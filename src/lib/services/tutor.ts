@@ -1,4 +1,5 @@
 import "server-only";
+import { awardXp } from "./xp";
 import { z } from "zod";
 import { db, newId, nowIso, parseJson } from "@/lib/db";
 import { generateJson, getLLM } from "@/lib/ai";
@@ -298,6 +299,7 @@ function generateAnswer(answerId: string) {
           .run(text, strategy, genId, JSON.stringify(v), nowIso(), answerId);
         touchThread(row.topic_id);
         scheduleAutoNotes(row.topic_id);
+        awardXp("answer", answerId, 5);
       },
       fail: (text, e) => {
         db().prepare("UPDATE chat_messages SET content = ?, status = 'failed', error = ?, updated_at = ? WHERE id = ?").run(text, e.message.slice(0, 500), nowIso(), answerId);
@@ -396,6 +398,7 @@ function generateLesson(lessonId: string) {
         if (t) db().prepare("INSERT INTO learning_events (id, course_id, topic_id, kind, score, created_at) VALUES (?,?,?,?,?,?)").run(newId(), t.course_id, t.id, "lesson_view", 0, nowIso());
         touchThread(row.topic_id);
         scheduleAutoNotes(row.topic_id);
+        awardXp("lesson", lessonId, 50);
       },
       fail: (text, e) => {
         db().prepare("UPDATE lessons SET content = ?, status = 'failed', error = ?, updated_at = ? WHERE id = ?").run(text, e.message.slice(0, 500), nowIso(), lessonId);

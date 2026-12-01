@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DATA_DIR, db, newId, nowIso } from "@/lib/db";
 import { addUpload } from "./documents";
+import { awardXp } from "./xp";
 
 /**
  * Lecture recordings → transcript → course material.
@@ -288,5 +289,6 @@ export function saveRecordingToCourse(id: string, title?: string) {
   const result = addUpload(rec.course_id, `${name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Lecture recording"}.md`, Buffer.from(md, "utf8"));
   if (!result.ok) throw new Error(result.error);
   db().prepare("UPDATE recordings SET status = 'saved', title = ?, document_id = ?, updated_at = ? WHERE id = ?").run(name, result.document.id, nowIso(), id);
+  awardXp("recording", id, 40);
   return { recording: getRecording(id), documentId: result.document.id };
 }

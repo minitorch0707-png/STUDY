@@ -7,6 +7,8 @@ import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, Circle, Flame, Layer
 import { Badge, ButtonLink, Card, CardHeader, ProgressBar, Skeleton, cn } from "@/components/ui";
 import { CourseDot, MasteryBar, type Mastery } from "@/components/learning";
 import { api, daysUntil, formatDate, useApi } from "@/lib/client";
+import { Margin } from "@/components/margin";
+import { Emoji } from "@/components/celebrate";
 
 interface Dashboard {
   recommendations: { id: string; kind: string; title: string; reason: string; href: string }[];
@@ -15,6 +17,9 @@ interface Dashboard {
   upcoming: { id: string; title: string; kind: string; date: string; course_title: string; course_color: string; weight: number | null }[];
   flashcards: { due: number; fresh: number };
   streak: number;
+  resume: { topic_id: string; topic_title: string; course_title: string; last_status: string | null; lesson_status: string | null } | null;
+  xp: { total: number; today: number; level: number; into: number; need: number };
+  vault: { topics: number; files: number; notes: number; cards: number };
   onboarding: { courses: number; documents: number; lessons: number; quizzes: number; reviews: number; notes: number; courseId: string | null; topicId: string | null };
 }
 
@@ -89,6 +94,73 @@ function QuickActions({ o, due }: { o: Dashboard["onboarding"]; due: number }) {
 
 const REC_ICON: Record<string, typeof Sparkles> = { relearn: TrendingDown, flashcards: Layers, quiz: Target, start: Sparkles, plan: CalendarClock, upload: Upload, exam: CalendarClock };
 
+/** The big hero: Margin, where you left off, and your stats, on a glowing navy backdrop. */
+function HomeHero({ data, nextExam }: { data?: Dashboard; nextExam?: Dashboard["upcoming"][number] }) {
+  const r = data?.resume;
+  const days = nextExam ? daysUntil(nextExam.date) : null;
+  const stats = data
+    ? [
+        { emoji: "star" as const, value: `Lv ${data.xp.level}`, label: `${data.xp.into}/${data.xp.need} XP` },
+        { emoji: "fire" as const, value: `${data.streak}`, label: data.streak === 1 ? "day streak" : "day streak" },
+        { emoji: "cards" as const, value: `${data.flashcards.due}`, label: "cards due" },
+        nextExam && days !== null ? { emoji: "alarm" as const, value: days <= 0 ? "Today" : `${days}d`, label: `to ${nextExam.title}` } : { emoji: "brain" as const, value: `${data.vault.topics}`, label: "topics learned from" },
+      ]
+    : [];
+  return (
+    <section className="home-hero relative mb-6 overflow-hidden rounded-[28px] p-6 text-white shadow-pop sm:p-9">
+      <div className="hero-orb hero-orb-1" aria-hidden />
+      <div className="hero-orb hero-orb-2" aria-hidden />
+      <div className="relative grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
+        <div>
+          <p className="text-sm text-white/60">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
+          <h1 className="mt-2 text-[40px] leading-[1.02] text-white sm:text-[56px]">{r ? "Pick up where you left off." : `${greeting()}.`}</h1>
+          {r ? (
+            <p className="mt-3 max-w-xl text-[15px] text-white/75">
+              <b className="text-white">{r.topic_title}</b> · {r.course_title}
+              {r.last_status === "interrupted" ? " · your last answer was interrupted" : ""}
+            </p>
+          ) : (
+            <p className="mt-3 max-w-xl text-[15px] text-white/75">Add your slides and LectureLab turns them into lessons, flashcards, exams and a map of everything you know.</p>
+          )}
+          <div className="mt-6 flex flex-wrap gap-2">
+            {r ? (
+              <ButtonLink href={`/tutor/${r.topic_id}`} size="lg" className="!bg-white !text-[#131c33] hover:!bg-white/90">
+                Resume {r.topic_title.length > 28 ? "lesson" : r.topic_title}
+              </ButtonLink>
+            ) : (
+              <ButtonLink href="/courses?new=1" size="lg" className="!bg-white !text-[#131c33] hover:!bg-white/90">
+                Create your first course
+              </ButtonLink>
+            )}
+            <ButtonLink href="/map" size="lg" variant="secondary" className="!border-white/20 !bg-white/10 !text-white hover:!bg-white/20">
+              Open knowledge map
+            </ButtonLink>
+            <ButtonLink href="/play" size="lg" variant="secondary" className="!border-white/20 !bg-white/10 !text-white hover:!bg-white/20">
+              Arcade
+            </ButtonLink>
+          </div>
+        </div>
+        <div className="hidden lg:block">
+          <Margin state={r ? "ready" : "thinking"} size={150} className="hero-margin drop-shadow-[0_20px_40px_rgba(0,0,0,.45)]" />
+        </div>
+      </div>
+      {data && (
+        <div className="relative mt-7 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {stats.map((s) => (
+            <div key={s.label} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[.06] px-4 py-3 backdrop-blur">
+              <Emoji name={s.emoji} size={30} />
+              <div className="min-w-0">
+                <div className="font-display text-2xl leading-none">{s.value}</div>
+                <div className="mt-1 truncate text-xs text-white/60">{s.label}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
@@ -130,19 +202,7 @@ function DashboardInner() {
 
   return (
     <div className="animate-rise">
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm text-muted">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-[28px]">{greeting()} 👋</h1>
-        </div>
-        {data && data.streak > 0 && (
-          <div className="flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-sm shadow-card">
-            <Flame className="size-4 text-orange-500" />
-            <span className="font-semibold">{data.streak}-day</span>
-            <span className="text-muted">study streak</span>
-          </div>
-        )}
-      </div>
+      <HomeHero data={data} nextExam={nextExam} />
 
       {data && params.get("welcome") && (
         <Card className="mb-4 flex items-center gap-4 border-success/30 bg-success-soft/60 p-4">
