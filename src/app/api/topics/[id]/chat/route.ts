@@ -13,7 +13,7 @@ export const POST = handle(async (req: Request, ctx: RouteContext<"/api/topics/[
   rateLimit("chat", 30);
   const b = await body(
     req,
-    z.object({ message: z.string().max(4000).optional(), action: z.string().max(40).optional(), socratic: z.boolean().optional(), clientId: z.string().max(80).optional() }),
+    z.object({ message: z.string().max(4000).optional(), action: z.string().max(40).optional(), socratic: z.boolean().optional(), clientId: z.string().max(80).optional(), scope: z.object({ kind: z.enum(["topic", "course", "courses"]), courseIds: z.array(z.string().max(64)).max(6).optional() }).optional() }),
   );
   await requireChatModel();
   try {

@@ -516,6 +516,7 @@ export default function SettingsPage() {
               <ThemeToggle />
             </div>
           </Card>
+          <ContrastSetting />
           <MarginSetting />
           <SoundSetting />
         </section>
@@ -616,6 +617,34 @@ function SoundSetting() {
         }}
         className="size-5 accent-[var(--primary)]"
       />
+    </Card>
+  );
+}
+
+/** High contrast: solid surfaces, no glow or glass, bold borders and focus. */
+function ContrastSetting() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOn(document.documentElement.classList.contains("high-contrast"));
+  }, []);
+  const toggle = (v: boolean) => {
+    setOn(v);
+    document.documentElement.classList.toggle("high-contrast", v);
+    try {
+      localStorage.setItem("ll-contrast", v ? "1" : "0");
+    } catch {}
+  };
+  return (
+    <Card className="mt-3 flex items-center justify-between gap-4 p-5">
+      <div>
+        <div className="text-sm font-medium">High contrast</div>
+        <div className="text-xs text-muted">Solid backgrounds, no glow or see-through panels, stronger outlines. Easier to read in bright light.</div>
+      </div>
+      <label className="flex cursor-pointer items-center gap-2 text-sm">
+        <input type="checkbox" checked={on} onChange={(e) => toggle(e.target.checked)} className="size-4 accent-[var(--primary)]" />
+        {on ? "On" : "Off"}
+      </label>
     </Card>
   );
 }

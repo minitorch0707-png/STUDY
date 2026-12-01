@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db, newId, nowIso, parseJson } from "@/lib/db";
 import { generateJson, getLLM } from "@/lib/ai";
 import { LONGER_ACTIONS, QUICK_ACTIONS, QUICK_LONGER_ADDON, QUICK_REPLY_ADDON, SOCRATIC_ADDON, TUTOR_SYSTEM, adaptiveNote, checksPrompt, lessonPrompt } from "@/lib/ai/prompts";
-import { formatSources, retrieve, type SourceRef } from "@/lib/rag/retrieve";
+import { formatSources, retrieve, retrieveAcross, type SourceRef } from "@/lib/rag/retrieve";
 import { seededShuffle } from "@/lib/learning/grading";
 import { verifyCitations, type Verification } from "@/lib/learning/citations";
 import { numericString } from "./quiz";
@@ -114,6 +114,7 @@ const publicMessage = (m: MessageRow) => ({
   client_id: m.client_id,
   generation_id: m.generation_id,
   sources: parseJson<SourceRef[]>(m.sources, []),
+  scope: parseJson<{ scopeLabel?: string }>(m.options, {}).scopeLabel ?? null,
   verification: parseJson<Verification | null>(m.verification, null),
   created_at: m.created_at,
 });
@@ -155,17 +156,40 @@ function touchThread(topicId: string) {
 
 // ---------------------------------------------------------------- context
 
-async function topicContext(topicId: string, query: string, limit = 6, semanticTimeoutMs?: number) {
+/**
+ * What the tutor may read: "topic" (default: the whole course, this topic's
+ * slides first), "course" (the whole course, no topic boost) or "courses"
+ * (this course plus the chosen ones, evidence kept from each).
+ */
+export type TutorScope = { kind: "topic" | "course" | "courses"; courseIds?: string[] };
+
+export function scopeLabel(topicId: string, scope?: TutorScope) {
+  const topic = getTopic(topicId);
+  if (!scope || scope.kind === "topic") return `This topic`;
+  if (scope.kind === "course") return "This course";
+  const ids = [topic?.course_id, ...(scope.courseIds ?? [])].filter((x, i, a): x is string => !!x && a.indexOf(x) === i);
+  const rows = db().prepare(`SELECT id, COALESCE(code, title) l FROM courses WHERE id IN (${ids.map(() => "?").join(",")})`).all(...ids) as { id: string; l: string }[];
+  return rows.map((r) => r.l).join(" + ");
+}
+
+async function topicContext(topicId: string, query: string, limit = 6, semanticTimeoutMs?: number, scope?: TutorScope) {
   const topic = getTopic(topicId);
   if (!topic) throw new Error("Topic not found");
+  if (scope?.kind === "courses" && scope.courseIds?.length) {
+    const ids = [topic.course_id, ...scope.courseIds].filter((x, i, a) => a.indexOf(x) === i).slice(0, 6);
+    const labels = new Map((db().prepare(`SELECT id, COALESCE(code, title) l FROM courses WHERE id IN (${ids.map(() => "?").join(",")})`).all(...ids) as { id: string; l: string }[]).map((r) => [r.id, r.l]));
+    const known = ids.filter((id) => labels.has(id));
+    const { chunks, mode } = await retrieveAcross({ courseIds: known, courseLabels: labels, query: `${topic.title}. ${query}`, preferSectionIds: topicSectionIds(topicId), limit: Math.max(limit, known.length * 2), semanticTimeoutMs });
+    return { topic, chunks, mode, multi: [...labels.values()], ...formatSources(chunks) };
+  }
   const { chunks, mode } = await retrieve({
     courseId: topic.course_id,
     query: `${topic.title}. ${topic.keywords.join(", ")}. ${query}`,
-    preferSectionIds: topicSectionIds(topicId),
+    preferSectionIds: scope?.kind === "course" ? undefined : topicSectionIds(topicId),
     limit,
     semanticTimeoutMs,
   });
-  return { topic, chunks, mode, ...formatSources(chunks) };
+  return { topic, chunks, mode, multi: null as string[] | null, ...formatSources(chunks) };
 }
 
 /** Bring a stalled local engine back to Retry while keeping streamed text. */
@@ -214,6 +238,7 @@ export interface SendInput {
   socratic?: boolean;
   /** Random id from the app; sending the same id twice never creates a second message. */
   clientId?: string;
+  scope?: TutorScope;
 }
 
 /**
@@ -242,7 +267,7 @@ export function sendTutorMessage(input: SendInput): { userMessageId: string; ass
       .run(userId, input.topicId, thread.id, seq, userText, input.action ?? null, input.clientId ?? null, now, now);
     db()
       .prepare("INSERT INTO chat_messages (id, topic_id, thread_id, seq, role, content, action, sources, status, reply_to, options, created_at, updated_at) VALUES (?,?,?,?, 'assistant', '', ?, '[]', 'streaming', ?, ?, ?, ?)")
-      .run(answerId, input.topicId, thread.id, seq + 1, input.action ?? null, userId, JSON.stringify({ socratic: Boolean(input.socratic), message: quick ? null : userText }), now, now);
+      .run(answerId, input.topicId, thread.id, seq + 1, input.action ?? null, userId, JSON.stringify({ socratic: Boolean(input.socratic), message: quick ? null : userText, scope: input.scope ?? null, scopeLabel: scopeLabel(input.topicId, input.scope) }), now, now);
     db().prepare("UPDATE tutor_threads SET draft = '', resume_message_id = ?, last_active_at = ? WHERE id = ?").run(answerId, now, thread.id);
   })();
   generateAnswer(answerId);
@@ -262,7 +287,7 @@ export function retryAnswer(messageId: string): boolean {
 
 function generateAnswer(answerId: string) {
   const row = db().prepare("SELECT * FROM chat_messages WHERE id = ?").get(answerId) as MessageRow;
-  const opts = parseJson<{ socratic?: boolean; message?: string | null }>(row.options, {});
+  const opts = parseJson<{ socratic?: boolean; message?: string | null; scope?: TutorScope | null }>(row.options, {});
   const quick = row.action ? QUICK_ACTIONS[row.action] : undefined;
   const userText = quick ? quick.prompt : opts.message ?? "";
   const userRow = row.reply_to ? (db().prepare("SELECT seq FROM chat_messages WHERE id = ?").get(row.reply_to) as { seq: number } | undefined) : undefined;
@@ -280,7 +305,7 @@ function generateAnswer(answerId: string) {
         .all(row.topic_id, userRow?.seq ?? row.seq) as { role: string; content: string }[]).reverse();
       const lastUser = [...history].reverse().find((m) => m.role === "user")?.content ?? "";
       // Fewer sources = less for the model to read before it starts answering.
-      const ctx = await topicContext(row.topic_id, `${opts.message ?? ""} ${quick ? lastUser : ""}`.trim(), fast ? 4 : 6, fast ? 1500 : undefined);
+      const ctx = await topicContext(row.topic_id, `${opts.message ?? ""} ${quick ? lastUser : ""}`.trim(), fast ? 4 : 6, fast ? 1500 : undefined, opts.scope ?? undefined);
       refs = ctx.refs;
       db().prepare("UPDATE chat_messages SET sources = ? WHERE id = ?").run(JSON.stringify(refs), answerId);
       meta({ sources: refs, mode: ctx.mode });
@@ -294,6 +319,9 @@ function generateAnswer(answerId: string) {
         (fast ? (row.action && LONGER_ACTIONS.has(row.action) ? QUICK_LONGER_ADDON : QUICK_REPLY_ADDON) : "") +
         `\n\nCurrent topic: "${ctx.topic.title}".${ctx.topic.objectives.length ? ` Objectives: ${ctx.topic.objectives.join("; ")}.` : ""}` +
         (hasLesson ? `\nThe student has read a lesson on this topic already.` : "") +
+        (ctx.multi
+          ? `\nThe sources come from these courses only: ${ctx.multi.join(", ")} (each source's document name starts with its course). When comparing, say what each course's material says, where they agree and where they differ, and say plainly when the evidence for a connection is weak. Don't bring in other courses.`
+          : "") +
         adapt.note;
       const messages = [
         { role: "system" as const, content: system },

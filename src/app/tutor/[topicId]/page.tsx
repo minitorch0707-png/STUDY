@@ -57,6 +57,7 @@ interface Msg {
   client_id: string | null;
   generation_id: string | null;
   sources: SourceRef[];
+  scope?: string | null;
 }
 interface Lesson {
   id: string;
@@ -435,6 +436,11 @@ function TutorInner() {
   const [pending, setPending] = useState<{ content: string } | null>(null);
   const [input, setInput] = useState("");
   const [socratic, setSocratic] = useState(false);
+  // What the tutor may read: this topic (default), the whole course, or several courses.
+  const [scope, setScope] = useState<{ kind: "topic" | "course" | "courses"; courseIds: string[] }>(() => {
+    const withIds = (params.get("with") ?? "").split(",").filter(Boolean);
+    return withIds.length ? { kind: "courses", courseIds: withIds } : { kind: "topic", courseIds: [] };
+  });
   const [preview, setPreview] = useState<SourceRef | null>(null);
   const [slidesOpen, setSlidesOpen] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -662,7 +668,7 @@ function TutorInner() {
       let r: { user: Msg; assistant: Msg } | null = null;
       for (let attempt = 0; !r; attempt++) {
         try {
-          r = await api<{ user: Msg; assistant: Msg }>(`/api/topics/${topicId}/chat`, { method: "POST", json: { ...opts, socratic, clientId } });
+          r = await api<{ user: Msg; assistant: Msg }>(`/api/topics/${topicId}/chat`, { method: "POST", json: { ...opts, socratic, clientId, scope: scope.kind === "courses" && !scope.courseIds.length ? { kind: "course" } : scope } });
         } catch (e) {
           if (e instanceof ApiError || attempt >= 2) throw e;
           await new Promise((ok) => setTimeout(ok, 800));
@@ -888,6 +894,11 @@ function TutorInner() {
                         <Sparkles className="size-3" /> Trying a different approach: {lv.strategy.replace("-", " ")}
                       </Badge>
                     )}
+                    {m.scope && m.scope !== "This topic" && (
+                      <Badge tone="primary" className="mb-2">
+                        Searched: {m.scope}
+                      </Badge>
+                    )}
                     {text ? (
                       <Markdown text={text} sources={sources} onCite={setPreview} verify={m.status === "complete"} diagrams={m.status === "complete"} />
                     ) : m.status === "streaming" ? (
@@ -952,9 +963,12 @@ function TutorInner() {
                   if (input.trim()) send({ message: input.trim() });
                 }}
               >
-                <label htmlFor="ll-followup" className="mb-1.5 block text-[15px] text-text">
-                  Your follow-up
-                </label>
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor="ll-followup" className="block text-[15px] text-text">
+                    Your follow-up
+                  </label>
+                  <ScopePicker courseId={topic.course_id} scope={scope} onChange={setScope} />
+                </div>
                 <div className="relative">
                   <Textarea
                     id="ll-followup"
@@ -1087,5 +1101,65 @@ export default function TutorTopicPage() {
     <Suspense>
       <TutorInner />
     </Suspense>
+  );
+}
+
+/** Scope chip for the composer: which material the tutor may read for the next question. */
+function ScopePicker({ courseId, scope, onChange }: { courseId: string; scope: { kind: "topic" | "course" | "courses"; courseIds: string[] }; onChange: (s: { kind: "topic" | "course" | "courses"; courseIds: string[] }) => void }) {
+  const [open, setOpen] = useState(false);
+  const { data: courses } = useApi<{ id: string; title: string; code: string | null }[]>("/api/courses");
+  const others = (courses ?? []).filter((c) => c.id !== courseId);
+  const name = (id: string) => {
+    const c = courses?.find((x) => x.id === id);
+    return c ? c.code || c.title : "";
+  };
+  const label = scope.kind === "topic" ? "This topic" : scope.kind === "course" ? "This course" : [name(courseId), ...scope.courseIds.map(name)].filter(Boolean).join(" + ") || "Several courses";
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary-soft px-3 py-1 text-xs font-semibold text-primary-text">
+        Searching: {label} ▾
+      </button>
+      {open && (
+        <div className="absolute right-0 z-20 mt-1.5 w-72 rounded-xl border border-border bg-surface p-3 text-sm shadow-lg">
+          {(
+            [
+              ["topic", "This topic", "Its slides first, then the rest of the course"],
+              ["course", "This course", "Everything in this course equally"],
+              ["courses", "Several courses", "Compare across courses; each keeps its own evidence"],
+            ] as const
+          ).map(([k, t, d]) => (
+            <label key={k} className="flex cursor-pointer gap-2 rounded-lg px-2 py-1.5 hover:bg-surface-2">
+              <input type="radio" name="ll-scope" checked={scope.kind === k} onChange={() => onChange({ kind: k, courseIds: k === "courses" ? scope.courseIds : [] })} className="mt-1 accent-[var(--primary)]" />
+              <span>
+                <b>{t}</b>
+                <span className="block text-xs text-muted">{d}</span>
+              </span>
+            </label>
+          ))}
+          {scope.kind === "courses" && (
+            <div className="mt-2 border-t border-border pt-2">
+              <div className="mb-1 text-xs text-muted">Also search:</div>
+              {others.length === 0 && <div className="text-xs text-muted">You only have one course so far.</div>}
+              {others.map((c) => (
+                <label key={c.id} className="flex cursor-pointer items-center gap-2 px-2 py-1">
+                  <input
+                    type="checkbox"
+                    checked={scope.courseIds.includes(c.id)}
+                    disabled={!scope.courseIds.includes(c.id) && scope.courseIds.length >= 5}
+                    onChange={(e) => onChange({ kind: "courses", courseIds: e.target.checked ? [...scope.courseIds, c.id] : scope.courseIds.filter((x) => x !== c.id) })}
+                    className="accent-[var(--primary)]"
+                  />
+                  {c.code ? `${c.code} · ` : ""}
+                  {c.title}
+                </label>
+              ))}
+            </div>
+          )}
+          <button type="button" onClick={() => setOpen(false)} className="mt-2 w-full rounded-lg bg-primary py-1.5 text-xs font-semibold text-on-primary">
+            Done
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

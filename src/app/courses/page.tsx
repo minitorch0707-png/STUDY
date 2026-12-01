@@ -7,6 +7,7 @@ import { BookOpen, CalendarClock, FileText, Layers, Loader2, Plus } from "lucide
 import { Button, Card, EmptyState, PageHeader, Skeleton } from "@/components/ui";
 import { Modal } from "@/components/overlay";
 import { CourseForm } from "@/components/course-form";
+import { ImportCourse } from "@/components/import-course";
 import { api, formatDate, useApi } from "@/lib/client";
 import { toast } from "sonner";
 import { courseColor } from "@/lib/colors";
@@ -30,6 +31,7 @@ function CoursesInner() {
   const router = useRouter();
   const params = useSearchParams();
   const [open, setOpen] = useState(false);
+  const [importing, setImporting] = useState(false);
   const { data, loading } = useApi<CourseSummary[]>("/api/courses");
   useEffect(() => {
     if (params.get("new")) setOpen(true);
@@ -41,11 +43,17 @@ function CoursesInner() {
         title="My Courses"
         subtitle="Each course holds your lecture slides, readings and syllabus."
         actions={
-          <Button onClick={() => setOpen(true)} icon={<Plus className="size-4" />}>
-            New course
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={() => setImporting(true)}>
+              Import
+            </Button>
+            <Button onClick={() => setOpen(true)} icon={<Plus className="size-4" />}>
+              New course
+            </Button>
+          </div>
         }
       />
+      <ImportCourse open={importing} onClose={() => setImporting(false)} />
 
       {loading && !data ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -171,3 +171,47 @@ Not built yet:
 - More games: Exam Relay, Timeline Shuffle, Confidence Check and others.
 
 Owner note: the map still opens in 3D by default for first-time users, because the owner asked for a 3D space. The choice is remembered after that.
+
+## Progress, part 2 (Claude, 2026-12-01)
+
+Owner asked to build the rest. Built:
+
+- **Upload stages (section 1).** Each processing file shows File saved → Text ready → Indexing for search → Finding topics, with the live detail and "Read the text now" as soon as text exists. Files are still processed one at a time.
+- **AI-checked syllabus dates (section 2).** "Check dates with AI" on the course Dates tab.
+  - Only schedule and grading parts go to the model, which uses a strict JSON schema.
+  - Each row must quote the syllabus word for word or it's discarded.
+  - Dates are validated as real calendar days. "Week 6" style dates go to "Needs a date from you".
+  - Ambiguous dates get a review note. Grade totals that don't add up to 100% are flagged.
+  - Existing and confirmed dates are never changed, and same-day repeats are skipped.
+  - Each suggestion shows "See in syllabus" (the exact page). Migration 10 adds `calendar_events.review_note`.
+  - Tested in tests/syllabus-ai.test.ts.
+  - Not done: chrono/Recognizers-Text, and the fixture set (multicolumn, scanned page, year boundary…).
+- **Tutor scope (section 3).** "Searching: …" chip in the composer: This topic / This course / Several courses (pick up to 5 more).
+  - Each course is searched separately and keeps its own share of evidence. Source names carry the course code. Unchosen courses are never searched.
+  - The answer shows "Searched: LAW 101 + PSY 100". Map → Compare → Ask Tutor pre-selects both courses.
+  - Tested in tests/scope.test.ts.
+- **Import (section 5).** My Courses → Import → choose the ZIP. A dry-run plan comes first.
+  - Notes keep their IDs, and existing ones are left alone. Files go through the normal upload, with duplicates skipped by hash. Flashcards go to "Imported flashcards", skipping existing ones.
+  - Only manifest paths inside notes/, sources/ and practice/ are read.
+  - Round trip tested in tests/export.test.ts.
+- **Study Showdown (section 6).** Arcade → Study Showdown → Host on Wi-Fi.
+  - It's a separate tiny server on the LAN (port 4321+) that only serves the quiz. The vault stays on 127.0.0.1.
+  - An invite key is required (constant-time check). The answer key is held until reveal. Deadlines run on the host's clock, with one answer per player and stale answers rejected.
+  - Limits: 2 KB bodies, 30 players. Duplicate nicknames get a number. The host can remove players. The room closes on End or after 2 idle hours.
+  - QR code via uqr (MIT). Live updates use Server-Sent Events, so no websocket dependency.
+  - Tested in tests/showdown.test.ts and in the browser with a phone-sized guest.
+  - Not done: auto-discovery, and real Windows↔Mac LAN trials.
+- **Neon (section 7).** The brief's tokens are used in the Neon look, with a 1px edge highlight, restrained halo and cyan focus ring.
+  - The Arcade has an original CSS dusk-over-water banner (no images) and neon game cards.
+  - **High contrast** is in Settings → Appearance: solid surfaces, no glass or glow, a yellow focus ring.
+- **Games (section 4):**
+  - Boss Round: 8 HP, misses come back as rematches, no timer, unlocks at level 7.
+  - Confidence Check: confidently wrong answers are scheduled for tomorrow.
+  - Timeline Shuffle: topics in course order, works with the keyboard.
+  - Shared arcade pieces moved to src/components/arcade-kit.tsx.
+
+Still open:
+- Section 1: timing diagnostics, the model benchmark and cancel/retry per file.
+- Section 3: "Hide/Confirm link" persistence.
+- Exam Relay, Connect the Case, Margin's Repair Shop, Diagram Reveal and Topic Sprint.
+- The watched folder.

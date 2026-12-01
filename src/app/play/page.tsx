@@ -2,14 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Heart, Lock, Timer, Trophy, Zap } from "lucide-react";
-import { Button, ButtonLink, Card, EmptyState, PageHeader, Select, Skeleton, cn } from "@/components/ui";
+import { Button, ButtonLink, Card, EmptyState, Select, Skeleton, cn } from "@/components/ui";
 import { Margin } from "@/components/margin";
 import { Emoji, burst } from "@/components/celebrate";
-import { useToast } from "@/components/overlay";
-import { api, useApi } from "@/lib/client";
+import { useApi } from "@/lib/client";
 import { playSound } from "@/lib/sounds";
 import { unlocked } from "@/lib/rewards";
 import type { XpSummary } from "@/components/xp";
+import { ShowdownHost } from "@/components/showdown-host";
+import { BossRound, ConfidenceCheck, TimelineShuffle } from "@/components/arcade-more";
 
 /**
  * Arcade: quick games made from the student's own flashcards (no AI needed).
@@ -18,47 +19,7 @@ import type { XpSummary } from "@/components/xp";
  *  Source Hunt: pick the slide excerpt that supports a claim, then open it.
  *  Gravity (unlocks at level 3): questions fall; pick the answer before they land.
  */
-interface GameCard {
-  id: string;
-  front: string;
-  back: string;
-  deck: string;
-}
-type Game = "blitz" | "match" | "gravity" | "source";
-
-const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `g-${Date.now()}-${Math.random().toString(36).slice(2)}`);
-function shuffle<T>(a: T[]): T[] {
-  const x = [...a];
-  for (let i = x.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [x[i], x[j]] = [x[j], x[i]];
-  }
-  return x;
-}
-const strip = (s: string) => s.replace(/\*\*/g, "").replace(/\s*\[S\d+(?:\s*,\s*S?\d+)*\]/g, "").trim();
-
-function useScoreSaver(game: Game, deckId: string) {
-  const toast = useToast();
-  return useCallback(
-    async (score: number, detail: string) => {
-      try {
-        const r = await api<{ best: number; newBest: boolean; xp: number }>("/api/play/score", { method: "POST", json: { id: uid(), game, deckId: deckId || null, score, detail } });
-        if (r.xp) toast(`+${r.xp} XP${r.newBest ? " · new best!" : ""}`);
-        return r;
-      } catch {
-        return null;
-      }
-    },
-    [game, deckId, toast],
-  );
-}
-
-/** Cards missed during a round (each once), for the "Review missed cards" step. */
-function useMisses() {
-  const [missed, setMissed] = useState<GameCard[]>([]);
-  const add = useCallback((...cs: (GameCard | undefined)[]) => setMissed((m) => [...m, ...cs.filter((c): c is GameCard => !!c && !m.some((x) => x.id === c.id))]), []);
-  return { missed, add, reset: () => setMissed([]) };
-}
+import { GameOver, shuffle, strip, useMisses, useScoreSaver, type Game, type GameCard } from "@/components/arcade-kit";
 
 // ---------------------------------------------------------------- Blitz
 
@@ -627,108 +588,6 @@ function SourceHunt({ deckId, onExit }: { deckId: string; onExit: () => void }) 
   );
 }
 
-function GameOver({ title, big, sub, newBest, missed = [], onAgain, onExit }: { title: string; big: string; sub: string; newBest?: boolean; missed?: GameCard[]; onAgain: () => void; onExit: () => void }) {
-  const [reviewing, setReviewing] = useState(false);
-  if (reviewing) return <MissedReview cards={missed} onDone={() => setReviewing(false)} />;
-  return (
-    <div className="arcade mx-auto grid max-w-4xl items-start gap-6 py-10 text-white md:grid-cols-[1fr_320px]">
-      <div className="flex flex-col items-center text-center">
-        <div className="relative">
-          <Margin state="streak" size={88} />
-          <Emoji name={newBest ? "trophy" : "star"} size={40} className="absolute -right-6 -top-2" />
-        </div>
-        <div className="mt-3 text-sm font-semibold uppercase tracking-widest text-[#adc1ff]">{newBest ? "New best!" : title}</div>
-        <div className="font-display mt-1 text-7xl tabular-nums">{big}</div>
-        <div className="mt-2 text-sm text-white/60">{sub}</div>
-        <div className="mt-6 flex gap-2">
-          <Button onClick={onAgain}>Play again</Button>
-          <Button variant="secondary" onClick={onExit} className="!border-white/15 !bg-white/5 !text-white hover:!bg-white/10">
-            Back to arcade
-          </Button>
-        </div>
-      </div>
-      <div className="after-round rounded-3xl p-5">
-        <div className="text-lg font-semibold">After the round</div>
-        {missed.length === 0 ? (
-          <p className="mt-2 text-sm text-white/70">No misses. Every card you saw, you got right.</p>
-        ) : (
-          <>
-            <p className="mt-1 text-sm text-white/70">
-              Review <b className="text-[#ff879e]">{missed.length}</b> missed card{missed.length === 1 ? "" : "s"}
-            </p>
-            <ul className="mt-3 space-y-1.5 text-sm">
-              {missed.slice(0, 4).map((c) => (
-                <li key={c.id} className="truncate rounded-lg bg-white/5 px-3 py-1.5 text-white/85">
-                  {strip(c.front)}
-                </li>
-              ))}
-              {missed.length > 4 && <li className="px-3 text-xs text-white/50">and {missed.length - 4} more</li>}
-            </ul>
-            <button onClick={() => setReviewing(true)} className="after-round__cta mt-4 w-full rounded-xl px-4 py-2.5 text-sm font-bold text-[#1a0b1f]">
-              Review now →
-            </button>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** Flip through the round's misses; each rating counts as a real flashcard review. */
-function MissedReview({ cards, onDone }: { cards: GameCard[]; onDone: () => void }) {
-  const [k, setK] = useState(0);
-  const [shown, setShown] = useState(false);
-  const card = cards[k];
-  async function rate(rating: 1 | 3) {
-    try {
-      await api(`/api/cards/${card.id}/review`, { method: "POST", json: { rating } });
-    } catch {}
-    playSound(rating === 3 ? "correct" : "tap");
-    setShown(false);
-    if (k + 1 >= cards.length) onDone();
-    else setK(k + 1);
-  }
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === " " || e.key === "Enter") setShown(true);
-      if (shown && e.key === "1") void rate(1);
-      if (shown && (e.key === "2" || e.key === "3")) void rate(3);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-  if (!card) return null;
-  return (
-    <div className="arcade mx-auto max-w-2xl py-8 text-white">
-      <div className="flex items-center justify-between text-sm text-white/60">
-        <span>
-          Missed card {k + 1} of {cards.length}
-        </span>
-        <button onClick={onDone} className="rounded-lg px-2 py-1 hover:bg-white/10 hover:text-white">
-          Done
-        </button>
-      </div>
-      <div className="mt-4 rounded-3xl border border-white/10 bg-white/5 p-8 text-center">
-        <div className="text-xs font-semibold uppercase tracking-widest text-[#adc1ff]">{card.deck}</div>
-        <div className="font-display mt-3 text-3xl leading-tight">{strip(card.front)}</div>
-        {shown && <div className="mt-6 border-t border-white/10 pt-6 text-lg text-white/90">{strip(card.back)}</div>}
-      </div>
-      <div className="mt-5 flex justify-center gap-3">
-        {!shown ? (
-          <Button onClick={() => setShown(true)}>Show answer</Button>
-        ) : (
-          <>
-            <Button variant="secondary" onClick={() => rate(1)} className="!border-white/15 !bg-white/5 !text-white hover:!bg-white/10">
-              1 · Again tomorrow
-            </Button>
-            <Button onClick={() => rate(3)}>2 · Got it now</Button>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
 // ---------------------------------------------------------------- Hub
 
 export default function ArcadePage() {
@@ -741,13 +600,21 @@ export default function ArcadePage() {
   useEffect(() => {
     const want = new URLSearchParams(window.location.search).get("game");
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (want === "gravity" && xp && unlocked(xp.level, "gravity")) setGame("gravity");
+    if ((want === "gravity" || want === "boss") && xp && unlocked(xp.level, want)) setGame(want);
   }, [xp]);
 
   if (game && data && enough)
     return (
       <div className="arcade-stage fixed inset-x-0 bottom-0 top-14 z-20 overflow-y-auto px-4 py-8 sm:px-8 lg:left-[232px] lg:top-0 lg:px-14 lg:py-12">
-        {game === "blitz" ? (
+        {game === "boss" ? (
+          <BossRound cards={data.cards} deckId={deckId} onExit={() => setGame(null)} />
+        ) : game === "confidence" ? (
+          <ConfidenceCheck cards={data.cards} deckId={deckId} onExit={() => setGame(null)} />
+        ) : game === "timeline" ? (
+          <TimelineShuffle onExit={() => setGame(null)} />
+        ) : game === "showdown" ? (
+          <ShowdownHost deckId={deckId} onExit={() => setGame(null)} />
+        ) : game === "blitz" ? (
           <Blitz cards={data.cards} deckId={deckId} onExit={() => setGame(null)} />
         ) : game === "source" ? (
           <SourceHunt deckId={deckId} onExit={() => setGame(null)} />
@@ -761,13 +628,17 @@ export default function ArcadePage() {
 
   return (
     <div className="animate-rise">
-      <PageHeader
-        eyebrow="Practice"
-        title="Arcade"
-        subtitle="Practice recalling the cards you’ve made for class. Try Blitz for quick answers or Match for terms that are easy to mix up."
-        actions={
-          data && data.decks.length > 0 ? (
-            <Select value={deckId} onChange={(e) => setDeckId(e.target.value)} aria-label="Cards to play with" className="min-w-[220px]">
+      <section className="arcade-hero mb-6 rounded-[28px] px-6 pb-16 pt-7 sm:px-9">
+        <div className="relative z-10 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-[#74eefc]">Practice</div>
+            <h1 className="font-display mt-1 text-5xl">
+              LectureLab <span className="text-[#ff879e]">Arcade</span>
+            </h1>
+            <p className="mt-2 max-w-xl text-sm text-white/80">Games made from your own flashcards and slides. Every round ends with the cards you missed, so practice turns into real review.</p>
+          </div>
+          {data && data.decks.length > 0 && (
+            <Select value={deckId} onChange={(e) => setDeckId(e.target.value)} aria-label="Cards to play with" className="!w-auto min-w-[220px] !border-white/20 !bg-[#101a31]/85 !text-white backdrop-blur">
               <option value="">Mix from all my decks</option>
               {data.decks.map((d) => (
                 <option key={d.id} value={d.id} disabled={d.n < 4}>
@@ -775,9 +646,9 @@ export default function ArcadePage() {
                 </option>
               ))}
             </Select>
-          ) : null
-        }
-      />
+          )}
+        </div>
+      </section>
       {!data ? (
         <Skeleton className="h-64" />
       ) : !enough ? (
@@ -791,10 +662,14 @@ export default function ArcadePage() {
               { id: "blitz", title: "Blitz", emoji: "fire", blurb: "Pick the right answer before time runs out. 3 lives. Streaks multiply your points up to x5.", tag: "12 s per card" },
               { id: "match", title: "Match", emoji: "target", blurb: "Pair every term with its meaning as fast as you can. Wrong picks cost a second.", tag: "6 pairs" },
               { id: "source", title: "Source Hunt", emoji: "target", blurb: "Read a claim, find the slide that backs it up, then open the real source. 8 rounds, no timer.", tag: "Find the evidence" },
+              { id: "confidence", title: "Confidence Check", emoji: "brain", blurb: "Answer, then say how sure you were. Confidently wrong answers come back tomorrow.", tag: "10 cards · honest scoring" },
+              { id: "timeline", title: "Timeline Shuffle", emoji: "calendar", blurb: "Put five topics back in the order your course teaches them. Arrow keys work too.", tag: "Course order" },
+              { id: "boss", title: "Boss Round", emoji: "fire", blurb: "Your exam as a boss with 8 HP. Right answers hit; misses come back as rematches. No timer.", tag: "Unlocks at level 7" },
+              { id: "showdown", title: "Study Showdown", emoji: "trophy", blurb: "Host a live quiz on your Wi-Fi. Friends join from their own browser with a link or QR code.", tag: "Play with friends" },
               { id: "gravity", title: "Gravity", emoji: "rocket", blurb: "Questions fall from the sky. Pick the answer (keys 1–4) before they land. It gets faster.", tag: "Unlocks at level 3" },
             ] as const
           ).map((g) => {
-            const locked = g.id === "gravity" && !unlocked(level, "gravity");
+            const locked = (g.id === "gravity" && !unlocked(level, "gravity")) || (g.id === "boss" && !unlocked(level, "boss"));
             return (
             <button key={g.id} disabled={locked} onClick={() => setGame(g.id)} className={cn("arcade-card group relative overflow-hidden rounded-3xl p-7 text-left text-white transition-transform", locked ? "cursor-not-allowed opacity-60 grayscale-[.4]" : "hover:-translate-y-1")}>
               <div className="relative flex items-start justify-between">
@@ -808,7 +683,7 @@ export default function ArcadePage() {
               <div className="relative mt-6 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#131c33]">
                 {locked ? (
                   <>
-                    <Lock className="size-4" /> Reach level 3
+                    <Lock className="size-4" /> Reach level {g.id === "boss" ? 7 : 3}
                   </>
                 ) : (
                   <>

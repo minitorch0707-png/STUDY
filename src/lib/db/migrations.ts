@@ -618,4 +618,12 @@ CREATE TABLE game_scores (
 );
 `,
   },
+  {
+    id: 10,
+    sql: `
+-- Why an AI-suggested syllabus date needs a closer look (ambiguous date,
+-- missing year, odd weight). Shown next to the suggestion until confirmed.
+ALTER TABLE calendar_events ADD COLUMN review_note TEXT;
+`,
+  },
 ];

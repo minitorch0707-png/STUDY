@@ -28,3 +28,4 @@ Newest first. One line per change: date · who · what · files or pull request.
 - 2026-11-24 · Claude · Applied the handoff look (paper/navy/cobalt tokens, Georgia headings, navy sidebar, icon sprite), Margin in the Tutor, Study activity panel.
 - 2026-12-01: Next-round wow (part 1): 3D map v2, demo vault, rewards + quests, Neon/Aurora looks, Margin's shades, Gravity game. Folder link still to do.
 - 2026-12-01: Next build pack (part 1): merged Codex 0.6.1 preview; missed-card review after every game; Source Hunt; map filters, sources, compare, Ask Tutor; course export ZIP + quiz pack.
+- 2026-12-01: Next build pack (part 2): upload stages, AI syllabus check, tutor multi-course scope, course import, Wi-Fi Study Showdown, Boss Round, Confidence Check, Timeline Shuffle, neon tokens + Arcade banner, high-contrast mode.

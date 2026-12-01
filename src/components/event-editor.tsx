@@ -13,6 +13,10 @@ export interface CalEvent {
   confirmed: number;
   source_text: string | null;
   source_document: string | null;
+  source_document_id?: string | null;
+  source_section_idx?: number | null;
+  origin?: string;
+  review_note?: string | null;
 }
 
 export function EventEditor({ courseId, onDone, initial }: { courseId: string; onDone: () => void; initial?: CalEvent }) {

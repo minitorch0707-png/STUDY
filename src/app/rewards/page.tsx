@@ -130,7 +130,11 @@ export default function RewardsPage() {
                 </div>
                 <div className="text-sm text-muted">{r.blurb}</div>
               </div>
-              {r.unlocked && r.id === "gravity" && <ButtonLink href="/play?game=gravity" size="sm">Play</ButtonLink>}
+              {r.unlocked && r.kind === "game" && (
+                <ButtonLink href={`/play?game=${r.id}`} size="sm">
+                  Play
+                </ButtonLink>
+              )}
               {r.unlocked && r.id === "shades" && (
                 <button onClick={toggleShades} className="flex items-center gap-2 rounded-lg border border-border px-2 py-1 text-sm hover:bg-surface-2">
                   <Margin state="ready" size={32} />

@@ -107,7 +107,27 @@ function fake(schema, key = "", i = 0) {
   if (schema.type === "boolean") return false;
   return null;
 }
-const structured = (format) => (format?.properties?.questions ? questions() : fake(format));
+// Syllabus check: quote real schedule lines from the prompt, like a model would.
+const MONTH_N = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+function syllabusRows(prompt) {
+  const rows = [];
+  let part = 1;
+  for (const raw of prompt.split("\n")) {
+    const pm = /^PART (\d+)/.exec(raw);
+    if (pm) part = Number(pm[1]);
+    const line = raw.replace(/\|/g, " ").replace(/\s+/g, " ").trim();
+    const dm = /\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?/i.exec(line);
+    const wm = /(\d{1,3})\s*%/.exec(line);
+    if (!dm && !wm) continue;
+    const title = line.split(/\s*[|:–-]\s*|\s+\d/)[0].slice(0, 60) || "Deadline";
+    const kind = /exam|midterm|final|quiz|test/i.test(line) ? "exam" : /read|chapter/i.test(line) ? "reading" : "assignment";
+    const y = dm?.[3] ?? "2026";
+    const date = dm ? `${y}-${String(MONTH_N[dm[1].slice(0, 3).toLowerCase()]).padStart(2, "0")}-${String(dm[2]).padStart(2, "0")}` : null;
+    rows.push({ title, kind, raw_date: dm ? dm[0] : "", date, weight: wm ? Number(wm[1]) : null, evidence: raw.trim().slice(0, 200), part, unsure: dm && !dm[3] ? "The year isn't written next to this date." : null });
+  }
+  return { rows: rows.slice(0, 12) };
+}
+const structured = (format, prompt = "") => (format?.properties?.questions ? questions() : format?.properties?.rows ? syllabusRows(prompt) : fake(format));
 const readBody = (req) => new Promise((ok) => { let s = ""; req.on("data", (d) => (s += d)); req.on("end", () => { try { ok(s ? JSON.parse(s) : {}); } catch { ok({}); } }); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -127,7 +147,7 @@ http
     }
     if (req.url === "/api/chat") {
       if (!b.stream) {
-        const content = b.format ? JSON.stringify(structured(b.format)) : "Mens rea is the guilty mind that must accompany the guilty act [S1].";
+        const content = b.format ? JSON.stringify(structured(b.format, (b.messages ?? []).map((m) => m.content).join("\n"))) : "Mens rea is the guilty mind that must accompany the guilty act [S1].";
         await sleep(400);
         return json({ model: b.model, message: { content }, done: true, prompt_eval_count: 600, eval_count: 80, eval_duration: 2e9 });
       }

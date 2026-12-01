@@ -15,7 +15,7 @@ export const REWARDS: Reward[] = [
   { id: "gravity", level: 3, kind: "game", name: "Gravity", blurb: "Questions fall from the sky: pick the answer before they land." },
   { id: "aurora", level: 4, kind: "theme", name: "Aurora theme", blurb: "Northern-lights gradients in teal and pink." },
   { id: "shades", level: 5, kind: "margin", name: "Margin's shades", blurb: "Margin gets a pair of cool sunglasses." },
-  { id: "boss", level: 7, kind: "game", name: "Boss battle (coming soon)", blurb: "Your exam as a boss: right answers deal damage." },
+  { id: "boss", level: 7, kind: "game", name: "Boss Round", blurb: "Your exam as a boss with 8 HP: right answers deal damage, misses come back as rematches." },
 ];
 export const unlocked = (level: number, id: string) => (REWARDS.find((r) => r.id === id)?.level ?? 1) <= level;
 

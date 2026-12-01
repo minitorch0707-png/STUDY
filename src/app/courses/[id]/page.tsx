@@ -60,6 +60,45 @@ const MENU = [
 const KIND_LABEL: Record<string, string> = { lecture: "Lecture", syllabus: "Syllabus", reading: "Reading", notes: "Notes", other: "Other" };
 const STATUS_LABEL: Record<string, string> = { queued: "Queued", parsing: "Reading", embedding: "Indexing", analyzing: "Finding topics", ready: "Ready", failed: "Failed" };
 
+/**
+ * Upload stages, so a big file never looks stuck: File saved → Text ready →
+ * Indexing for search → Finding topics. The text can be opened as soon as it's
+ * ready, while the slower AI steps carry on.
+ */
+const STAGES = ["File saved", "Text ready", "Indexing for search", "Finding topics"];
+const stageOf = (status: string) => (status === "queued" || status === "parsing" ? 1 : status === "embedding" ? 2 : status === "analyzing" ? 3 : 4);
+
+function UploadStages({ d }: { d: Doc }) {
+  const at = stageOf(d.status);
+  return (
+    <div className="mt-2.5 rounded-xl border border-border bg-surface-2 px-3 py-2.5">
+      <ol className="flex flex-wrap items-center gap-x-1 gap-y-1.5 text-xs" aria-label="Processing steps">
+        {STAGES.map((label, i) => {
+          const done = i < at;
+          const active = i === at;
+          return (
+            <li key={label} className="flex items-center gap-1" aria-current={active ? "step" : undefined}>
+              {i > 0 && <span className={cn("mx-1 h-px w-5", done || active ? "bg-primary" : "bg-border")} aria-hidden />}
+              <span className={cn("grid size-4 place-items-center rounded-full text-[9px] font-bold", done ? "bg-success text-white" : active ? "bg-primary text-on-primary" : "bg-surface-3 text-muted")}>
+                {done ? <Check className="size-3" /> : active ? <Loader2 className="size-2.5 animate-spin" /> : i + 1}
+              </span>
+              <span className={cn(done ? "text-text" : active ? "font-semibold text-primary-text" : "text-muted")}>{label}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+        <span>{d.status === "queued" ? "Waiting for the file before it. One at a time keeps your computer fast." : (d.status_detail ?? "")}</span>
+        {d.section_count > 0 && (
+          <Link href={`/documents/${d.id}`} className="font-medium text-primary-text hover:underline">
+            Read the text now →
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function DocRow({ d, onChange }: { d: Doc; onChange: () => void }) {
   const toast = useToast();
   const router = useRouter();
@@ -219,6 +258,7 @@ function DocRow({ d, onChange }: { d: Doc; onChange: () => void }) {
       </div>
       {d.status === "failed" && d.status_detail && <p className="mt-2 text-xs text-danger">{d.status_detail}</p>}
       {busy && d.status_detail && <p className="mt-1.5 text-right text-xs text-muted">{d.status_detail}</p>}
+      {busy && <UploadStages d={d} />}
       {(showWarn || d.status === "failed") && d.warnings.length > 0 && (
         <ul className="mt-2.5 space-y-1 rounded-xl bg-warning-soft px-3.5 py-2.5 text-xs text-warning">
           {d.warnings.map((w, i) => (
@@ -335,7 +375,25 @@ function Topics({ data }: { data: CourseData }) {
   );
 }
 
+type SyllabusCheck = { added: number; duplicates: number; rejected: number; unplaced: { title: string; raw_date: string; evidence: string; why: string }[]; notes: string[]; document: string };
+
 function Dates({ data, reload }: { data: CourseData; reload: () => void }) {
+  const toast = useToast();
+  const [checking, setChecking] = useState(false);
+  const [check, setCheck] = useState<SyllabusCheck | null>(null);
+  const hasSyllabus = data.documents.some((d) => d.kind === "syllabus" && d.status === "ready");
+  const runCheck = async () => {
+    setChecking(true);
+    try {
+      const r = await api<SyllabusCheck>(`/api/courses/${data.course.id}/syllabus-check`, { method: "POST" });
+      setCheck(r);
+      reload();
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setChecking(false);
+    }
+  };
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Event | null>(null);
   const pending = data.events.filter((e) => !e.confirmed);
@@ -350,6 +408,48 @@ function Dates({ data, reload }: { data: CourseData; reload: () => void }) {
   };
   return (
     <div className="space-y-4">
+      {hasSyllabus && (
+        <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+          <Sparkles className="size-5 shrink-0 text-primary-text" />
+          <div className="flex-1 text-sm">
+            <b>Double-check with AI.</b> Your local AI reads the schedule and grading parts of the syllabus and suggests dates the automatic finder missed. Each suggestion quotes the syllabus; you confirm what&apos;s right.
+          </div>
+          <Button size="sm" onClick={runCheck} disabled={checking} icon={checking ? <Loader2 className="size-3.5 animate-spin" /> : undefined}>
+            {checking ? "Reading the syllabus…" : "Check dates with AI"}
+          </Button>
+        </Card>
+      )}
+      {check && (
+        <Card className="p-4 text-sm">
+          <div className="font-semibold">
+            {check.added ? `${check.added} new suggestion${check.added === 1 ? "" : "s"} to check` : "No new dates found"}
+            <span className="font-normal text-muted">
+              {" "}
+              · from {check.document}
+              {check.duplicates ? ` · ${check.duplicates} already listed` : ""}
+              {check.rejected ? ` · ${check.rejected} ignored (quote not found in the syllabus)` : ""}
+            </span>
+          </div>
+          {check.notes.map((n) => (
+            <p key={n} className="mt-2 flex gap-2 text-warning">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" /> {n}
+            </p>
+          ))}
+          {check.unplaced.length > 0 && (
+            <div className="mt-3">
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted">Needs a date from you</div>
+              <ul className="mt-1 space-y-1.5">
+                {check.unplaced.map((u) => (
+                  <li key={u.title + u.raw_date} className="rounded-lg bg-surface-2 px-3 py-2">
+                    <b>{u.title}</b> · “{u.raw_date}” <span className="text-muted">— {u.why}</span>
+                    <div className="mt-0.5 text-xs italic text-muted">“{u.evidence.slice(0, 140)}”</div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Card>
+      )}
       {pending.length > 0 && (
         <Card className="border-warning/30">
           <div className="border-b border-border px-5 py-3">
@@ -363,11 +463,22 @@ function Dates({ data, reload }: { data: CourseData; reload: () => void }) {
                   <div className="flex items-center gap-2 text-sm font-medium">
                     {e.title} <Badge tone={e.kind === "exam" ? "danger" : "neutral"}>{e.kind}</Badge>
                     {e.weight != null && <Badge>{e.weight}%</Badge>}
+                    {e.origin === "ai" && <Badge tone="primary">AI suggestion</Badge>}
                   </div>
                   <div className="text-xs text-muted">
                     {formatDate(e.date, { weekday: "short", year: "numeric", month: "short", day: "numeric" })}
-                    {e.source_text && <span className="ml-1 italic">— “{e.source_text.slice(0, 90)}”</span>}
+                    {e.source_text && <span className="ml-1 italic">— “{e.source_text.slice(0, 120)}”</span>}
+                    {e.source_document_id && (
+                      <Link href={`/documents/${e.source_document_id}${e.source_section_idx != null ? `?s=${e.source_section_idx}` : ""}`} className="ml-1.5 font-medium not-italic text-primary-text hover:underline">
+                        See in syllabus
+                      </Link>
+                    )}
                   </div>
+                  {e.review_note && (
+                    <div className="mt-1 flex items-center gap-1 text-xs text-warning">
+                      <AlertTriangle className="size-3" /> {e.review_note}
+                    </div>
+                  )}
                 </div>
                 <div className="flex gap-1.5">
                   <Button size="sm" onClick={() => confirm(e.id)} icon={<Check className="size-3.5" />}>

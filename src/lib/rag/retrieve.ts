@@ -142,6 +142,25 @@ export async function retrieve(opts: RetrieveOptions): Promise<{ chunks: Retriev
   return { chunks, mode };
 }
 
+/**
+ * Search several courses at once (Tutor "Selected courses" scope). Each course
+ * is searched on its own and keeps a share of the evidence, so one big course
+ * can't crowd out the others; source names carry the course code. Courses not
+ * listed are never searched.
+ */
+export async function retrieveAcross(opts: Omit<RetrieveOptions, "courseId"> & { courseIds: string[]; courseLabels: Map<string, string> }) {
+  const limit = opts.limit ?? 6;
+  const per = Math.max(2, Math.ceil(limit / opts.courseIds.length));
+  const results = await Promise.all(opts.courseIds.map((courseId) => retrieve({ ...opts, courseId, limit: per })));
+  const merged: RetrievedChunk[] = [];
+  for (let i = 0; i < per; i++)
+    results.forEach((r, k) => {
+      const c = r.chunks[i];
+      if (c) merged.push({ ...c, documentName: `${opts.courseLabels.get(opts.courseIds[k]) ?? ""} · ${c.documentName}` });
+    });
+  return { chunks: merged.slice(0, Math.max(limit, opts.courseIds.length * 2)), mode: results.every((r) => r.mode === "hybrid") ? ("hybrid" as const) : ("keyword" as const) };
+}
+
 /** Load specific chunks (e.g. the sources behind a question being re-generated). */
 export function chunksByIds(ids: string[]): RetrievedChunk[] {
   if (!ids.length) return [];

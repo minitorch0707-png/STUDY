@@ -77,15 +77,15 @@
    gets .dark plus .look-neon or .look-aurora (see layout.tsx and rewards). */
 .look-neon,
 .look-aurora {
-  --bg: #05091a;
-  --surface: rgb(14 22 48 / 0.78);
+  --bg: #080d20;
+  --surface: rgb(16 26 49 / 0.86);
   --surface-2: rgb(25 36 72 / 0.8);
   --surface-3: rgb(40 54 100 / 0.8);
   --border: rgb(124 147 255 / 0.22);
   --border-strong: rgb(124 147 255 / 0.38);
-  --text: #eef2ff;
-  --text-2: #c9d3f5;
-  --muted: #95a3cc;
+  --text: #f2f5ff;
+  --text-2: #d3dbf2;
+  --muted: #aab7d4;
   --primary: #6d8bff;
   --primary-hover: #8ca3ff;
   --primary-soft: rgb(109 139 255 / 0.16);
@@ -112,10 +112,29 @@
 }
 .look-neon body {
   background:
-    radial-gradient(1000px 600px at 10% -10%, rgb(79 70 229 / 0.35), transparent 60%),
-    radial-gradient(900px 600px at 110% 20%, rgb(168 85 247 / 0.22), transparent 60%),
-    radial-gradient(800px 500px at 50% 120%, rgb(36 70 216 / 0.3), transparent 60%),
-    #05091a fixed;
+    radial-gradient(1000px 600px at 10% -10%, rgb(79 70 229 / 0.32), transparent 60%),
+    radial-gradient(900px 600px at 110% 20%, rgb(116 238 252 / 0.12), transparent 60%),
+    radial-gradient(800px 500px at 50% 120%, rgb(255 135 158 / 0.14), transparent 60%),
+    #080d20 fixed;
+}
+/* Neon glass: a 1px edge highlight and a restrained halo; neon is concentrated
+   on focus, selection and primary actions, reading surfaces stay calm. */
+.look-neon .shadow-card,
+.look-neon .shadow-pop {
+  border-color: rgb(116 238 252 / 0.16);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(116 238 252 / 0.06), 0 18px 40px -24px rgb(116 238 252 / 0.35);
+}
+.look-neon :focus-visible {
+  outline: 2px solid #74eefc;
+  outline-offset: 2px;
+}
+.look-neon .bg-primary {
+  background: linear-gradient(90deg, #6d8bff, #a855f7);
+}
+/* Long reading stays comfortable: Tutor answers and notes sit on an opaque panel. */
+.look-neon .prose-reading,
+.look-neon .rich-editor {
+  background: #101a31;
 }
 .look-aurora body {
   background:
@@ -259,6 +278,95 @@
   box-shadow: 0 0 18px -4px #74eefc;
 }
 
+.showdown-card {
+  background: linear-gradient(160deg, rgb(16 26 49 / 0.92), rgb(30 16 48 / 0.9));
+  border: 1px solid rgb(116 238 252 / 0.35);
+  box-shadow: 0 0 0 1px rgb(255 135 158 / 0.1), 0 0 40px -14px rgb(116 238 252 / 0.6);
+}
+.showdown-cta {
+  border: 1px solid #74eefc;
+  color: #e9fdff;
+  background: rgb(116 238 252 / 0.1);
+  box-shadow: 0 0 24px -6px #74eefc, inset 0 0 18px -8px #74eefc;
+}
+.showdown-cta:hover {
+  background: rgb(116 238 252 / 0.18);
+}
+
+.boss-hp {
+  background: linear-gradient(180deg, #ff879e, #e11d48);
+  box-shadow: 0 0 10px -2px #ff879e;
+}
+.boss-arena {
+  background: radial-gradient(500px 200px at 15% 50%, rgb(255 135 158 / 0.18), transparent 70%), linear-gradient(160deg, rgb(16 26 49 / 0.92), rgb(40 12 32 / 0.9));
+  border: 1px solid rgb(255 135 158 / 0.35);
+  box-shadow: 0 0 40px -14px #ff879e;
+}
+.boss-face {
+  background: rgb(255 135 158 / 0.12);
+  border: 1px solid rgb(255 135 158 / 0.4);
+}
+.boss-face--hit {
+  animation: boss-hit 0.45s ease-out;
+}
+@keyframes boss-hit {
+  30% {
+    transform: scale(0.85) rotate(-8deg);
+    filter: brightness(2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boss-face--hit {
+    animation: none;
+  }
+}
+
+/* High contrast: solid surfaces, no glass or glow, strong borders and focus.
+   Works with any theme or look (Settings → Appearance). */
+.high-contrast {
+  --muted: var(--text-2);
+  --border: color-mix(in srgb, var(--text) 55%, transparent);
+  --border-strong: var(--text);
+}
+.high-contrast *,
+.high-contrast *::before,
+.high-contrast *::after {
+  backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+.high-contrast .shadow-card,
+.high-contrast .shadow-pop,
+.high-contrast .bg-primary {
+  box-shadow: none !important;
+}
+.high-contrast body {
+  background: var(--bg) !important;
+  animation: none !important;
+}
+.high-contrast :focus-visible {
+  outline: 3px solid #ffd400 !important;
+  outline-offset: 2px;
+}
+.high-contrast .arcade-card,
+.high-contrast .hunt-card,
+.high-contrast .after-round,
+.high-contrast .showdown-card,
+.high-contrast .boss-arena,
+.high-contrast .map-panel {
+  background: #000 !important;
+  border: 2px solid #fff !important;
+  box-shadow: none !important;
+}
+.high-contrast .arcade-stage,
+.high-contrast .arcade-hero {
+  box-shadow: none !important;
+  background: #000 !important;
+}
+.high-contrast .arcade-hero::before,
+.high-contrast .arcade-hero::after {
+  display: none;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -380,21 +488,69 @@ h1,
 /* Arcade: dark stage with neon glow (games). */
 .arcade-stage {
   background:
-    radial-gradient(900px 500px at 20% 0%, rgb(36 70 216 / 0.45), transparent 60%),
-    radial-gradient(700px 500px at 90% 100%, rgb(244 63 94 / 0.18), transparent 60%),
-    #0b1226;
+    radial-gradient(900px 500px at 20% 0%, rgb(79 70 229 / 0.4), transparent 60%),
+    radial-gradient(700px 500px at 90% 100%, rgb(255 135 158 / 0.18), transparent 60%),
+    radial-gradient(600px 400px at 100% 0%, rgb(116 238 252 / 0.1), transparent 60%),
+    #080d20;
+}
+/* Arcade lobby banner: a dusk horizon with a low sun and its reflection. */
+.arcade-hero {
+  position: relative;
+  overflow: hidden;
+  color: #f2f5ff;
+  background:
+    radial-gradient(120px 120px at 72% 58%, #ffd0a8 0%, #ff879e 35%, transparent 70%),
+    linear-gradient(180deg, #1b1446 0%, #4a1f63 38%, #b8476f 56%, #10183a 57%, #080d20 100%);
+  border: 1px solid rgb(116 238 252 / 0.3);
+  box-shadow: 0 0 50px -18px rgb(255 135 158 / 0.7);
+}
+.arcade-hero::before {
+  /* reflection on the water */
+  content: "";
+  position: absolute;
+  inset: 57% 0 0;
+  background: repeating-linear-gradient(180deg, transparent 0 6px, rgb(255 135 158 / 0.18) 6px 8px);
+  mask-image: radial-gradient(160px 90% at 72% 0%, #000, transparent 75%);
+}
+.arcade-hero::after {
+  /* far shore with tiny city lights */
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(57% - 14px);
+  height: 14px;
+  background:
+    radial-gradient(1.5px 1.5px at 8% 40%, #74eefc, transparent),
+    radial-gradient(1.5px 1.5px at 14% 60%, #c8a8ff, transparent),
+    radial-gradient(1.5px 1.5px at 86% 30%, #74eefc, transparent),
+    radial-gradient(1.5px 1.5px at 92% 55%, #ff879e, transparent),
+    linear-gradient(90deg, #0d1230 0 22%, transparent 22% 78%, #0d1230 78%);
+  clip-path: polygon(0 100%, 0 30%, 6% 10%, 12% 35%, 18% 0, 22% 40%, 22% 100%, 78% 100%, 78% 20%, 84% 0, 90% 25%, 96% 5%, 100% 30%, 100% 100%);
 }
 .arcade-card {
   background:
-    radial-gradient(400px 220px at 85% 10%, rgb(173 193 255 / 0.35), transparent 70%),
-    linear-gradient(135deg, #1c2844, #131c33 60%, #0b1226);
-  box-shadow: 0 20px 50px -20px rgb(19 28 51 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.08);
+    radial-gradient(400px 220px at 85% 10%, rgb(116 238 252 / 0.22), transparent 70%),
+    linear-gradient(135deg, #16224a, #101a31 60%, #080d20);
+  border: 1px solid rgb(116 238 252 / 0.22);
+  box-shadow: 0 20px 50px -24px rgb(8 13 32 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  transition: transform 180ms, box-shadow 180ms, border-color 180ms;
 }
-.arcade-card:nth-child(2) {
+.arcade-card:not(:disabled):hover {
+  border-color: rgb(116 238 252 / 0.6);
+  box-shadow: 0 0 34px -10px rgb(116 238 252 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.1);
+}
+.arcade-card:nth-child(3n + 2) {
   background:
-    radial-gradient(400px 220px at 85% 10%, rgb(244 114 182 / 0.3), transparent 70%),
-    linear-gradient(135deg, #2a1f4a, #131c33 60%, #0b1226);
+    radial-gradient(400px 220px at 85% 10%, rgb(200 168 255 / 0.28), transparent 70%),
+    linear-gradient(135deg, #2a1f4a, #101a31 60%, #080d20);
 }
+.arcade-card:nth-child(3n) {
+  background:
+    radial-gradient(400px 220px at 85% 10%, rgb(255 135 158 / 0.24), transparent 70%),
+    linear-gradient(135deg, #3a1a3a, #101a31 60%, #080d20);
+}
+
 .arcade-shake {
   animation: arcade-shake 0.35s ease;
 }

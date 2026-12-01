@@ -400,7 +400,7 @@ function TopicActions({ topic, related }: { topic: MapNode; related: MapNode[] }
   const pair = related.find((r) => r.id === other) ?? related.find((r) => r.courseId !== topic.courseId) ?? related[0];
   const { data: otherData } = useApi<{ sources: Source[] }>(pair ? `/api/graph/sources?topic=${topicIdOf(pair)}` : null);
   const [comparing, setComparing] = useState(false);
-  const tutor = (q: string) => router.push(`/tutor/${topicIdOf(topic)}?ask=${encodeURIComponent(q)}`);
+  const tutor = (q: string, withCourse?: string | null) => router.push(`/tutor/${topicIdOf(topic)}?ask=${encodeURIComponent(q)}${withCourse && withCourse !== topic.courseId ? `&with=${withCourse}` : ""}`);
   return (
     <div className="mt-3 space-y-3">
       <div>
@@ -458,7 +458,7 @@ function TopicActions({ topic, related }: { topic: MapNode; related: MapNode[] }
             ))}
           </div>
           <p className="mt-2 text-[11px] text-[#a9b1c6]">Suggested connection: similar wording in your material. Check both sources.</p>
-          <Button size="sm" className="mt-2 w-full" onClick={() => tutor(`Compare "${topic.label}" with "${pair.label}". Using my sources, where do they agree, where do they differ, and how strong is the evidence for the connection?`)}>
+          <Button size="sm" className="mt-2 w-full" onClick={() => tutor(`Compare "${topic.label}" with "${pair.label}". Using my sources, where do they agree, where do they differ, and how strong is the evidence for the connection?`, pair.courseId)}>
             Ask Tutor to compare
           </Button>
         </div>
