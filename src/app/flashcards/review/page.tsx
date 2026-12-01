@@ -5,12 +5,14 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, FileText, RotateCcw, Shuffle } from "lucide-react";
 import { Celebrate } from "@/components/celebrate";
+import { OcclusionView, parseOcclusion } from "@/components/image-cards";
 import { playSound } from "@/lib/sounds";
 import { Button, ButtonLink, Card, EmptyState, Kbd, ProgressBar, Skeleton, cn } from "@/components/ui";
 import { CourseDot } from "@/components/learning";
 import { api, useApi } from "@/lib/client";
 
 interface QueueCard {
+  occlusion?: string | null;
   id: string;
   front: string;
   back: string;
@@ -170,7 +172,14 @@ function Review() {
                     <span className="font-medium uppercase tracking-wider">{back ? "Answer" : card.state === "new" ? "New card" : "Question"}</span>
                   </div>
                   <div className="flex flex-1 items-center justify-center overflow-y-auto py-4 text-center">
-                    <p className={cn("leading-relaxed", back ? "text-lg sm:text-xl" : "text-xl font-medium sm:text-2xl")}>{back ? card.back : card.front}</p>
+                    {parseOcclusion(card.occlusion) ? (
+                      <div className="flex flex-col items-center gap-3">
+                        <OcclusionView occ={parseOcclusion(card.occlusion)!} revealed={back} />
+                        <p className={cn("leading-relaxed", back ? "text-lg font-semibold text-success" : "text-sm text-muted")}>{back ? card.back : "What's under the orange box?"}</p>
+                      </div>
+                    ) : (
+                      <p className={cn("leading-relaxed", back ? "text-lg sm:text-xl" : "text-xl font-medium sm:text-2xl")}>{back ? card.back : card.front}</p>
+                    )}
                   </div>
                   {back && card.source_document_id ? (
                     <Link

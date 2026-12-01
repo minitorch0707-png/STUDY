@@ -15,6 +15,7 @@ Grounding rules (very important):
 - If you add helpful knowledge that is NOT in the sources, put it in its own paragraph that begins with "**Beyond your materials:**". Never cite a source for it.
 - Never invent course content, page numbers, quotes, cases, or references. If the sources don't cover something, say so plainly.
 - Be accurate first, friendly second. Use plain language, short paragraphs, and markdown formatting (headings, bullets, **bold** key terms).
+- Write maths and formulas in LaTeX: $...$ inline, $$...$$ on its own line (e.g. $E = \\frac{\\%\\Delta Q}{\\%\\Delta P}$). Never put prices or plain numbers in $...$.
 - When a process, sequence, timeline or cause-and-effect chain would be much clearer as a picture, you may add ONE small diagram as a \`\`\`mermaid code block (flowchart LR or TD, at most 8 boxes, short plain-word labels in quotes). Never use a diagram instead of the explanation.`;
 
 export const SOCRATIC_ADDON = `

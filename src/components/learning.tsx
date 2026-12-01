@@ -3,6 +3,9 @@
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
 import { FileText, Lightbulb } from "lucide-react";
 import { Badge, cn } from "./ui";
 import { courseColor } from "@/lib/colors";
@@ -34,11 +37,22 @@ export const sourceHref = (s: { documentId: string; sectionIdx: number }) => `/d
  * slide/page; "Beyond your materials" paragraphs are visually separated so
  * students always know what came from their course.
  */
+/**
+ * Maths: models write \( \) / \[ \] or $ / $$. Use the $ forms for KaTeX, and
+ * keep prices like "$5" as text so they aren't mistaken for formulas.
+ */
+export function normaliseMath(md: string) {
+  return md
+    .replace(/\\\[([\s\S]+?)\\\]/g, (_, m: string) => `$$${m}$$`)
+    .replace(/\\\(([\s\S]+?)\\\)/g, (_, m: string) => `$${m}$`)
+    .replace(/(^|[^\\$])\$(?=\d[\d,.]*(?:\s|$|[^\d$a-zA-Z\\^_{}]))/g, "$1\\$");
+}
+
 export function Markdown({ text, sources = [], onCite, verify, diagrams = true }: { text: string; sources?: SourceRef[]; onCite?: (s: SourceRef) => void; verify?: boolean; diagrams?: boolean }) {
   const byN = new Map(sources.map((s) => [s.n, s]));
   // Turn [S1], [S1, S2] and [S1][S2] into links the renderer can style.
   // With `verify`, substantial claims that cite nothing get an "unverified" marker.
-  const prepared = (verify ? markUncertain(text) : text).replace(/\[(S\d+(?:\s*,\s*S?\d+)*)\]/g, (_, inner: string) =>
+  const prepared = normaliseMath(verify ? markUncertain(text) : text).replace(/\[(S\d+(?:\s*,\s*S?\d+)*)\]/g, (_, inner: string) =>
     inner
       .split(/\s*,\s*/)
       .map((p) => `[${p.replace(/^S?/, "S")}](#cite-${p.replace(/^S?/, "")})`)
@@ -47,7 +61,8 @@ export function Markdown({ text, sources = [], onCite, verify, diagrams = true }
   return (
     <div className="prose-ll">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: "ignore" }]]}
         components={{
           a({ href, children }) {
             if (href === "#uncertain")

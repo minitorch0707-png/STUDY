@@ -562,4 +562,34 @@ CREATE TABLE recording_segments (
 );
 `,
   },
+  {
+    id: 8,
+    sql: `
+-- Image flashcards ("hide the label"): one picture, boxes drawn over labels;
+-- each box becomes a card. occlusion = {"image": id, "boxes": [{x,y,w,h}], "target": i}
+-- with box positions as fractions of the picture's width and height.
+ALTER TABLE cards ADD COLUMN occlusion TEXT;
+CREATE TABLE card_images (
+  id TEXT PRIMARY KEY,
+  deck_id TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
+  file TEXT NOT NULL,                          -- name inside DATA_DIR/card-images
+  mime TEXT NOT NULL,
+  width INTEGER,
+  height INTEGER,
+  created_at TEXT NOT NULL
+);
+-- Sketch pad drawings (Excalidraw scenes), optionally tied to a course/topic.
+CREATE TABLE sketches (
+  id TEXT PRIMARY KEY,
+  course_id TEXT REFERENCES courses(id) ON DELETE CASCADE,
+  topic_id TEXT REFERENCES topics(id) ON DELETE SET NULL,
+  title TEXT NOT NULL,
+  scene TEXT NOT NULL DEFAULT '{}',            -- Excalidraw elements + app state (JSON)
+  thumbnail TEXT,                              -- small SVG preview
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX idx_sketches_course ON sketches(course_id, updated_at);
+`,
+  },
 ];

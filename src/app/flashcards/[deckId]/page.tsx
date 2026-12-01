@@ -6,10 +6,12 @@ import { useState } from "react";
 import { ArrowLeft, Check, Download, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { Badge, Button, ButtonLink, buttonClass, Card, EmptyState, ErrorNote, Field, Skeleton, Textarea } from "@/components/ui";
 import { useToast } from "@/components/overlay";
+import { ImageCardsButton, OcclusionView, parseOcclusion } from "@/components/image-cards";
 import { api, formatDate, useApi } from "@/lib/client";
 
 interface CardRow {
   id: string;
+  occlusion?: string | null;
   front: string;
   back: string;
   state: string;
@@ -103,6 +105,7 @@ export default function DeckPage() {
               Generate more
             </Button>
           )}
+          <ImageCardsButton deckId={deck.id} onCreated={reload} />
           {cards.length > 0 && (
             <a href={`/api/decks/${deck.id}/anki`} download className={buttonClass("secondary")} title="Download this deck for Anki, AnkiDroid or AnkiMobile">
               <Download className="size-4" aria-hidden /> Export to Anki
@@ -143,7 +146,9 @@ export default function DeckPage() {
                 ) : (
                   <div className="group flex gap-4">
                     <div className="grid min-w-0 flex-1 gap-1 sm:grid-cols-2 sm:gap-6">
-                      <div className="text-sm font-medium">{c.front}</div>
+                      <div className="text-sm font-medium">
+                        {parseOcclusion(c.occlusion) ? <OcclusionView occ={parseOcclusion(c.occlusion)!} className="max-w-[220px] [&_img]:max-h-28" /> : c.front}
+                      </div>
                       <div className="text-sm text-text-2">{c.back}</div>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1.5">

@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, ChevronLeft, CircleDashed, FileTex
 import { Badge, Button, Card, ErrorNote, InfoNote, ProgressBar, Select, Skeleton, Textarea, cn } from "@/components/ui";
 import { Markdown } from "@/components/learning";
 import { Celebrate } from "@/components/celebrate";
+import { MathInsert } from "@/components/math-input";
 import { useToast } from "@/components/overlay";
 import { api, useApi } from "@/lib/client";
 
@@ -140,11 +141,18 @@ function QuestionInput({ q, value, onChange, locked }: { q: Q; value: unknown; o
         placeholder={q.type === "essay" ? "Plan your argument, then write your answer…" : "Write your answer…"}
         aria-label="Your answer"
       />
+      {!locked && <MathInsert onInsert={(latex) => onChange(appendFormula((value as string) ?? "", latex))} />}
       <p className="mt-1.5 text-xs text-muted">
         Marked against {q.rubricCount} rubric point{q.rubricCount === 1 ? "" : "s"} · {q.maxScore} marks
       </p>
     </div>
   );
+}
+
+/** Add a formula (as $LaTeX$) to the end of a written answer. */
+function appendFormula(answer: string, latex: string) {
+  const base = answer.trimEnd();
+  return (base ? base + " " : "") + "$" + latex + "$ ";
 }
 
 function Feedback({ q, attemptId, onGraded }: { q: Q; attemptId: string; onGraded: (d: AttemptData) => void }) {
