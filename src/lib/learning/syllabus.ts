@@ -97,3 +97,22 @@ export function looksLikeSyllabus(text: string): boolean {
   const signals = ["syllabus", "office hours", "grading", "assessment", "course outline", "learning outcomes", "final exam", "midterm", "late policy", "weighting"];
   return signals.filter((s) => t.includes(s)).length >= 3;
 }
+
+/** Conservative suggestions from the heading area. Missing fields stay editable. */
+export function syllabusCourseFields(text: string) {
+  const header = text.split(/\n/).map((line) => line.trim()).filter(Boolean).slice(0, 18);
+  const codePattern = /\b([A-Z]{2,6})\s*[- ]?\s*(\d{2,4}[A-Z]?)\b/;
+  const codeLine = header.find((line) => codePattern.test(line));
+  const code = codeLine?.match(codePattern);
+  const explicitTitle = header.find((line) => /^course (?:name|title)\s*:/i.test(line));
+  const title = (explicitTitle?.replace(/^course (?:name|title)\s*:\s*/i, "") ?? codeLine?.replace(codePattern, "") ?? "")
+    .replace(/^\s*(?:course\s*(?:code)?\s*:)?[\s:–—|-]*/i, "")
+    .replace(/\s*[–—|:-]?\s*(?:course\s+)?syllabus\s*$/i, "")
+    .trim();
+  const term = header.join("\n").match(/\b(fall|autumn|winter|spring|summer)\s+(20\d{2})\b/i);
+  return {
+    title: title.slice(0, 120),
+    code: code ? `${code[1]} ${code[2]}` : "",
+    semester: term ? `${term[1][0].toUpperCase()}${term[1].slice(1).toLowerCase()} ${term[2]}` : "",
+  };
+}

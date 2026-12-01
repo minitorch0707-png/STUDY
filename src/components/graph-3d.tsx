@@ -112,8 +112,8 @@ export default function Graph3D(
         }
         return group;
       }}
-      linkColor={(l: object) => ((l as { kind: string }).kind === "related" ? "rgba(173,193,255,0.9)" : "rgba(124,147,217,0.35)")}
-      linkWidth={(l: object) => ((l as { kind: string }).kind === "related" ? 0.8 : 0.25)}
+      linkColor={(l: object) => ((l as { crossCourse?: boolean }).crossCourse ? "#c8a8ff" : (l as { kind: string }).kind === "related" ? "rgba(173,193,255,0.9)" : "rgba(124,147,217,0.35)")}
+      linkWidth={(l: object) => ((l as { crossCourse?: boolean }).crossCourse ? 1.4 : (l as { kind: string }).kind === "related" ? 0.8 : 0.25)}
       linkOpacity={0.6}
       linkDirectionalParticles={(l: object) => (reduceMotion ? 0 : (l as { kind: string }).kind === "related" ? 4 : 1)}
       linkDirectionalParticleWidth={(l: object) => ((l as { kind: string }).kind === "related" ? 1.6 : 0.8)}

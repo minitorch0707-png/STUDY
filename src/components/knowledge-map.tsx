@@ -33,6 +33,7 @@ export interface MapLink {
   target: string | MapNode;
   kind: "contains" | "uses" | "about" | "related";
   strength?: number;
+  crossCourse?: boolean;
 }
 
 const STATUS_COLOR: Record<string, string> = { strong: "#4ADE80", developing: "#FBBF24", weak: "#F87171", insufficient: "#ADC1FF", not_started: "#7C93D9" };
@@ -128,7 +129,7 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
         ctx.arc(node.x!, node.y!, r + 4, 0, Math.PI * 2);
         ctx.stroke();
       }
-      const showLabel = node.type === "course" || (node.type === "topic" && scale > 0.9) || scale > 2.2 || focus?.id === node.id || (matches?.has(node.id) ?? false);
+      const showLabel = node.type === "course" || (node.type === "topic" && scale > 1.7) || scale > 3.4 || focus?.id === node.id || (matches?.has(node.id) ?? false);
       if (showLabel && on) {
         const fs = Math.max(10, (node.type === "course" ? 15 : 12)) / scale;
         ctx.font = `${node.type === "course" ? 700 : 500} ${fs}px "Avenir Next", system-ui, sans-serif`;
@@ -150,9 +151,9 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
     backgroundColor: "rgba(0,0,0,0)",
     nodeId: "id",
     nodeLabel: (n: MapNode) => `${n.label} · ${TYPE_LABEL[n.type]}`,
-    linkColor: (l: MapLink) => (focus && !(idOf(l.source) === focus.id || idOf(l.target) === focus.id) ? "rgba(173,193,255,0.05)" : l.kind === "related" ? "rgba(173,193,255,0.55)" : "rgba(173,193,255,0.2)"),
-    linkWidth: (l: MapLink) => (l.kind === "related" ? 1.6 : 0.8),
-    linkDirectionalParticles: (l: MapLink) => (reduce ? 0 : l.kind === "related" ? 3 : 0),
+    linkColor: (l: MapLink) => (focus && !(idOf(l.source) === focus.id || idOf(l.target) === focus.id) ? "rgba(173,193,255,0.05)" : l.crossCourse ? "#c4a7ff" : l.kind === "related" ? "rgba(173,193,255,0.55)" : "rgba(173,193,255,0.2)"),
+    linkWidth: (l: MapLink) => (l.crossCourse ? 2.3 : l.kind === "related" ? 1.6 : 0.8),
+    linkDirectionalParticles: (l: MapLink) => (reduce ? 0 : l.crossCourse ? 2 : 0),
     linkDirectionalParticleSpeed: 0.005,
     linkDirectionalParticleWidth: 2.4,
     linkDirectionalParticleColor: () => "#ADC1FF",

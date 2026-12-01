@@ -84,6 +84,7 @@ export interface RetrieveOptions {
   /** Sections that belong to the current topic get a boost. */
   preferSectionIds?: string[];
   documentIds?: string[];
+  semanticTimeoutMs?: number;
 }
 
 /**
@@ -106,9 +107,10 @@ export async function retrieve(opts: RetrieveOptions): Promise<{ chunks: Retriev
   const store = idx.vectors.get(embedder.model);
   if (store) {
     try {
-      const st = await getStatus();
-      if (st.reachable && st.embeddingModel.installed) {
-        const [q] = await embedder.embed([query], "query");
+      const st = opts.semanticTimeoutMs ? null : await getStatus();
+      if (!st || (st.reachable && st.embeddingModel.installed)) {
+        const signal = opts.semanticTimeoutMs ? AbortSignal.timeout(opts.semanticTimeoutMs) : undefined;
+        const [q] = await embedder.embed([query], "query", signal);
         lists.push(store.search(q, 40).filter((r) => keep(r.id)));
         mode = "hybrid";
       }

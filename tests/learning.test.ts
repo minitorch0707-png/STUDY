@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { newCard, schedule, isMastered, formatInterval } from "@/lib/learning/srs";
 import { estimateMastery } from "@/lib/learning/mastery";
 import { gradeObjective, scoreRubric, seededShuffle, fingerprint, similarity } from "@/lib/learning/grading";
-import { detectDates, detectExamFormat } from "@/lib/learning/syllabus";
+import { detectDates, detectExamFormat, syllabusCourseFields } from "@/lib/learning/syllabus";
 import { buildPlan, daysBetween } from "@/lib/learning/planner";
 import { extractJson, sanitizeSourceText, stripThinking } from "@/lib/ai/text";
 import { BM25Index } from "@/lib/rag/bm25";
@@ -154,5 +154,15 @@ describe("retrieval", () => {
     expect(fused[0].id).toBe("b");
     const v = fromBlob(toBlob([3, 4]));
     expect(v[0]).toBeCloseTo(0.6);
+  });
+});
+
+
+describe("syllabus course suggestions", () => {
+  it("reads the course heading and semester while leaving unknown fields blank", () => {
+    expect(syllabusCourseFields("LAW 101: Criminal Law — Course Syllabus\nProfessor: Dr. Jane Smith. Fall 2026.")).toEqual({
+      title: "Criminal Law", code: "LAW 101", semester: "Fall 2026",
+    });
+    expect(syllabusCourseFields("Week one\nRead chapter two.")).toEqual({ title: "", code: "", semester: "" });
   });
 });

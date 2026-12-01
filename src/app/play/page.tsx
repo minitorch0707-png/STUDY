@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Heart, Lock, Timer, Trophy, Zap } from "lucide-react";
 import { Button, ButtonLink, Card, EmptyState, PageHeader, Select, Skeleton, cn } from "@/components/ui";
 import { Margin } from "@/components/margin";
@@ -67,6 +67,10 @@ function Blitz({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; o
   const [over, setOver] = useState(false);
   const [result, setResult] = useState<{ best: number; newBest: boolean } | null>(null);
   const [shake, setShake] = useState(false);
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (advanceTimer.current !== null) clearTimeout(advanceTimer.current);
+  }, []);
   const card = deck[i % deck.length];
   const options = useMemo(() => {
     const others = shuffle(deck.filter((c) => c.id !== card.id && strip(c.back) !== strip(card.back))).slice(0, 3);
@@ -86,7 +90,7 @@ function Blitz({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; o
 
   const answer = useCallback(
     (k: number | null) => {
-      if (picked !== null || over) return;
+      if (picked !== null || over || advanceTimer.current !== null) return;
       setPicked(k ?? -1);
       const right = k !== null && options[k]?.right;
       let nextLives = lives;
@@ -104,12 +108,10 @@ function Blitz({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; o
         playSound("tap");
         setTimeout(() => setShake(false), 400);
       }
-      setTimeout(() => {
+      advanceTimer.current = setTimeout(() => {
+        advanceTimer.current = null;
         if (nextLives <= 0) {
-          setScore((s) => {
-            void finish(s);
-            return s;
-          });
+          void finish(score);
           return;
         }
         setI((x) => x + 1);
@@ -117,7 +119,7 @@ function Blitz({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; o
         setLeft(ROUND_MS);
       }, right ? 550 : 1100);
     },
-    [picked, over, options, lives, left, mult, combo, finish],
+    [picked, over, options, lives, left, mult, combo, finish, score],
   );
 
   useEffect(() => {
@@ -508,7 +510,7 @@ export default function ArcadePage() {
       <PageHeader
         eyebrow="Practice"
         title="Arcade"
-        subtitle="Fast games made from your own flashcards. Earn XP, beat your best."
+        subtitle="Practice recalling the cards you’ve made for class. Try Blitz for quick answers or Match for terms that are easy to mix up."
         actions={
           data && data.decks.length > 0 ? (
             <Select value={deckId} onChange={(e) => setDeckId(e.target.value)} aria-label="Cards to play with" className="min-w-[220px]">
@@ -526,7 +528,7 @@ export default function ArcadePage() {
         <Skeleton className="h-64" />
       ) : !enough ? (
         <Card>
-          <EmptyState art="no-decks" title="Make a few flashcards first" body="The games use your own cards (at least 4). Generate a deck from any topic in a few seconds." action={<ButtonLink href="/flashcards">Go to flashcards</ButtonLink>} />
+          <EmptyState art="no-decks" title="Make a few flashcards first" body="Add at least four cards to start. You can write them yourself or generate a deck from a course topic." action={<ButtonLink href="/flashcards">Go to flashcards</ButtonLink>} />
         </Card>
       ) : (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">

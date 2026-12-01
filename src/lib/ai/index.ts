@@ -24,33 +24,46 @@ class Semaphore {
   private active = 0;
   private waiting: { urgent: boolean; go: () => void }[] = [];
   constructor(private limit: number) {}
-  private async acquire(urgent: boolean) {
-    if (this.active >= this.limit)
-      await new Promise<void>((go) => {
-        const entry = { urgent, go };
-        if (urgent) {
-          const firstBackground = this.waiting.findIndex((w) => !w.urgent);
-          if (firstBackground === -1) this.waiting.push(entry);
-          else this.waiting.splice(firstBackground, 0, entry);
-        } else this.waiting.push(entry);
-      });
-    this.active++;
+  private async acquire(urgent: boolean, signal?: AbortSignal) {
+    signal?.throwIfAborted();
+    if (this.active < this.limit) {
+      this.active++;
+      return;
+    }
+    await new Promise<void>((resolve, reject) => {
+      const abort = () => {
+        const index = this.waiting.indexOf(entry);
+        if (index !== -1) this.waiting.splice(index, 1);
+        reject(signal?.reason);
+      };
+      const entry = { urgent, go: () => {
+        signal?.removeEventListener("abort", abort);
+        resolve();
+      } };
+      const firstBackground = urgent ? this.waiting.findIndex((w) => !w.urgent) : -1;
+      if (firstBackground === -1) this.waiting.push(entry);
+      else this.waiting.splice(firstBackground, 0, entry);
+      signal?.addEventListener("abort", abort, { once: true });
+    });
   }
   private release() {
-    this.active--;
-    this.waiting.shift()?.go();
+    const next = this.waiting.shift();
+    if (next) next.go();
+    else this.active--;
   }
-  async run<T>(fn: () => Promise<T>, urgent = false): Promise<T> {
-    await this.acquire(urgent);
+  async run<T>(fn: () => Promise<T>, urgent = false, signal?: AbortSignal): Promise<T> {
+    await this.acquire(urgent, signal);
     try {
+      signal?.throwIfAborted();
       return await fn();
     } finally {
       this.release();
     }
   }
-  async *runStream<T>(gen: () => AsyncGenerator<T>, urgent = false): AsyncGenerator<T> {
-    await this.acquire(urgent);
+  async *runStream<T>(gen: () => AsyncGenerator<T>, urgent = false, signal?: AbortSignal): AsyncGenerator<T> {
+    await this.acquire(urgent, signal);
     try {
+      signal?.throwIfAborted();
       yield* gen();
     } finally {
       this.release();
@@ -126,7 +139,7 @@ export function getLLM(): LLMProvider {
           record(req, usage, false, started, null);
           throw e;
         }
-      }, isUrgent(req)),
+      }, isUrgent(req), req.signal),
     stream: (req) =>
       llmQueue.runStream(async function* () {
         let usage: RuntimeUsage = {};
@@ -142,7 +155,7 @@ export function getLLM(): LLMProvider {
         } finally {
           record(req, usage, completed, started, firstText);
         }
-      }, isUrgent(req)),
+      }, isUrgent(req), req.signal),
   };
 }
 
@@ -153,7 +166,7 @@ export function getEmbedder(): EmbeddingProvider {
     s.aiProvider === "openai-compatible"
       ? new OpenAICompatibleEmbeddings({ baseUrl: s.openaiBaseUrl, apiKey: s.openaiApiKey }, s.embeddingModel)
       : new OllamaEmbeddings(s.ollamaUrl, s.embeddingModel);
-  return { model: inner.model, embed: (t, k) => embedQueue.run(() => inner.embed(t, k)) };
+  return { model: inner.model, embed: (t, k, signal) => embedQueue.run(() => inner.embed(t, k, signal), k === "query", signal) };
 }
 
 /**
@@ -185,7 +198,7 @@ export async function generateJson<T>(
       ];
     }
   }
-  throw new Error(`The AI model returned malformed data twice. ${(lastError as Error)?.message ?? ""}`.trim());
+  throw new Error(`The AI model returned malformed data. ${(lastError as Error)?.message ?? ""}`.trim());
 }
 
 export async function getStatus(): Promise<ProviderStatus> {

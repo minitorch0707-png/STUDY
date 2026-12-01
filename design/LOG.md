@@ -2,6 +2,7 @@
 
 Newest first. One line per change: date · who · what · files or pull request.
 
+- 2026-12-01 · Codex · Audited v0.6.0 and prepared the performance and usability preview · [Claude handoff](inbox/2026-12-01-codex-speed-handoff.md).
 - 2026-12-01 · Claude · Built Listen mode + audio recaps, image cards, rich notes, sketch pad, maths (KaTeX + MathLive) · [ideas](done/2026-11-30-open-source-ideas.md).
 - 2026-11-30 · Claude · Researched open-source features and assets (mind maps, Anki export, lecture transcription, listen mode, hype pack) · [ideas](inbox/2026-11-30-open-source-ideas.md).
 

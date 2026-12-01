@@ -13,6 +13,8 @@ describe("knowledge map", () => {
     const { toBlob } = await import("@/lib/rag/vector");
     const { createCourse } = await import("@/lib/services/courses");
     const { knowledgeGraph } = await import("@/lib/services/graph");
+    const { updateSettings } = await import("@/lib/settings");
+    updateSettings({ embeddingModel: "test" });
     const c1 = createCourse({ title: "Criminal Law" });
     const c2 = createCourse({ title: "Ethics" });
     const now = nowIso();
@@ -45,6 +47,7 @@ describe("knowledge map", () => {
     expect(kinds("uses").length).toBe(4); // the file feeds all four topics
     expect(kinds("about").some((l) => l.source === `t:${ids.intent}`)).toBe(true); // note hangs off its topic
     const related = kinds("related").map((l) => [l.source, l.target].sort().join("|"));
+    expect(kinds("related").some((l) => l.crossCourse)).toBe(true);
     expect(related).toContain([`t:${ids.intent}`, `t:${ids.intention}`].sort().join("|")); // across courses
     expect(related.some((r) => r.includes(ids.virtue))).toBe(false); // unrelated stays apart
 

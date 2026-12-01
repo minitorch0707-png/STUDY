@@ -326,7 +326,7 @@ function KnowledgeChecks({ topicId, initial, aiReady, onComplete }: { topicId: s
   );
 }
 
-function Resources({ topicId }: { topicId: string }) {
+function Resources({ topicId, topicTitle }: { topicId: string; topicTitle: string }) {
   const [refresh, setRefresh] = useState(0);
   const [started, setStarted] = useState(false);
   const { data, loading, error } = useApi<{ resources: { id: string; provider: string; title: string; url: string; thumbnail: string | null; channel: string | null; duration: string | null; reason: string | null; description: string | null }[]; youtubeEnabled: boolean; errors: string[] }>(
@@ -347,6 +347,14 @@ function Resources({ topicId }: { topicId: string }) {
         }
       />
       <div className="p-4 pt-3">
+        <a
+          href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${topicTitle} explained`)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-primary-text underline underline-offset-4"
+        >
+          <Youtube className="size-4" aria-hidden /> Search YouTube
+        </a>
         {!started ? (
           <Button variant="secondary" size="sm" onClick={() => setStarted(true)} icon={<Search className="size-3.5" />} className="w-full">
             Find videos & explainers
@@ -362,7 +370,7 @@ function Resources({ topicId }: { topicId: string }) {
           <div className="space-y-2">
             {data && !data.youtubeEnabled && (
               <InfoNote className="text-xs" icon={<Youtube className="size-3.5" />}>
-                Add a free YouTube API key in <Link href="/settings#integrations" className="underline">Settings</Link> to see videos.
+                Use Search YouTube above, or add a key in <Link href="/settings#integrations" className="underline">Settings</Link> for in-app listings.
               </InfoNote>
             )}
             {data?.errors.map((e, i) => (
@@ -1004,7 +1012,7 @@ function TutorInner() {
               </ButtonLink>
             </div>
           </Card>
-          <Resources topicId={topicId} />
+          <Resources topicId={topicId} topicTitle={topic.title} />
         </aside>
       </div>
 

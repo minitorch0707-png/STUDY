@@ -90,7 +90,7 @@ export async function extractTopicsForDocument(documentId: string, opts: { repla
   const doc = db().prepare("SELECT id, course_id, display_name, kind FROM documents WHERE id = ?").get(documentId) as
     | { id: string; course_id: string; display_name: string; kind: string }
     | undefined;
-  if (!doc) return null;
+  if (!doc || doc.kind === "syllabus") return null;
   const sections = db().prepare("SELECT id, idx, label, title, content FROM sections WHERE document_id = ? AND has_text = 1 ORDER BY idx").all(documentId) as {
     id: string;
     idx: number;
@@ -99,7 +99,7 @@ export async function extractTopicsForDocument(documentId: string, opts: { repla
     content: string;
   }[];
   if (!sections.length) return null;
-  if (opts.replace) db().prepare("DELETE FROM topics WHERE document_id = ?").run(documentId);
+
 
   const status = await getStatus();
   const canUseAI = status.reachable && status.chatModel.installed;
@@ -110,6 +110,7 @@ export async function extractTopicsForDocument(documentId: string, opts: { repla
 
   if (canUseAI) {
     const byIdx = new Map(sections.map((s) => [s.idx, s]));
+    const signal = AbortSignal.timeout(opts.replace ? 90_000 : 25_000);
     const windowSize = 40;
     for (let start = 0; start < sections.length; start += windowSize) {
       const win = sections.slice(start, start + windowSize);
@@ -121,15 +122,19 @@ export async function extractTopicsForDocument(documentId: string, opts: { repla
       const prompt = topicPrompt(doc.display_name, outline, maxTopics);
       const started = Date.now();
       try {
-        const res = await generateJson(topicSchema, { messages: [{ role: "user", content: prompt }], temperature: 0.2, usage: { task: "topics" } });
+        const res = await generateJson(topicSchema, { messages: [{ role: "user", content: prompt }], temperature: 0.2, maxTokens: 1200, signal, usage: { task: "topics" } }, 1);
+        if (!res.topics.length) found.push(...headingOutline(win));
         logGeneration({ task: "topics", model: getLLM().model, prompt, output: JSON.stringify(res), durationMs: Date.now() - started, refId: documentId });
         for (const t of res.topics) {
           const ids = t.sections.map((n) => byIdx.get(n)?.id).filter((x): x is string => Boolean(x));
           found.push({ title: t.title.trim(), summary: t.summary, objectives: t.objectives, keywords: t.keywords, sectionIds: ids, importance: t.importance });
         }
       } catch (e) {
-        warning = `AI topic analysis had a problem (${(e as Error).message.slice(0, 120)}); a basic outline was used for part of this file.`;
-        found.push(...headingOutline(win));
+        warning = signal.aborted
+          ? "AI topic analysis reached its time limit. A basic outline from the file is ready to study. Use Re-analyse to refine it."
+          : `AI topic analysis had a problem (${(e as Error).message.slice(0, 90)}); a basic outline was used for part of this file.`;
+        found.push(...headingOutline(signal.aborted ? sections.slice(start) : win));
+        if (signal.aborted) break;
       }
     }
   } else {
@@ -137,7 +142,9 @@ export async function extractTopicsForDocument(documentId: string, opts: { repla
     warning = "Topics were built from the document's headings because the AI model wasn't available. Use Re-analyse once Ollama is running for better topics.";
   }
 
-  if (doc.kind === "syllabus") return warning; // syllabi describe the course; topics come from lectures
+  if (!found.length) {
+    found.push({ title: doc.display_name, summary: "", objectives: [], keywords: [], sectionIds: sections.map((s) => s.id), importance: 2 });
+  }
 
   // Merge with similar topics already in the course (e.g. same concept in two lectures).
   const existing = db().prepare("SELECT id, title FROM topics WHERE course_id = ?").all(doc.course_id) as { id: string; title: string }[];
@@ -150,6 +157,10 @@ export async function extractTopicsForDocument(documentId: string, opts: { repla
       const fp = fingerprint(t.title);
       const match = existing.find((e) => similarity(fingerprint(e.title), fp) >= 0.75);
       const id = match?.id ?? newId();
+      if (match && opts.replace && t.summary) {
+        db().prepare("UPDATE topics SET summary = ?, objectives = ?, keywords = ? WHERE id = ? AND document_id = ?")
+          .run(t.summary, JSON.stringify(t.objectives), JSON.stringify(t.keywords), id, documentId);
+      }
       if (!match) {
         insTopic.run(id, doc.course_id, documentId, t.title, t.summary || null, JSON.stringify(t.objectives), JSON.stringify(t.keywords), t.importance, i, nowIso());
         existing.push({ id, title: t.title });

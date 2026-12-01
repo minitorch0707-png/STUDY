@@ -63,7 +63,7 @@ export interface LLMProvider {
 export interface EmbeddingProvider {
   readonly model: string;
   /** "query" vs "document" matters for models such as nomic-embed-text. */
-  embed(texts: string[], kind: "query" | "document"): Promise<number[][]>;
+  embed(texts: string[], kind: "query" | "document", signal?: AbortSignal): Promise<number[][]>;
 }
 
 export interface ProviderStatus {

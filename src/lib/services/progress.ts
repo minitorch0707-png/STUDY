@@ -116,7 +116,7 @@ export function dashboard() {
   const onboarding = {
     courses: count("SELECT COUNT(*) n FROM courses"),
     documents: count("SELECT COUNT(*) n FROM documents WHERE status = 'ready'"),
-    lessons: count("SELECT COUNT(*) n FROM lessons") + count("SELECT COUNT(*) n FROM chat_messages"),
+    lessons: count("SELECT COUNT(*) n FROM lessons WHERE status = 'complete'") + count("SELECT COUNT(*) n FROM chat_messages WHERE role = 'assistant' AND status = 'complete'"),
     quizzes: count("SELECT COUNT(*) n FROM attempts WHERE status = 'graded'"),
     reviews: count("SELECT COUNT(*) n FROM reviews"),
     notes: count("SELECT COUNT(*) n FROM notes WHERE content != ''"),
