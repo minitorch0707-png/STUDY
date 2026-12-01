@@ -146,6 +146,9 @@ http
   .listen(AI_PORT, "127.0.0.1");
 
 // ---------------------------------------------------------------- app
+// Offline copies of third-party assets (e.g. sketch pad fonts).
+await import("./vendor-assets.mjs");
+
 const app = spawn("npx", ["next", "dev", "-H", "127.0.0.1", "-p", String(APP_PORT)], {
   cwd: ROOT,
   stdio: "inherit",

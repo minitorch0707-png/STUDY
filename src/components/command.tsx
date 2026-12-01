@@ -15,6 +15,8 @@ const PAGES: { label: string; href: string; icon: SpriteIcon }[] = [
   { label: "My courses", href: "/courses", icon: "courses" },
   { label: "Tutor", href: "/tutor", icon: "tutor" },
   { label: "Notes", href: "/notes", icon: "notes" },
+  { label: "Record a lecture", href: "/record", icon: "mic" },
+  { label: "Sketch pad", href: "/sketches", icon: "sketch" },
   { label: "Practice exams", href: "/exams", icon: "practice" },
   { label: "Flashcards", href: "/flashcards", icon: "cards" },
   { label: "Review due flashcards", href: "/flashcards/review", icon: "cards" },

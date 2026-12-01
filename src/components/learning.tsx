@@ -5,7 +5,6 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
-import "katex/dist/katex.min.css";
 import { FileText, Lightbulb } from "lucide-react";
 import { Badge, cn } from "./ui";
 import { courseColor } from "@/lib/colors";
@@ -52,7 +51,7 @@ export function Markdown({ text, sources = [], onCite, verify, diagrams = true }
   const byN = new Map(sources.map((s) => [s.n, s]));
   // Turn [S1], [S1, S2] and [S1][S2] into links the renderer can style.
   // With `verify`, substantial claims that cite nothing get an "unverified" marker.
-  const prepared = normaliseMath(verify ? markUncertain(text) : text).replace(/\[(S\d+(?:\s*,\s*S?\d+)*)\]/g, (_, inner: string) =>
+  const prepared = normaliseMath(verify ? markUncertain(text) : text).replace(/==([^=\n]+?)==/g, "[$1](#hl)").replace(/\[(S\d+(?:\s*,\s*S?\d+)*)\]/g, (_, inner: string) =>
     inner
       .split(/\s*,\s*/)
       .map((p) => `[${p.replace(/^S?/, "S")}](#cite-${p.replace(/^S?/, "")})`)
@@ -65,6 +64,7 @@ export function Markdown({ text, sources = [], onCite, verify, diagrams = true }
         rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: "ignore" }]]}
         components={{
           a({ href, children }) {
+            if (href === "#hl") return <mark className="rounded-[3px] bg-[color-mix(in_srgb,#f2c26b_55%,transparent)] px-0.5 text-inherit">{children}</mark>;
             if (href === "#uncertain")
               return (
                 <span className="uncertain ml-1 inline-flex -translate-y-px items-center rounded-md border border-dashed border-warning/60 px-1.5 text-[11px] font-medium text-warning" title="No course source is cited for this — double-check it.">

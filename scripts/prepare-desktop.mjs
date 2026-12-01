@@ -14,6 +14,7 @@ const sh = (cmd, opts = {}) => execSync(cmd, { stdio: "inherit", cwd: root, ...o
 
 console.log("› Building LectureLab server…");
 fs.rmSync(path.join(root, ".next"), { recursive: true, force: true });
+sh("node scripts/vendor-assets.mjs");
 sh("npx next build", { env: { ...process.env, LECTURELAB_STANDALONE: "1", NEXT_TELEMETRY_DISABLED: "1" } });
 
 console.log("› Copying static files…");

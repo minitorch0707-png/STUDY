@@ -13,7 +13,7 @@ import { CommandPalette } from "./command";
 import { ListenPlayer } from "./listen";
 
 /** Icons from the hand-authored LectureLab sprite (public/brand/icons.svg). */
-export type SpriteIcon = "home" | "courses" | "tutor" | "notes" | "practice" | "cards" | "calendar" | "grades" | "upload" | "settings" | "citation" | "activity" | "offline" | "resume" | "mic";
+export type SpriteIcon = "home" | "courses" | "tutor" | "notes" | "practice" | "cards" | "calendar" | "grades" | "upload" | "settings" | "citation" | "activity" | "offline" | "resume" | "mic" | "sketch";
 export function Icon({ name, className }: { name: SpriteIcon; className?: string }) {
   return (
     <svg className={cn("size-[18px] shrink-0", className)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinejoin="round" strokeLinecap="round" aria-hidden>
@@ -36,6 +36,7 @@ const NAV_GROUPS: { label: string; items: { href: string; label: string; icon: S
       { href: "/tutor", label: "Tutor", icon: "tutor" },
       { href: "/notes", label: "Notes", icon: "notes" },
       { href: "/record", label: "Record lecture", icon: "mic" },
+      { href: "/sketches", label: "Sketch pad", icon: "sketch" },
     ],
   },
   {

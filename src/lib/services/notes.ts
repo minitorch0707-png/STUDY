@@ -52,7 +52,7 @@ export function listNotes(opts: { courseId?: string; q?: string } = {}) {
        ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY n.updated_at DESC LIMIT 300`,
     )
     .all(...args) as (Note & { course_title: string; course_color: string; topic_title: string | null })[];
-  return rows.map((r) => ({ ...r, preview: truncate(r.content.replace(/[#*>`_-]/g, "").replace(/\s+/g, " ").trim(), 140), updating: r.topic_id ? busy.has(r.topic_id) : false }));
+  return rows.map((r) => ({ ...r, preview: truncate(r.content.replace(/==|\[[ xX]\]|\$/g, "").replace(/[#*>`_-]/g, "").replace(/\s+/g, " ").trim(), 140), updating: r.topic_id ? busy.has(r.topic_id) : false }));
 }
 
 export function getNote(id: string) {

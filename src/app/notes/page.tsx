@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { MindMapButton } from "@/components/mindmap";
 import { ListenButton } from "@/components/listen";
+import { RichEditor } from "@/components/rich-editor";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, Copy, Download, Loader2, NotebookPen, Pencil, Plus, Printer, RefreshCw, Search, Sparkles, Trash2 } from "lucide-react";
 import { Badge, Button, ButtonLink, Card, EmptyState, Field, Input, PageHeader, Select, Skeleton, Textarea, cn } from "@/components/ui";
@@ -160,15 +161,8 @@ function NoteView({ id, onChanged, onDeleted }: { id: string; onChanged: () => v
         {editing ? (
           <div className="space-y-3">
             <Input value={draft.title} onChange={(e) => save({ ...draft, title: e.target.value })} className="h-11 text-lg font-semibold" aria-label="Title" />
-            <Textarea
-              value={draft.content}
-              onChange={(e) => save({ ...draft, content: e.target.value })}
-              rows={22}
-              className="font-mono text-[13px]"
-              placeholder={"Write your notes…\n\n## Headings start with ##\n- Bullet points start with a dash\n**Bold** with two stars"}
-              aria-label="Note text"
-            />
-            <p className="text-xs text-muted">Formatting: <code>## Heading</code>, <code>- bullet</code>, <code>**bold**</code>. Saved automatically.</p>
+            <RichEditor value={draft.content} onChange={(content) => save({ ...draft, content })} placeholder="Write your notes… use the toolbar for headings, highlights and checklists." />
+            <p className="text-xs text-muted">Saved automatically.</p>
           </div>
         ) : (
           <article>

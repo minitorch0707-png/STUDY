@@ -27,6 +27,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className="h-full antialiased" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* Maths formulas (KaTeX), bundled with the app: see scripts/vendor-assets.mjs */}
+        <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
       </head>
       <body className="min-h-full font-sans">
         <ToastProvider>
