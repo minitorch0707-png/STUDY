@@ -689,4 +689,27 @@ CREATE TABLE chat_turns (
 CREATE INDEX idx_chat_turns ON chat_turns(chat_id, created_at);
 `,
   },
+  {
+    id: 14,
+    sql: `
+-- Grades: marks per assessment (maths is done in code, never by the AI).
+CREATE TABLE grade_items (
+  id TEXT PRIMARY KEY,
+  course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'assignment',
+  weight REAL,                     -- % of the final grade
+  score REAL,
+  out_of REAL,
+  due_date TEXT,
+  event_id TEXT REFERENCES calendar_events(id) ON DELETE SET NULL,
+  feedback TEXT,                   -- JSON {strengths, improve, quotes} from returned work
+  document_id TEXT REFERENCES documents(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX idx_grades_course ON grade_items(course_id);
+ALTER TABLE courses ADD COLUMN grade_target REAL;
+`,
+  },
 ];

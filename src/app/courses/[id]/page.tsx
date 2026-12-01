@@ -68,7 +68,7 @@ const STATUS_LABEL: Record<string, string> = { queued: "Queued", parsing: "Readi
 const STAGES = ["File saved", "Text ready", "Indexing for search", "Finding topics"];
 const stageOf = (status: string) => (status === "queued" || status === "parsing" ? 1 : status === "embedding" ? 2 : status === "analyzing" ? 3 : 4);
 
-function UploadStages({ d }: { d: Doc }) {
+function UploadStages({ d, onChange }: { d: Doc; onChange: () => void }) {
   const at = stageOf(d.status);
   return (
     <div className="mt-2.5 rounded-xl border border-border bg-surface-2 px-3 py-2.5">
@@ -89,11 +89,22 @@ function UploadStages({ d }: { d: Doc }) {
       </ol>
       <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <span>{d.status === "queued" ? "Waiting for the file before it. One at a time keeps your computer fast." : (d.status_detail ?? "")}</span>
-        {d.section_count > 0 && (
-          <Link href={`/documents/${d.id}`} className="font-medium text-primary-text hover:underline">
-            Read the text now →
-          </Link>
-        )}
+        <span className="flex items-center gap-3">
+          {d.section_count > 0 && (
+            <Link href={`/documents/${d.id}`} className="font-medium text-primary-text hover:underline">
+              Read the text now →
+            </Link>
+          )}
+          <button
+            onClick={async () => {
+              await api(`/api/documents/${d.id}/cancel`, { method: "POST" });
+              onChange();
+            }}
+            className="font-medium text-muted hover:text-danger"
+          >
+            Cancel
+          </button>
+        </span>
       </div>
     </div>
   );
@@ -260,7 +271,7 @@ function DocRow({ d, onChange }: { d: Doc; onChange: () => void }) {
       </div>
       {d.status === "failed" && d.status_detail && <p className="mt-2 text-xs text-danger">{d.status_detail}</p>}
       {busy && d.status_detail && <p className="mt-1.5 text-right text-xs text-muted">{d.status_detail}</p>}
-      {busy && <UploadStages d={d} />}
+      {busy && <UploadStages d={d} onChange={onChange} />}
       {busy && d.section_count > 0 && (
         <Link href={`/study/${d.id}`} className="mt-1.5 inline-block text-xs font-medium text-primary-text hover:underline">
           Start studying this lecture now →
@@ -574,6 +585,12 @@ export default function CoursePage() {
   const router = useRouter();
   const toast = useToast();
   const [tab, setTab] = useState<"materials" | "topics" | "dates">("materials");
+  // Deep links like /courses/x?tab=dates (from the Calendar).
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("tab");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (t === "dates" || t === "topics" || t === "materials") setTab(t);
+  }, []);
   const [editing, setEditing] = useState(false);
   const [exporting, setExporting] = useState(false);
   const { data, error, reload } = useApi<CourseData>(`/api/courses/${id}`, {

@@ -50,19 +50,48 @@ export async function deleteModel(name: string) {
 }
 
 /** A small, repeatable benchmark: speed + whether the model follows the JSON format. */
-export async function benchmark() {
+/**
+ * Speed test for one model on this computer: a fixed, cited question, run
+ * twice. The first ("cold") run includes loading the model into memory; the
+ * second ("warm") is what studying feels like. Time to first word matters most.
+ */
+export async function benchmark(model?: string) {
   const llm = getLLM();
   const prompt = `<source id="S1">Mens rea is the mental element of a crime. Recklessness means the accused was aware of a risk and took it anyway. Negligence is measured against a reasonable person.</source>
 Using only the source, explain in 2 sentences the difference between recklessness and negligence, citing [S1].`;
-  const started = Date.now();
-  const res = await llm.chat({ messages: [{ role: "user", content: prompt }], temperature: 0, maxTokens: 200 });
-  const ms = Date.now() - started;
+  const once = async () => {
+    const started = Date.now();
+    let first: number | null = null;
+    let text = "";
+    let outputTokens: number | null = null;
+    for await (const piece of llm.stream({
+      model,
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0,
+      maxTokens: 200,
+      think: false,
+      usage: { task: "benchmark" },
+      onUsage: (u) => (outputTokens = u.outputTokens ?? outputTokens),
+      signal: AbortSignal.timeout(180_000),
+    })) {
+      if (first === null && piece.trim()) first = Date.now() - started;
+      text += piece;
+    }
+    const ms = Date.now() - started;
+    const tokens = outputTokens ?? Math.round(text.split(/\s+/).length * 1.33);
+    const genMs = Math.max(1, ms - (first ?? 0));
+    return { firstSeconds: (first ?? ms) / 1000, seconds: ms / 1000, tokensPerSecond: Math.round((tokens / (genMs / 1000)) * 10) / 10, text };
+  };
+  const cold = await once();
+  const warm = await once();
   return {
-    model: res.model,
-    seconds: ms / 1000,
-    outputTokens: res.outputTokens ?? null,
-    tokensPerSecond: res.outputTokens ? Math.round((res.outputTokens / (ms / 1000)) * 10) / 10 : null,
-    cited: /\[S1\]/.test(res.text),
-    sample: res.text.slice(0, 600),
+    model: model ?? llm.model,
+    coldFirstSeconds: cold.firstSeconds,
+    firstSeconds: warm.firstSeconds,
+    seconds: warm.seconds,
+    tokensPerSecond: warm.tokensPerSecond,
+    outputTokens: null as number | null,
+    cited: /\[S1\]/.test(warm.text),
+    sample: warm.text.slice(0, 600),
   };
 }

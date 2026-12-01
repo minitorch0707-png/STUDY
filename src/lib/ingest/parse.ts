@@ -1,4 +1,5 @@
 import { parseDocx } from "./parsers/docx";
+import { isHeic } from "./heic";
 import { parsePdf } from "./parsers/pdf";
 import { parsePptx } from "./parsers/pptx";
 import { parseText } from "./parsers/text";
@@ -26,7 +27,6 @@ export function validateUpload(filename: string, buf: Buffer): { ok: true; ext: 
     gdoc: "only a Google Docs shortcut. In Google Docs choose File → Download → Microsoft Word (.docx), then upload that",
     gsheet: "only a Google Sheets shortcut. In Google Sheets choose File → Download → CSV, then upload that",
     zip: "a zip file. Unzip it first, then upload the files inside",
-    heic: "an iPhone photo (HEIC). Open it in Photos/Preview and export it as JPEG, then upload that",
     xlsx: "a spreadsheet. Save or export it as CSV, then upload that",
     xls: "a spreadsheet. Save or export it as CSV, then upload that",
     mp4: "a video. LectureLab reads slides and documents, not video yet",
@@ -63,7 +63,7 @@ export function validateUpload(filename: string, buf: Buffer): { ok: true; ext: 
     const png = head[0] === 0x89 && head[1] === 0x50;
     const jpg = head[0] === 0xff && head[1] === 0xd8;
     const webp = head.subarray(0, 4).toString("latin1") === "RIFF" && head.subarray(8, 12).toString("latin1") === "WEBP";
-    if (!png && !jpg && !webp) return bad("image");
+    if (!png && !jpg && !webp && !isHeic(buf)) return bad("image");
   }
   if (["txt", "md", "html", "csv", "tsv"].includes(kind)) {
     // Reject binary data disguised as text.

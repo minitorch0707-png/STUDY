@@ -40,7 +40,7 @@ export const EXTENSION_ALIASES: Record<string, SupportedExt> = {
   html: "html", htm: "html", xhtml: "html",
   epub: "epub",
   csv: "csv", tsv: "tsv",
-  png: "image", jpg: "image", jpeg: "image", webp: "image",
+  png: "image", jpg: "image", jpeg: "image", webp: "image", heic: "image", heif: "image",
 };
 
 /** Short list for the uploader hint. */

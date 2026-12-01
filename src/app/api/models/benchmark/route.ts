@@ -1,9 +1,12 @@
-import { handle, rateLimit } from "@/lib/api";
+import { z } from "zod";
+import { body, handle, rateLimit } from "@/lib/api";
 import { requireChatModel } from "@/lib/ai";
 import { benchmark } from "@/lib/services/models";
 
-export const POST = handle(async () => {
-  rateLimit("benchmark", 4);
+/** Speed test (cold + warm) for the current model, or another installed one. */
+export const POST = handle(async (req: Request) => {
+  rateLimit("benchmark", 12);
   await requireChatModel();
-  return Response.json(await benchmark());
+  const b = await body(req, z.object({ model: z.string().max(120).optional() })).catch(() => ({ model: undefined }));
+  return Response.json(await benchmark(b.model));
 });

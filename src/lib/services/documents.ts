@@ -7,6 +7,7 @@ import { getEmbedder, getLLM, getStatus } from "@/lib/ai";
 import { toBlob } from "@/lib/rag/vector";
 import { invalidateRetrievalCache } from "@/lib/rag/retrieve";
 import { chunkText } from "@/lib/ingest/chunk";
+import { heicToJpeg, isHeic } from "@/lib/ingest/heic";
 import { guessMetadata, parseDocument, validateUpload } from "@/lib/ingest/parse";
 import { FriendlyError, type ParsedSection, type SupportedExt } from "@/lib/ingest/types";
 import { detectDates, looksLikeSyllabus } from "@/lib/learning/syllabus";
@@ -96,6 +97,7 @@ export function addUpload(courseId: string, filename: string, buf: Buffer, repla
   const now = nowIso();
 
   if (replaceId) {
+    cancelled.delete(replaceId);
     const old = getDocument(replaceId);
     if (!old || old.course_id !== courseId) return { ok: false, error: "File to replace not found", filename: safeName };
     const stored = `${replaceId}-${Date.now()}.${v.ext}`;
@@ -196,11 +198,27 @@ async function describeImages(sections: ParsedSection[], warnings: string[]) {
   return out;
 }
 
+// ---- Cancel: the student can stop a file that's still processing.
+const gc = globalThis as unknown as { __llCancelled?: Set<string> };
+const cancelled = (gc.__llCancelled ??= new Set());
+const isCancelled = (id: string) => cancelled.has(id);
+export function cancelDocument(id: string) {
+  const doc = getDocument(id);
+  if (!doc || ["ready", "failed"].includes(doc.status)) return false;
+  cancelled.add(id);
+  setStatus(id, "failed", "Cancelled. Choose Re-analyse to try again.", 1);
+  return true;
+}
+function checkCancelled(id: string) {
+  if (isCancelled(id)) throw new FriendlyError("Cancelled. Choose Re-analyse to try again.");
+}
+
 /** The full pipeline: parse → store sections → chunk → embed → find topics → find dates. */
 export async function processDocument(id: string) {
   const doc = getDocument(id);
   if (!doc) return;
   const warnings: string[] = [];
+  if (isCancelled(id)) return; // cancelled while waiting its turn
   try {
     setStatus(id, "parsing", "Reading the file…", 0.1);
     const buf = fs.readFileSync(filePath(doc));
@@ -209,8 +227,34 @@ export async function processDocument(id: string) {
     warnings.push(...parsed.warnings);
     if (doc.ext === "image") {
       setStatus(id, "parsing", "Reading the photo with the image reader…", 0.2);
-      const text = await readImage(buf, doc.display_name);
+      const photo = isHeic(buf) ? await heicToJpeg(buf) : buf;
+      const text = await readImage(photo, doc.display_name);
       parsed.sections[0] = { label: "Image", title: doc.display_name, content: text, hasText: Boolean(text.trim()), images: [] };
+    }
+    // Scanned PDF pages: read their picture with the image reader (vision model).
+    if (doc.ext === "pdf") {
+      const scanned = parsed.sections.filter((x) => !x.hasText && x.images.length);
+      if (scanned.length) {
+        const st = await getStatus();
+        if (getSettings().visionModel && st.reachable && st.visionModel?.installed) {
+          let n = 0;
+          for (const sec of scanned) {
+            checkCancelled(id);
+            setStatus(id, "parsing", `Reading scanned page ${++n} of ${scanned.length} with the image reader…`, 0.1 + 0.25 * (n / scanned.length));
+            try {
+              const text = await readImage(sec.images[0].data, `${doc.display_name} ${sec.label}`);
+              if (text) Object.assign(sec, { content: text, hasText: true });
+            } catch {
+              /* keep going: other pages may still work */
+            }
+            sec.images = [];
+          }
+        } else {
+          warnings.push(
+            `${scanned.length} page(s) are scans (pictures of text). To read them, install the free image reader: Settings → AI Models → “gemma3:4b” → Use as vision model, then choose Re-analyse on this file.`,
+          );
+        }
+      }
     }
     if (!parsed.sections.some((s) => s.hasText)) {
       db().prepare("UPDATE documents SET warnings = ? WHERE id = ?").run(JSON.stringify(warnings), id);
@@ -218,6 +262,7 @@ export async function processDocument(id: string) {
       return;
     }
 
+    checkCancelled(id);
     const fullText = parsed.sections.map((s) => `${s.title ?? ""}\n${s.content}`).join("\n");
     const syllabus = doc.kind === "syllabus" || looksLikeSyllabus(fullText);
     const visions = syllabus ? new Map<number, string>() : await describeImages(parsed.sections, warnings);
@@ -263,6 +308,7 @@ export async function processDocument(id: string) {
           const signal = AbortSignal.timeout(25_000);
           for (let i = 0; i < chunkIds.length; i += 16) {
             const batch = chunkIds.slice(i, i + 16);
+            checkCancelled(id);
             const vecs = await embedder.embed(batch.map((b) => b.text), "document", signal);
             db().transaction(() => batch.forEach((b, j) => upd.run(toBlob(vecs[j]), embedder.model, b.id)))();
             setStatus(id, "embedding", `Indexing for search… ${Math.min(i + 16, chunkIds.length)}/${chunkIds.length}`, 0.4 + 0.3 * ((i + 16) / chunkIds.length));
@@ -277,6 +323,7 @@ export async function processDocument(id: string) {
       } catch {
         warnings.push("Semantic indexing did not finish. Keyword search is available. Use Re-analyse to finish indexing.");
       }
+      checkCancelled(id);
       setStatus(id, "analyzing", "Finding the main topics…", 0.75);
       const topicWarning = await extractTopicsForDocument(id);
       if (topicWarning) warnings.push(topicWarning);
@@ -284,12 +331,14 @@ export async function processDocument(id: string) {
     invalidateRetrievalCache(doc.course_id);
 
     db().prepare("UPDATE documents SET warnings = ? WHERE id = ?").run(JSON.stringify(warnings), id);
+    checkCancelled(id);
     setStatus(id, "ready", null, 1);
     touchCourse(doc.course_id);
   } catch (e) {
     console.error("ingest failed", e);
     logEvent("error", "ingest", `${doc.ext} file (${doc.size} bytes) failed: ${(e as Error).message}\n${((e as Error).stack ?? "").split("\n").slice(1, 4).join("\n")}`);
     db().prepare("UPDATE documents SET warnings = ? WHERE id = ?").run(JSON.stringify(warnings), id);
+    if (isCancelled(id)) return;
     setStatus(id, "failed", (e instanceof FriendlyError ? (e as Error).message : `Processing failed: ${(e as Error).message}`).slice(0, 500), 1);
   }
 }
@@ -311,8 +360,10 @@ export function importDetectedDates(courseId: string, documentId: string, text: 
 export async function reanalyzeDocument(id: string) {
   const doc = getDocument(id);
   if (!doc) return;
+  cancelled.delete(id); // the student asked to try again
   // Files that never produced text (e.g. a photo before the image reader was installed) are processed from scratch.
-  if (doc.status === "failed" || doc.section_count === 0 || doc.ext === "image") return processDocument(id);
+  const scannedPages = doc.ext === "pdf" && Boolean(db().prepare("SELECT 1 FROM sections WHERE document_id = ? AND has_text = 0").get(id));
+  if (doc.status === "failed" || doc.section_count === 0 || doc.ext === "image" || scannedPages) return processDocument(id);
   try {
     if (doc.kind === "syllabus") {
       importDetectedDates(doc.course_id, id, getSections(id).map((s) => [s.title, s.content].join("\n")).join("\n"));

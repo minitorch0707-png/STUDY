@@ -37,6 +37,8 @@ interface Overview {
 }
 interface Bench {
   model: string;
+  coldFirstSeconds: number;
+  firstSeconds: number;
   seconds: number;
   tokensPerSecond: number | null;
   cited: boolean;
@@ -57,7 +59,8 @@ function Models({ settings, save }: { settings: Settings; save: (p: Partial<Sett
   const toast = useToast();
   const { data, loading, reload } = useApi<Overview>("/api/models");
   const [pulling, setPulling] = useState<{ name: string; status: string; pct: number | null } | null>(null);
-  const [bench, setBench] = useState<Bench | null>(null);
+  const [benches, setBenches] = useState<Bench[]>([]);
+  const [benchModel, setBenchModel] = useState("");
   const [benchBusy, setBenchBusy] = useState(false);
   const [benchErr, setBenchErr] = useState<string | null>(null);
 
@@ -195,7 +198,7 @@ function Models({ settings, save }: { settings: Settings; save: (p: Partial<Sett
                   </div>
                 </div>
                 <Select
-                  className="h-8 w-40 text-xs"
+                  className="h-8 !w-40 shrink-0 text-xs"
                   value=""
                   aria-label={`Use ${m.name} as`}
                   onChange={(e) => e.target.value && save({ [e.target.value]: m.name })}
@@ -223,30 +226,67 @@ function Models({ settings, save }: { settings: Settings; save: (p: Partial<Sett
       )}
 
       <Card>
-        <CardHeader title="Measure performance" subtitle="A quick, repeatable test of speed and citation-following for the current chat model" icon={<Gauge className="size-4" />} />
+        <CardHeader title="Speed test" subtitle="Compare models on this computer: the same cited question, run twice (the first run includes loading the model)" icon={<Gauge className="size-4" />} />
         <div className="p-5 pt-3">
-          <Button variant="secondary" onClick={async () => { setBenchBusy(true); setBenchErr(null); try { setBench(await api<Bench>("/api/models/benchmark", { method: "POST" })); } catch (e) { setBenchErr((e as Error).message); } finally { setBenchBusy(false); } }} loading={benchBusy} disabled={!st.chatModel.installed}>
-            Run benchmark
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={benchModel} onChange={(e) => setBenchModel(e.target.value)} className="!w-auto" aria-label="Model to test">
+              <option value="">Current chat model ({st.chatModel.name})</option>
+              {data.installed
+                .filter((m) => !/embed|nomic|bge|minilm/i.test(m.name))
+                .map((m) => (
+                  <option key={m.name} value={m.name}>
+                    {m.name}
+                  </option>
+                ))}
+            </Select>
+            <Button
+              variant="secondary"
+              loading={benchBusy}
+              disabled={!st.chatModel.installed}
+              onClick={async () => {
+                setBenchBusy(true);
+                setBenchErr(null);
+                try {
+                  const r = await api<Bench>("/api/models/benchmark", { method: "POST", json: benchModel ? { model: benchModel } : {} });
+                  setBenches((b) => [r, ...b.filter((x) => x.model !== r.model)]);
+                } catch (e) {
+                  setBenchErr((e as Error).message);
+                } finally {
+                  setBenchBusy(false);
+                }
+              }}
+            >
+              {benchBusy ? "Testing… (up to a minute)" : "Run speed test"}
+            </Button>
+          </div>
           {benchErr && <ErrorNote className="mt-3">{benchErr}</ErrorNote>}
-          {bench && (
-            <div className="mt-4 space-y-3">
-              <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-xl bg-surface-2 p-3">
-                  <div className="text-xs text-muted">Speed</div>
-                  <div className="text-lg font-semibold">{bench.tokensPerSecond ?? "—"} tok/s</div>
-                </div>
-                <div className="rounded-xl bg-surface-2 p-3">
-                  <div className="text-xs text-muted">Total time</div>
-                  <div className="text-lg font-semibold">{bench.seconds.toFixed(1)} s</div>
-                </div>
-                <div className="rounded-xl bg-surface-2 p-3">
-                  <div className="text-xs text-muted">Cited source</div>
-                  <div className={cn("text-lg font-semibold", bench.cited ? "text-success" : "text-danger")}>{bench.cited ? "Yes" : "No"}</div>
-                </div>
-              </div>
-              <p className="rounded-xl border border-border p-3 text-sm text-text-2">{bench.sample}</p>
-              <p className="text-xs text-muted">First run includes loading the model into memory, so run it twice for a fair speed number.</p>
+          {benches.length > 0 && (
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="text-left text-xs text-muted">
+                  <tr>
+                    <th className="py-1.5 pr-4 font-medium">Model</th>
+                    <th className="py-1.5 pr-4 font-medium">First words (warm)</th>
+                    <th className="py-1.5 pr-4 font-medium">First words (cold start)</th>
+                    <th className="py-1.5 pr-4 font-medium">Writing speed</th>
+                    <th className="py-1.5 pr-4 font-medium">Whole answer</th>
+                    <th className="py-1.5 font-medium">Cited the source</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {benches.map((b) => (
+                    <tr key={b.model} className="border-t border-border">
+                      <td className="py-2 pr-4 font-medium">{b.model}</td>
+                      <td className={cn("py-2 pr-4 tabular-nums", b.firstSeconds <= 3 ? "text-success" : b.firstSeconds <= 8 ? "" : "text-danger")}>{b.firstSeconds.toFixed(1)} s</td>
+                      <td className="py-2 pr-4 tabular-nums text-muted">{b.coldFirstSeconds.toFixed(1)} s</td>
+                      <td className="py-2 pr-4 tabular-nums">{b.tokensPerSecond ?? "—"} tok/s</td>
+                      <td className="py-2 pr-4 tabular-nums">{b.seconds.toFixed(1)} s</td>
+                      <td className={cn("py-2", b.cited ? "text-success" : "text-danger")}>{b.cited ? "Yes" : "No"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mt-2 text-xs text-muted">Under 3 s to first words feels instant. If a smaller model is much faster and still cites, it&apos;s a good everyday choice.</p>
             </div>
           )}
         </div>
@@ -540,10 +580,7 @@ export default function SettingsPage() {
             <Shield className="size-4" /> Privacy & data
           </h2>
           <Card className="space-y-3 p-5 text-sm text-text-2">
-            <p>
-              Everything — your files, extracted text, quizzes, flashcards and progress — is stored on this computer in the <code className="rounded bg-surface-2 px-1">data/</code> folder of the LectureLab project. With Ollama, AI runs locally too: your course material is never sent to an AI company.
-            </p>
-            <p>The only things that leave your computer are topic titles sent to YouTube or Wikipedia when you ask for external resources.</p>
+            <DataMap />
             {stats && stats.length > 0 && (
               <div className="pt-2">
                 <div className="mb-2 text-xs font-semibold text-muted">AI usage on this computer (for evaluating model quality)</div>
@@ -646,5 +683,60 @@ function ContrastSetting() {
         {on ? "On" : "Off"}
       </label>
     </Card>
+  );
+}
+
+interface DataMapInfo {
+  folder: string;
+  parts: { name: string; what: string; bytes: number; count?: number }[];
+  records: { name: string; count: number }[];
+  leaves: { what: string; when: string; to: string }[];
+}
+const mb = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : b < 1024 ** 3 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${(b / 1024 ** 3).toFixed(2)} GB`);
+
+/** What's stored where (all on this computer) and the few things that ever leave it. */
+function DataMap() {
+  const { data } = useApi<DataMapInfo>("/api/data-map");
+  if (!data) return <Loader2 className="size-5 animate-spin text-muted" />;
+  return (
+    <div className="space-y-4">
+      <p>
+        Everything is stored on this computer in one folder: <code className="break-all rounded bg-surface-2 px-1">{data.folder}</code>. Back it up by copying that folder, or export single courses from their page.
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead className="text-left text-muted">
+            <tr>
+              <th className="py-1 pr-4 font-medium">What</th>
+              <th className="py-1 pr-4 font-medium">Holds</th>
+              <th className="py-1 font-medium">Size</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.parts.map((p) => (
+              <tr key={p.name} className="border-t border-border">
+                <td className="py-1.5 pr-4 font-medium text-text">{p.name}</td>
+                <td className="py-1.5 pr-4">{p.what}</td>
+                <td className="py-1.5 tabular-nums">
+                  {mb(p.bytes)}
+                  {p.count != null ? ` · ${p.count} files` : ""}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-muted">{data.records.map((r) => `${r.count} ${r.name}`).join(" · ")}</p>
+      <div>
+        <div className="mb-1 text-xs font-semibold text-muted">The only things that ever leave this computer</div>
+        <ul className="space-y-1 text-xs">
+          {data.leaves.map((l) => (
+            <li key={l.what}>
+              <b className="text-text">{l.what}</b>: {l.when} → {l.to}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }

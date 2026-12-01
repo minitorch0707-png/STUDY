@@ -1,12 +1,14 @@
 "use client";
 
-import clsx from "clsx";
+import clsx, { type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { forwardRef, type ComponentProps, type ReactNode } from "react";
 import { Margin } from "./margin";
 
-export const cn = clsx;
+/** Join class names; later Tailwind classes win (so a passed `w-24` beats a default `w-full`). */
+export const cn = (...c: ClassValue[]) => twMerge(clsx(c));
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "soft";
 type Size = "sm" | "md" | "lg";

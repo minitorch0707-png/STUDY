@@ -110,7 +110,7 @@ describe("other formats", () => {
   });
 
   it("explains files it can't read", () => {
-    for (const [name, hint] of [["Week 1.key", /Export To/], ["Lecture.gslides", /Google Slides shortcut/], ["IMG_1234.HEIC", /JPEG/], ["grades.xlsx", /CSV/], ["lecture.mp4", /video/], ["x.exe", /isn't a file type/]] as const) {
+    for (const [name, hint] of [["Week 1.key", /Export To/], ["Lecture.gslides", /Google Slides shortcut/], ["grades.xlsx", /CSV/], ["lecture.mp4", /video/], ["x.exe", /isn't a file type/]] as const) {
       const r = validateUpload(name, Buffer.from("x"));
       expect(r.ok).toBe(false);
       expect(!r.ok && r.error).toMatch(hint);

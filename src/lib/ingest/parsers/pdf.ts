@@ -1,4 +1,4 @@
-import { getDocumentProxy } from "unpdf";
+import { extractImages, getDocumentProxy } from "unpdf";
 import type { ParsedDocument, ParsedSection } from "../types";
 
 interface TextItem {
@@ -48,6 +48,25 @@ function collapseLetterSpaced(str: string) {
   return /^(?:\S )+\S$/.test(t) && t.length <= 60 ? t.replace(/ /g, "") : str;
 }
 
+const MAX_SCANNED_PAGES = 40;
+
+/** The biggest picture on a page with no text (a scan), as JPEG. */
+async function pagePicture(pdf: Parameters<typeof extractImages>[0], page: number) {
+  try {
+    const imgs = await extractImages(pdf, page);
+    const big = imgs.filter((i) => i.width >= 300 && i.height >= 200).sort((a, b) => b.width * b.height - a.width * a.height)[0];
+    if (!big) return [];
+    const sharp = (await import("sharp")).default;
+    const data = await sharp(Buffer.from(big.data), { raw: { width: big.width, height: big.height, channels: big.channels as 1 | 2 | 3 | 4 } })
+      .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 82 })
+      .toBuffer();
+    return [{ name: `page-${page}.jpg`, mime: "image/jpeg", data }];
+  } catch {
+    return [];
+  }
+}
+
 /** "P H I L O S O P H Y" (one letter, one space, repeated) → "PHILOSOPHY". */
 export function fixSpacedLetters(text: string): string {
   return text.replace(/(?:\b[A-Za-z0-9] ){3,}[A-Za-z0-9]\b/g, (m) => m.replace(/ /g, ""));
@@ -63,6 +82,7 @@ export async function parsePdf(buf: Buffer): Promise<ParsedDocument> {
   const sections: ParsedSection[] = [];
   const warnings: string[] = [];
 
+  let scans = 0;
   for (let p = 1; p <= pdf.numPages; p++) {
     const page = await pdf.getPage(p);
     const tc = await page.getTextContent();
@@ -112,7 +132,11 @@ export async function parsePdf(buf: Buffer): Promise<ParsedDocument> {
       }
     }
     const content = out.join("\n").trim();
-    sections.push({ label: `Page ${p}`, title, content, hasText: content.length > 0 || Boolean(title), images: [] });
+    const hasText = content.length > 0 || Boolean(title);
+    // Scanned page: keep its picture so the image reader can read it.
+    const images = hasText || scans >= MAX_SCANNED_PAGES ? [] : await pagePicture(pdf, p);
+    if (images.length) scans++;
+    sections.push({ label: `Page ${p}`, title, content, hasText, images });
     page.cleanup();
   }
 

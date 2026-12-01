@@ -55,9 +55,11 @@ const NAV_GROUPS: { label: string; items: { href: string; label: string; icon: S
     label: "Plan",
     items: [
       // Calendar opens the study planner until the full Calendar and Grades pages land.
-      { href: "/planner", label: "Study planner", icon: "calendar" },
+      { href: "/calendar", label: "Calendar", icon: "calendar" },
+      { href: "/grades", label: "Grades", icon: "grades" },
+      { href: "/planner", label: "Study planner", icon: "practice" },
       { href: "/focus", label: "Focus timer", icon: "activity" },
-      { href: "/progress", label: "Progress", icon: "grades" },
+      { href: "/progress", label: "Progress", icon: "activity" },
       { href: "/settings", label: "Settings", icon: "settings" },
     ],
   },
