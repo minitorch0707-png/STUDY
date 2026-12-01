@@ -73,6 +73,138 @@
   color-scheme: dark;
 }
 
+/* Unlockable looks (rewards). Both are dark looks with a glow: the html element
+   gets .dark plus .look-neon or .look-aurora (see layout.tsx and rewards). */
+.look-neon,
+.look-aurora {
+  --bg: #05091a;
+  --surface: rgb(14 22 48 / 0.78);
+  --surface-2: rgb(25 36 72 / 0.8);
+  --surface-3: rgb(40 54 100 / 0.8);
+  --border: rgb(124 147 255 / 0.22);
+  --border-strong: rgb(124 147 255 / 0.38);
+  --text: #eef2ff;
+  --text-2: #c9d3f5;
+  --muted: #95a3cc;
+  --primary: #6d8bff;
+  --primary-hover: #8ca3ff;
+  --primary-soft: rgb(109 139 255 / 0.16);
+  --primary-text: #a9bbff;
+  --on-primary: #ffffff;
+  --nav: #04071a;
+  --nav-2: rgb(109 139 255 / 0.18);
+  --shadow: 0 0 0 1px rgb(124 147 255 / 0.1), 0 10px 30px -12px rgb(80 110 255 / 0.45);
+  --shadow-lg: 0 0 0 1px rgb(124 147 255 / 0.18), 0 24px 60px -16px rgb(80 110 255 / 0.6);
+  --margin-paper: #eef2ff;
+}
+.look-aurora {
+  --bg: #041016;
+  --primary: #2dd4bf;
+  --primary-hover: #5eead4;
+  --primary-soft: rgb(45 212 191 / 0.15);
+  --primary-text: #7ff3e0;
+  --on-primary: #04121a;
+  --nav: #030c12;
+  --nav-2: rgb(45 212 191 / 0.16);
+  --border: rgb(94 234 212 / 0.2);
+  --shadow: 0 0 0 1px rgb(94 234 212 / 0.1), 0 10px 30px -12px rgb(45 212 191 / 0.35);
+  --shadow-lg: 0 0 0 1px rgb(94 234 212 / 0.18), 0 24px 60px -16px rgb(244 114 182 / 0.35);
+}
+.look-neon body {
+  background:
+    radial-gradient(1000px 600px at 10% -10%, rgb(79 70 229 / 0.35), transparent 60%),
+    radial-gradient(900px 600px at 110% 20%, rgb(168 85 247 / 0.22), transparent 60%),
+    radial-gradient(800px 500px at 50% 120%, rgb(36 70 216 / 0.3), transparent 60%),
+    #05091a fixed;
+}
+.look-aurora body {
+  background:
+    radial-gradient(1000px 500px at 0% 0%, rgb(45 212 191 / 0.25), transparent 60%),
+    radial-gradient(900px 600px at 100% 30%, rgb(244 114 182 / 0.2), transparent 60%),
+    radial-gradient(900px 500px at 40% 110%, rgb(99 102 241 / 0.25), transparent 60%),
+    #041016 fixed;
+  background-size: 140% 140%;
+  animation: aurora-shift 24s ease-in-out infinite alternate;
+}
+@keyframes aurora-shift {
+  to {
+    background-position: 30% 20%;
+  }
+}
+/* Glass cards and glowing buttons in the unlockable looks. */
+.look-neon .shadow-card,
+.look-aurora .shadow-card {
+  backdrop-filter: blur(14px);
+}
+.look-neon .bg-primary,
+.look-aurora .bg-primary {
+  box-shadow: 0 0 22px -4px var(--primary);
+}
+.look-neon h1,
+.look-aurora h1 {
+  text-shadow: 0 0 28px color-mix(in srgb, var(--primary) 55%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .look-aurora body {
+    animation: none;
+  }
+}
+
+.margin__shades {
+  display: none;
+}
+.margin-shades .margin__shades {
+  display: inline;
+}
+.margin-shades .margin__eyes {
+  opacity: 0;
+}
+
+.rewards-level {
+  background: radial-gradient(circle at 30% 25%, #8ca3ff, #2446d8 55%, #131c6b);
+  box-shadow: 0 0 40px -6px rgb(76 110 255 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+.rewards-hero::before {
+  content: "";
+  position: absolute;
+  inset: -40% -10% auto auto;
+  width: 360px;
+  height: 360px;
+  background: radial-gradient(circle, rgb(109 139 255 / 0.22), transparent 65%);
+  pointer-events: none;
+}
+.quest--done {
+  box-shadow: 0 0 18px -6px #5fd39d;
+}
+
+.gravity-sky {
+  background:
+    radial-gradient(1px 1px at 20% 30%, #fff8, transparent),
+    radial-gradient(1px 1px at 70% 20%, #fff6, transparent),
+    radial-gradient(1.5px 1.5px at 40% 70%, #fff5, transparent),
+    radial-gradient(1px 1px at 85% 60%, #fff7, transparent),
+    linear-gradient(180deg, #050a24, #101a4a 70%, #2a1656);
+}
+.gravity-meteor {
+  background: linear-gradient(180deg, rgb(109 139 255 / 0.3), rgb(36 70 216 / 0.55));
+  border: 1px solid rgb(173 193 255 / 0.6);
+  box-shadow: 0 -30px 40px -20px rgb(173 193 255 / 0.55), 0 0 30px -6px #6d8bff;
+}
+.gravity-meteor--hit {
+  animation: meteor-pop 0.35s ease-out forwards;
+}
+@keyframes meteor-pop {
+  to {
+    transform: translateX(-50%) scale(1.25);
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+.gravity-ground {
+  background: linear-gradient(90deg, #f43f5e, #f59e0b, #f43f5e);
+  box-shadow: 0 0 24px #f43f5e;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

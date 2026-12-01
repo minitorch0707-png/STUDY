@@ -62,8 +62,24 @@ const NAV_GROUPS: { label: string; items: { href: string; label: string; icon: S
 type Theme = "light" | "dark" | "system";
 
 export function applyTheme(t: Theme) {
-  const dark = t === "dark" || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const look = document.documentElement.classList.contains("look-neon") || document.documentElement.classList.contains("look-aurora");
+  const dark = look || t === "dark" || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dark);
+}
+
+/** Equip an unlockable look ("classic", "neon" or "aurora"). */
+export function applyLook(look: string) {
+  const el = document.documentElement;
+  el.classList.remove("look-neon", "look-aurora");
+  if (look === "neon" || look === "aurora") el.classList.add(`look-${look}`);
+  try {
+    localStorage.setItem("ll-look", look);
+  } catch {}
+  let t: Theme = "system";
+  try {
+    t = (localStorage.getItem("ll-theme") as Theme) || "system";
+  } catch {}
+  applyTheme(t);
 }
 
 export function useTheme() {

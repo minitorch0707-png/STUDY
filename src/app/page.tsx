@@ -9,6 +9,7 @@ import { CourseDot, MasteryBar, type Mastery } from "@/components/learning";
 import { api, daysUntil, formatDate, useApi } from "@/lib/client";
 import { Margin } from "@/components/margin";
 import { Emoji } from "@/components/celebrate";
+import { DailyQuests } from "@/components/xp";
 
 interface Dashboard {
   recommendations: { id: string; kind: string; title: string; reason: string; href: string }[];
@@ -213,6 +214,17 @@ function DashboardInner() {
         </Card>
       )}
       {data && <QuickActions o={data.onboarding} due={data.flashcards.due} />}
+      {data && (
+        <section className="mb-6">
+          <div className="mb-2 flex items-baseline justify-between">
+            <h2 className="text-[15px] font-semibold">Today&apos;s quests</h2>
+            <Link href="/rewards" className="text-sm text-primary-text hover:underline">
+              Rewards →
+            </Link>
+          </div>
+          <DailyQuests />
+        </section>
+      )}
       {data && <GettingStarted o={data.onboarding} />}
 
       {/* The three questions: what today, what am I struggling with, when is my exam */}

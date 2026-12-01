@@ -1,18 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Heart, Timer, Trophy, Zap } from "lucide-react";
+import { Heart, Lock, Timer, Trophy, Zap } from "lucide-react";
 import { Button, ButtonLink, Card, EmptyState, PageHeader, Select, Skeleton, cn } from "@/components/ui";
 import { Margin } from "@/components/margin";
 import { Emoji, burst } from "@/components/celebrate";
 import { useToast } from "@/components/overlay";
 import { api, useApi } from "@/lib/client";
 import { playSound } from "@/lib/sounds";
+import { unlocked } from "@/lib/rewards";
+import type { XpSummary } from "@/components/xp";
 
 /**
  * Arcade: quick games made from the student's own flashcards (no AI needed).
  *  Blitz: pick the right answer before the timer runs out. 3 lives, combos multiply points.
  *  Match: pair every term with its meaning as fast as you can.
+ *  Gravity (unlocks at level 3): questions fall; pick the answer before they land.
  */
 interface GameCard {
   id: string;
@@ -20,7 +23,7 @@ interface GameCard {
   back: string;
   deck: string;
 }
-type Game = "blitz" | "match";
+type Game = "blitz" | "match" | "gravity";
 
 const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `g-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 function shuffle<T>(a: T[]): T[] {
@@ -312,6 +315,146 @@ function Match({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; o
   );
 }
 
+// ---------------------------------------------------------------- Gravity
+
+/** A question falls like a meteor; pick its answer (click or keys 1–4) before it hits the ground. It speeds up as you go. */
+function Gravity({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; onExit: () => void }) {
+  const save = useScoreSaver("gravity", deckId);
+  const [run, setRun] = useState(0);
+  const deck = useMemo(() => shuffle(cards), [cards, run]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [i, setI] = useState(0);
+  const [y, setY] = useState(0);
+  const [lives, setLives] = useState(3);
+  const [score, setScore] = useState(0);
+  const [flash, setFlash] = useState<"hit" | "boom" | null>(null);
+  const [over, setOver] = useState<{ best: boolean } | null>(null);
+  const card = deck[i % deck.length];
+  const options = useMemo(() => {
+    const others = shuffle(deck.filter((c) => c.id !== card.id && strip(c.back) !== strip(card.back))).slice(0, 3);
+    return shuffle([card, ...others]);
+  }, [card, deck]);
+  const speed = 9 + Math.min(16, i * 0.9); // % of the sky per second
+
+  function next(hit: boolean) {
+    setFlash(hit ? "hit" : "boom");
+    setTimeout(() => setFlash(null), 350);
+    setI((n) => n + 1);
+    setY(0);
+  }
+
+  // The fall.
+  useEffect(() => {
+    if (over || flash) return;
+    let last = performance.now();
+    let raf = 0;
+    const tick = (t: number) => {
+      const dt = (t - last) / 1000;
+      last = t;
+      setY((v) => v + dt * speed);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [over, flash, speed]);
+
+  async function finish() {
+    setFlash("boom"); // stops the fall while the score saves
+    const r = await save(score, `${i} meteors`);
+    setOver({ best: !!r?.newBest });
+    setFlash(null);
+    if (r?.newBest) burst({ x: 0.5, y: 0.35 }, 1.2);
+  }
+
+  // Landed: lose a shield.
+  useEffect(() => {
+    if (y < 100 || over || flash) return;
+    playSound("tap");
+    const left = lives - 1;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLives(left);
+    if (left <= 0) finish();
+    else next(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [y]);
+
+  function pick(c: GameCard) {
+    if (over || flash) return;
+    if (c.id === card.id) {
+      playSound("correct");
+      // Higher up = more points.
+      setScore((s) => s + 100 + Math.round((100 - Math.min(99, y)) * 3));
+      next(true);
+    } else {
+      playSound("tap");
+      setY((v) => Math.min(99, v + 18)); // a wrong pick pulls it down faster
+    }
+  }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const k = Number(e.key);
+      if (k >= 1 && k <= options.length) pick(options[k - 1]);
+      if (e.key === "Escape") onExit();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  if (over)
+    return (
+      <GameOver
+        title="Gravity over"
+        big={score.toLocaleString()}
+        sub={`${i} meteors · top speed ${Math.round(speed)}`}
+        newBest={over.best}
+        onAgain={() => {
+          setRun((r) => r + 1);
+          setI(0);
+          setY(0);
+          setLives(3);
+          setScore(0);
+          setOver(null);
+        }}
+        onExit={onExit}
+      />
+    );
+
+  return (
+    <div className="arcade mx-auto flex h-full max-w-3xl flex-col text-white">
+      <div className="flex items-center justify-between text-sm">
+        <button onClick={onExit} className="rounded-lg px-2 py-1 text-white/60 hover:bg-white/10 hover:text-white">
+          ← Arcade
+        </button>
+        <div className="flex items-center gap-4">
+          <span className="flex gap-1" aria-label={`${lives} shields left`}>
+            {[0, 1, 2].map((k) => (
+              <Heart key={k} className={cn("size-4", k < lives ? "fill-[#f43f5e] text-[#f43f5e]" : "text-white/20")} />
+            ))}
+          </span>
+          <span className="font-display text-2xl tabular-nums">{score.toLocaleString()}</span>
+        </div>
+      </div>
+      <div className={cn("gravity-sky relative mt-4 h-[46vh] min-h-[280px] overflow-hidden rounded-3xl border border-white/10", flash === "boom" && "arcade-shake")}>
+        <div
+          className={cn("gravity-meteor absolute left-1/2 w-[min(90%,520px)] -translate-x-1/2 rounded-2xl px-5 py-4 text-center text-lg font-semibold", flash === "hit" && "gravity-meteor--hit")}
+          style={{ top: `calc(${Math.min(100, y)}% - ${Math.min(100, y) * 0.9}px)` }}
+        >
+          {strip(card.front)}
+        </div>
+        <div className="gravity-ground absolute inset-x-0 bottom-0 h-3" />
+      </div>
+      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        {options.map((o, k) => (
+          <button key={o.id} onClick={() => pick(o)} className="flex items-start gap-3 rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-left text-sm transition-all hover:-translate-y-0.5 hover:bg-white/10">
+            <span className="grid size-6 shrink-0 place-items-center rounded-md bg-white/10 text-xs font-bold">{k + 1}</span>
+            {strip(o.back).length > 110 ? strip(o.back).slice(0, 108) + "…" : strip(o.back)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function GameOver({ title, big, sub, newBest, onAgain, onExit }: { title: string; big: string; sub: string; newBest?: boolean; onAgain: () => void; onExit: () => void }) {
   return (
     <div className="arcade mx-auto flex max-w-md flex-col items-center py-10 text-center text-white">
@@ -339,11 +482,24 @@ export default function ArcadePage() {
   const [game, setGame] = useState<Game | null>(null);
   const { data } = useApi<{ cards: GameCard[]; decks: { id: string; title: string; n: number }[] }>(`/api/play/cards${deckId ? `?deck=${deckId}` : ""}`);
   const enough = (data?.cards.length ?? 0) >= 4;
+  const xp = useApi<XpSummary>("/api/xp").data;
+  const level = xp?.level ?? 1;
+  useEffect(() => {
+    const want = new URLSearchParams(window.location.search).get("game");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (want === "gravity" && xp && unlocked(xp.level, "gravity")) setGame("gravity");
+  }, [xp]);
 
   if (game && data && enough)
     return (
       <div className="arcade-stage fixed inset-x-0 bottom-0 top-14 z-20 overflow-y-auto px-4 py-8 sm:px-8 lg:left-[232px] lg:top-0 lg:px-14 lg:py-12">
-        {game === "blitz" ? <Blitz cards={data.cards} deckId={deckId} onExit={() => setGame(null)} /> : <Match cards={data.cards} deckId={deckId} onExit={() => setGame(null)} />}
+        {game === "blitz" ? (
+          <Blitz cards={data.cards} deckId={deckId} onExit={() => setGame(null)} />
+        ) : game === "gravity" ? (
+          <Gravity cards={data.cards} deckId={deckId} onExit={() => setGame(null)} />
+        ) : (
+          <Match cards={data.cards} deckId={deckId} onExit={() => setGame(null)} />
+        )}
       </div>
     );
 
@@ -373,14 +529,17 @@ export default function ArcadePage() {
           <EmptyState art="no-decks" title="Make a few flashcards first" body="The games use your own cards (at least 4). Generate a deck from any topic in a few seconds." action={<ButtonLink href="/flashcards">Go to flashcards</ButtonLink>} />
         </Card>
       ) : (
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {(
             [
               { id: "blitz", title: "Blitz", emoji: "fire", blurb: "Pick the right answer before time runs out. 3 lives. Streaks multiply your points up to x5.", tag: "12 s per card" },
               { id: "match", title: "Match", emoji: "target", blurb: "Pair every term with its meaning as fast as you can. Wrong picks cost a second.", tag: "6 pairs" },
+              { id: "gravity", title: "Gravity", emoji: "rocket", blurb: "Questions fall from the sky. Pick the answer (keys 1–4) before they land. It gets faster.", tag: "Unlocks at level 3" },
             ] as const
-          ).map((g) => (
-            <button key={g.id} onClick={() => setGame(g.id)} className="arcade-card group relative overflow-hidden rounded-3xl p-7 text-left text-white transition-transform hover:-translate-y-1">
+          ).map((g) => {
+            const locked = g.id === "gravity" && !unlocked(level, "gravity");
+            return (
+            <button key={g.id} disabled={locked} onClick={() => setGame(g.id)} className={cn("arcade-card group relative overflow-hidden rounded-3xl p-7 text-left text-white transition-transform", locked ? "cursor-not-allowed opacity-60 grayscale-[.4]" : "hover:-translate-y-1")}>
               <div className="relative flex items-start justify-between">
                 <div>
                   <div className="text-xs font-semibold uppercase tracking-widest text-[#adc1ff]">{g.tag}</div>
@@ -390,10 +549,19 @@ export default function ArcadePage() {
               </div>
               <p className="relative mt-4 max-w-sm text-sm text-white/75">{g.blurb}</p>
               <div className="relative mt-6 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#131c33]">
-                <Trophy className="size-4" /> Play
+                {locked ? (
+                  <>
+                    <Lock className="size-4" /> Reach level 3
+                  </>
+                ) : (
+                  <>
+                    <Trophy className="size-4" /> Play
+                  </>
+                )}
               </div>
             </button>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

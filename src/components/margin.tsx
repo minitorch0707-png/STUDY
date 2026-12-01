@@ -89,6 +89,12 @@ export function Margin({ state, size = 40, className }: { state: MarginState; si
         <path className="margin__corner" d="M61 12v15h14Z" fill={ACC} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
         <g className="margin__eyes">{pose.eyes}</g>
         <path d={pose.mouth} {...line} />
+        <g className="margin__shades">
+          <path d="M31 41h34" stroke="#0b1022" strokeWidth="2.4" strokeLinecap="round" />
+          <rect x="32" y="41" width="15" height="9" rx="4" fill="#0b1022" />
+          <rect x="50" y="41" width="15" height="9" rx="4" fill="#0b1022" />
+          <path d="M35 43.5l4-0.5M53 43.5l4-0.5" stroke="#7c93ff" strokeWidth="1.6" strokeLinecap="round" />
+        </g>
       </g>
       {pose.badge && (
         <g key={state} className="margin__badge">

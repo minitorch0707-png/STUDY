@@ -61,3 +61,13 @@ open-source projects wherever possible (check every licence: MIT/Apache/BSD/ISC/
 ## Questions / decisions
 
 Phone companion needs hosting (owner decision, later).
+
+## Progress (Claude, 2026-12-01)
+
+Built so far (items 1, 3 and 4 in part):
+- Knowledge map v2: 3D by default with bloom glow, star field, floating labels, idle orbit, fly-to on click, and a side panel listing each topic's files, notes, decks and recordings.
+- Demo vault: `npm run demo` now fills 5 courses, 51 topics, files, notes, decks, recordings and some XP history.
+- Rewards page (sidebar level card opens it): Neon look (level 2), Gravity game (level 3), Aurora look (level 4), Margin's shades (level 5), Boss battle teaser (level 7). Daily quests with bonus XP, shown on Home and Rewards.
+- Gravity arcade game: questions fall, pick the answer (keys 1–4) before they land; it speeds up.
+
+Still to do: watched folder (item 5), streak freezes, exam readiness meter, Study Wrapped, Boss battle and more games, and the glow library evaluation (Magic UI, tsParticles).

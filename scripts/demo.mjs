@@ -185,6 +185,11 @@ async function seed() {
     }
     await call(`/api/courses/${course.id}/documents`, { method: "POST", body: form });
   }
+  // A busy semester (5 courses, ~50 topics, notes, decks, history) unless --small.
+  if (!process.argv.includes("--small")) {
+    const { seedVault } = await import("./demo-vault.mjs");
+    seedVault(path.join(DATA, "lecturelab.db"));
+  }
   console.log(`\n  Demo ready: ${BASE}  (stand-in AI, sample data in ${DATA})\n`);
 }
 seed().catch((e) => console.error("Demo seeding failed:", e.message));

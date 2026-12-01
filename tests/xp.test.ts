@@ -23,8 +23,12 @@ describe("XP and levels", () => {
     expect(awardXp("answer", "A1", 5)).toBe(true);
     expect(awardXp("game", "G1", 0)).toBe(false); // nothing for zero
     const s = xpSummary();
-    expect(s.total).toBe(55);
-    expect(s.today).toBe(55);
+    // 50 + 5, plus the "Finish a lesson" daily quest bonus (+30), paid once.
+    expect(s.total).toBe(85);
+    expect(xpSummary().total).toBe(85);
+    expect(s.quests.find((q) => q.id === "lesson")).toMatchObject({ done: true, progress: 1 });
+    expect(s.quests.find((q) => q.id === "cards")).toMatchObject({ done: false, progress: 0 });
     expect(s.level).toBe(1);
+    expect(s.rewards.find((r) => r.id === "neon")!.unlocked).toBe(false); // needs level 2
   });
 });

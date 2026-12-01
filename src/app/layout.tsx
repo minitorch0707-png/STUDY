@@ -20,7 +20,7 @@ export const viewport: Viewport = {
 };
 
 // Applies the saved theme before first paint (prevents a white flash in dark mode).
-const themeScript = `try{var t=localStorage.getItem('ll-theme')||'system';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark')}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem('ll-theme')||'system';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);var l=localStorage.getItem('ll-look');if(l==='neon'||l==='aurora'){d=true;document.documentElement.classList.add('look-'+l)}if(localStorage.getItem('ll-shades')==='1')document.documentElement.classList.add('margin-shades');if(d)document.documentElement.classList.add('dark')}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

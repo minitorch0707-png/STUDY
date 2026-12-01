@@ -58,7 +58,18 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
   const wrap = useRef<HTMLDivElement>(null);
   const { w, h } = useSize(wrap);
   const fg = useRef<FG2D<MapNode, MapLink> | undefined>(undefined);
+  // 3D is the default ("fly through your vault"); 2D when WebGL or motion isn't available.
   const [threeD, setThreeD] = useState(false);
+  useEffect(() => {
+    const gl = (() => {
+      try {
+        return Boolean(document.createElement("canvas").getContext("webgl2"));
+      } catch {
+        return false;
+      }
+    })();
+    setThreeD(gl && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
   const [hover, setHover] = useState<MapNode | null>(null);
   const [selected, setSelected] = useState<MapNode | null>(null);
   const [query, setQuery] = useState("");
@@ -195,12 +206,12 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
         {threeD ? (
           <ForceGraph3D
             {...(common as object)}
-            backgroundColor="#0b1226"
-            nodeColor={(n: object) => colorOf(n as MapNode)}
-            nodeVal={(n: object) => (n as MapNode).size}
-            nodeOpacity={0.95}
-            nodeResolution={16}
-            linkOpacity={0.35}
+            colorOf={colorOf as never}
+            onSelect={(n: object) => setSelected(n as MapNode)}
+            focusId={selected?.id ?? null}
+            reduceMotion={reduce}
+            width={w}
+            height={h}
           />
         ) : (
           <ForceGraph2D
@@ -246,7 +257,7 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
 
       {/* Details */}
       {selected && (
-        <div className="absolute bottom-3 right-3 z-10 w-72 animate-rise rounded-2xl border border-white/10 bg-[#131c33]/90 p-4 text-[#f5f6fa] shadow-pop backdrop-blur">
+        <div className="map-panel absolute bottom-3 right-3 top-16 z-10 flex w-80 animate-rise flex-col rounded-2xl border border-[#adc1ff]/25 bg-[#0b1226]/75 p-4 text-[#f5f6fa] shadow-[0_0_40px_rgba(36,70,216,.35)] backdrop-blur-xl">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: colorOf(selected) }}>
@@ -258,11 +269,37 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
               <X className="size-4" />
             </button>
           </div>
-          {selected.detail && <p className="mt-2 line-clamp-4 text-xs text-[#d3d8e6]">{selected.detail}</p>}
-          <div className="mt-2 text-xs text-[#a9b1c6]">{neighbours.get(selected.id)?.size ?? 0} connections</div>
+          {selected.detail && <p className="mt-2 line-clamp-3 text-xs text-[#d3d8e6]">{selected.detail}</p>}
           <Button size="sm" className="mt-3 w-full" onClick={() => router.push(selected.href)}>
             {selected.type === "topic" ? "Study this topic" : selected.type === "deck" ? "Open flashcards" : selected.type === "course" ? "Open course" : "Open"}
           </Button>
+          {/* What's connected: files, notes, decks, related topics; click to fly there or open */}
+          <div className="mt-3 max-h-[40vh] space-y-3 overflow-y-auto pr-1">
+            {(["topic", "document", "recording", "note", "deck", "course"] as NodeType[]).map((t) => {
+              const items = [...(neighbours.get(selected.id) ?? [])].map((id) => graph.nodes.find((x) => x.id === id)!).filter((x) => x && x.type === t);
+              if (!items.length) return null;
+              return (
+                <div key={t}>
+                  <div className="mb-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#a9b1c6]">
+                    {t === "topic" ? (selected.type === "topic" ? "Related topics" : "Topics") : t === "document" ? "Files" : t === "recording" ? "Recordings" : t === "note" ? "Notes" : t === "deck" ? "Flashcards" : "Course"}
+                  </div>
+                  <ul className="space-y-0.5">
+                    {items.map((x) => (
+                      <li key={x.id} className="flex items-center gap-1">
+                        <button onClick={() => goTo(x)} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-white/10">
+                          <span className="size-2 shrink-0 rounded-full" style={{ background: colorOf(x), boxShadow: `0 0 8px ${colorOf(x)}` }} />
+                          <span className="truncate">{x.label}</span>
+                        </button>
+                        <button onClick={() => router.push(x.href)} className="shrink-0 rounded-md px-2 py-1 text-[11px] text-[#adc1ff] hover:bg-white/10" aria-label={`Open ${x.label}`}>
+                          Open
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>
