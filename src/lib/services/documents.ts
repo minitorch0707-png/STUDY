@@ -17,7 +17,8 @@ import { touchCourse } from "./courses";
 import { logEvent } from "@/lib/logs";
 import { markInterruptedGenerations } from "./tutor";
 
-export const PARSER_VERSION = 1;
+/** 2: PDF text spacing is rebuilt from glyph positions (letter-spaced headings). */
+export const PARSER_VERSION = 2;
 
 export interface DocumentRow {
   id: string;
@@ -382,9 +383,51 @@ export function resumeInterruptedJobs() {
   g.__resumed = true;
   const stuck = db().prepare("SELECT id FROM documents WHERE status IN ('queued','parsing','embedding','analyzing')").all() as { id: string }[];
   for (const s of stuck) runInBackground("resume-ingest", () => processDocument(s.id));
+  runInBackground("repair-pdf-text", () => repairOldPdfText());
   db().prepare("UPDATE quizzes SET status = 'failed', status_detail = 'Interrupted by a restart — please generate again.' WHERE status = 'generating'").run();
   db().prepare("UPDATE decks SET status = 'failed', status_detail = 'Interrupted by a restart — please generate again.' WHERE status = 'generating'").run();
   // Tutor answers and lessons that were being written when the app closed keep their
   // last checkpoint and show "Interrupted · Retry".
   markInterruptedGenerations();
+}
+
+/**
+ * Re-read PDFs from an older reader version and fix their stored text in
+ * place: same sections, same chunk IDs (so citations, cards, mistakes and
+ * progress stay linked). Topic titles that were copied from a broken heading
+ * get the repaired heading. Runs once per file, quietly in the background.
+ */
+export async function repairOldPdfText() {
+  const docs = db().prepare("SELECT id, course_id, stored_name FROM documents WHERE ext = 'pdf' AND status = 'ready' AND parser_version < ?").all(PARSER_VERSION) as { id: string; course_id: string; stored_name: string }[];
+  for (const d of docs) {
+    try {
+      const file = filePath(d);
+      if (!fs.existsSync(file)) {
+        db().prepare("UPDATE documents SET parser_version = ? WHERE id = ?").run(PARSER_VERSION, d.id);
+        continue;
+      }
+      const parsed = await parseDocument("pdf", fs.readFileSync(file), { withImages: false });
+      const old = db().prepare("SELECT id, idx, title, content FROM sections WHERE document_id = ? ORDER BY idx").all(d.id) as { id: string; idx: number; title: string | null; content: string }[];
+      db().transaction(() => {
+        if (old.length === parsed.sections.length) {
+          old.forEach((o, i) => {
+            const n = parsed.sections[i];
+            if (n.title === o.title && n.content === o.content) return;
+            db().prepare("UPDATE sections SET title = ?, content = ? WHERE id = ?").run(n.title, n.content, o.id);
+            // Chunks keep their IDs; when the count matches, refresh their text too.
+            const chunks = db().prepare("SELECT id FROM chunks WHERE section_id = ? ORDER BY ord").all(o.id) as { id: string }[];
+            const full = [n.title ? `# ${n.title}` : "", n.content].filter(Boolean).join("\n\n");
+            const pieces = chunkText(full);
+            if (pieces.length === chunks.length) chunks.forEach((c, k) => db().prepare("UPDATE chunks SET text = ? WHERE id = ?").run(pieces[k], c.id));
+            if (o.title && n.title && o.title !== n.title) db().prepare("UPDATE topics SET title = ? WHERE course_id = ? AND title = ?").run(n.title.slice(0, 200), d.course_id, o.title);
+          });
+        }
+        db().prepare("UPDATE documents SET parser_version = ? WHERE id = ?").run(PARSER_VERSION, d.id);
+      })();
+      invalidateRetrievalCache(d.course_id);
+    } catch (e) {
+      logEvent("warn", "ingest", `Text repair skipped for a PDF: ${(e as Error).message}`);
+      db().prepare("UPDATE documents SET parser_version = ? WHERE id = ?").run(PARSER_VERSION, d.id);
+    }
+  }
 }

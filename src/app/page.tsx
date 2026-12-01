@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
-import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, Circle, Flame, Layers, Lightbulb, Sparkles, Target, TrendingDown, Upload } from "lucide-react";
+import { ArrowRight, CalendarClock, CheckCircle2, Circle, Layers, Lightbulb, Sparkles, Target, TrendingDown, Upload } from "lucide-react";
 import { Badge, ButtonLink, Card, CardHeader, ProgressBar, Skeleton, cn } from "@/components/ui";
-import { CourseDot, MasteryBar, type Mastery } from "@/components/learning";
+import { CourseDot, type Mastery } from "@/components/learning";
 import { api, daysUntil, formatDate, useApi } from "@/lib/client";
 import { Margin } from "@/components/margin";
 import { Emoji } from "@/components/celebrate";
@@ -69,29 +69,6 @@ function GettingStarted({ o }: { o: Dashboard["onboarding"] }) {
   );
 }
 
-function QuickActions({ o, due }: { o: Dashboard["onboarding"]; due: number }) {
-  const actions = [
-    { icon: Upload, label: "Upload slides", sub: "PowerPoint, PDF, Word…", href: o.courseId ? `/courses/${o.courseId}` : "/courses?new=1", tint: "from-indigo-500 to-violet-500" },
-    { icon: Sparkles, label: "Ask the tutor", sub: "Learn any topic", href: o.topicId ? `/tutor/${o.topicId}` : "/tutor", tint: "from-sky-500 to-indigo-500" },
-    { icon: Target, label: "Practice quiz", sub: "Test yourself", href: o.courseId ? `/exams/new?course=${o.courseId}` : "/exams/new", tint: "from-rose-500 to-orange-400" },
-    { icon: Layers, label: "Review cards", sub: due ? `${due} due now` : "Spaced repetition", href: "/flashcards/review", tint: "from-emerald-500 to-teal-500" },
-  ];
-  return (
-    <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {actions.map((a) => (
-        <Link key={a.label} href={a.href} className="group flex items-center gap-3 rounded-2xl border border-border bg-surface p-3.5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-pop">
-          <div className={cn("grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-card", a.tint)}>
-            <a.icon className="size-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="truncate text-sm font-semibold">{a.label}</div>
-            <div className="truncate text-xs text-muted">{a.sub}</div>
-          </div>
-        </Link>
-      ))}
-    </div>
-  );
-}
 
 const REC_ICON: Record<string, typeof Sparkles> = { relearn: TrendingDown, flashcards: Layers, quiz: Target, start: Sparkles, plan: CalendarClock, upload: Upload, exam: CalendarClock };
 
@@ -135,19 +112,22 @@ function HomeHero({ data, nextExam }: { data?: Dashboard; nextExam?: Dashboard["
               {onboarding.topicId ? "Your course material is ready to study." : "Add your slides to build lessons, flashcards and a map of your topics."}
             </p>
           )}
-          <div className="mt-6 flex flex-wrap gap-2">
-            {next && (
-              <ButtonLink href={next.href} size="lg" className="!bg-white !text-[#131c33] hover:!bg-white/90">
-                {next.label}
-              </ButtonLink>
-            )}
-            <ButtonLink href="/map" size="lg" variant="secondary" className="!border-white/20 !bg-white/10 !text-white hover:!bg-white/20">
-              Open knowledge map
+          <form
+            className="mt-6 flex max-w-xl items-center gap-2 rounded-2xl border border-white/15 bg-white/10 p-1.5 pl-4 backdrop-blur focus-within:border-white/40"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const q = new FormData(e.currentTarget).get("q")?.toString().trim();
+              window.location.href = q ? `/chat?q=${encodeURIComponent(q)}` : "/chat";
+            }}
+          >
+            <input name="q" placeholder="Ask anything about your courses…" aria-label="Ask anything" className="min-w-0 flex-1 bg-transparent text-[15px] text-white outline-none placeholder:text-white/50" />
+            <button className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#131c33] hover:bg-white/90">Ask</button>
+          </form>
+          {next && (
+            <ButtonLink href={next.href} size="sm" variant="secondary" className="mt-3 !border-white/20 !bg-transparent !text-white hover:!bg-white/10">
+              {next.label} →
             </ButtonLink>
-            <ButtonLink href="/play" size="lg" variant="secondary" className="!border-white/20 !bg-white/10 !text-white hover:!bg-white/20">
-              Arcade
-            </ButtonLink>
-          </div>
+          )}
         </div>
         <div className="hidden lg:block">
           <Margin state="ready" size={150} className="hero-margin drop-shadow-[0_20px_40px_rgba(0,0,0,.45)]" />
@@ -220,18 +200,6 @@ function DashboardInner() {
             <b>Your private AI tutor is ready.</b> Everything runs on this computer, free and offline.
           </div>
         </Card>
-      )}
-      {data && data.onboarding.courses > 0 && <QuickActions o={data.onboarding} due={data.flashcards.due} />}
-      {data && data.onboarding.courses > 0 && (
-        <section className="mb-6">
-          <div className="mb-2 flex items-baseline justify-between">
-            <h2 className="text-[15px] font-semibold">Today&apos;s quests</h2>
-            <Link href="/rewards" className="text-sm text-primary-text hover:underline">
-              Rewards →
-            </Link>
-          </div>
-          <DailyQuests />
-        </section>
       )}
       {data && data.onboarding.courses > 0 && data.onboarding.lessons === 0 && (
         <details className="mb-4">
@@ -326,52 +294,18 @@ function DashboardInner() {
           )}
         </Card>
       </div>
-
-      <div className="mt-4 grid gap-4 md:grid-cols-3">
-        <Card className="md:col-span-2">
-          <CardHeader title="What you're struggling with" subtitle="Based on your actual quiz, check and flashcard answers" icon={<TrendingDown className="size-4" />} />
-          <div className="p-5 pt-4">
-            {data?.struggling.length ? (
-              <ul className="space-y-3.5" data-animate>
-                {data.struggling.map((t) => (
-                  <li key={t.id} className="flex items-center gap-4">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="truncate text-sm font-medium">{t.title}</span>
-                        <span className="text-xs tabular-nums text-muted">{Math.round(t.mastery.mastery * 100)}%</span>
-                      </div>
-                      <div className="mt-1.5 flex items-center gap-2">
-                        <CourseDot color={t.course_color} className="size-2" />
-                        <MasteryBar m={t.mastery} />
-                      </div>
-                    </div>
-                    <ButtonLink href={`/tutor/${t.id}?adaptive=1`} variant="secondary" size="sm">
-                      Revisit
-                    </ButtonLink>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted">Nothing flagged yet. As you answer quiz questions and flashcards, topics you find hard will show up here — with a plan to fix them.</p>
-            )}
+      {data && data.onboarding.courses > 0 && (
+        <section className="mt-6">
+          <div className="mb-2 flex items-baseline justify-between">
+            <h2 className="text-[15px] font-semibold">Today&apos;s quests</h2>
+            <Link href="/rewards" className="text-sm text-primary-text hover:underline">
+              Rewards →
+            </Link>
           </div>
-        </Card>
+          <DailyQuests />
+        </section>
+      )}
 
-        <Card className="relative overflow-hidden">
-          <div className="absolute -right-8 -top-8 size-32 rounded-full bg-gradient-to-br from-indigo-500/20 to-violet-500/10 blur-2xl" />
-          <CardHeader title="Quick review" icon={<Layers className="size-4" />} />
-          <div className="relative p-5 pt-4">
-            <div className="flex items-baseline gap-2">
-              <span className="text-4xl font-semibold tabular-nums tracking-tight">{data?.flashcards.due ?? "–"}</span>
-              <span className="text-sm text-muted">cards due</span>
-            </div>
-            {data && data.flashcards.fresh > 0 && <p className="mt-1 text-xs text-muted">+ {data.flashcards.fresh} new cards waiting</p>}
-            <ButtonLink href="/flashcards/review" className="mt-5 w-full" icon={<Layers className="size-4" />}>
-              {data?.flashcards.due ? "Start review" : "Study flashcards"}
-            </ButtonLink>
-          </div>
-        </Card>
-      </div>
 
       {data && data.upcoming.length > 1 && (
         <Card className="mt-4">

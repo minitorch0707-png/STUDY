@@ -83,6 +83,12 @@ export function ListenPlayer() {
                   ? "Getting ready…"
                   : line?.text}
           </div>
+          {s.note && s.phase !== "error" && (
+            <div className="truncate text-[11px] text-primary-text">
+              {s.note}
+              {s.engine === "system" && s.setupProgress > 0 && s.setupProgress < 1 ? ` (${Math.round(s.setupProgress * 100)}%)` : ""}
+            </div>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           <button onClick={() => skip(-1)} className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-text" aria-label="Previous sentence">

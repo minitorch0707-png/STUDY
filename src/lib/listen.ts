@@ -21,6 +21,9 @@ export interface ListenState {
   speed: number;
   voice: string;
   error: string | null;
+  /** "natural" = the downloaded voice; "system" = this computer's built-in voice (always available, offline). */
+  engine: "natural" | "system";
+  note: string | null;
 }
 
 const VOICE_KEY = "ll-voice";
@@ -33,7 +36,7 @@ const pref = (k: string, d: string) => {
   }
 };
 
-let state: ListenState = { title: null, lines: [], index: 0, phase: "idle", setupProgress: 0, speed: 1, voice: "af_heart", error: null };
+let state: ListenState = { title: null, lines: [], index: 0, phase: "idle", setupProgress: 0, speed: 1, voice: "af_heart", error: null, engine: "natural", note: null };
 const listeners = new Set<(s: ListenState) => void>();
 const set = (p: Partial<ListenState>) => {
   state = { ...state, ...p };
@@ -69,20 +72,101 @@ function clearClips() {
   clips.clear();
 }
 
-/** Make sure the voice model is installed (one-time download), showing progress. */
-async function ensureModel(my: number) {
-  const st = await fetch("/api/tts/model").then((r) => r.json());
-  if (st.installed) return true;
-  set({ phase: "setup", setupProgress: 0 });
-  await fetch("/api/tts/model", { method: "POST" });
+/** Natural voice status. If it isn't installed, start the one-time download in the background. */
+async function naturalReady(): Promise<boolean> {
+  try {
+    const st = await fetch("/api/tts/model").then((r) => r.json());
+    if (st.installed && st.phase !== "error") return true;
+    if (st.phase !== "downloading") void fetch("/api/tts/model", { method: "POST" }).catch(() => {});
+    watchDownload();
+    return false;
+  } catch {
+    return false;
+  }
+}
+let watching = false;
+function watchDownload() {
+  if (watching) return;
+  watching = true;
+  const tick = async () => {
+    try {
+      const s = await fetch("/api/tts/model").then((r) => r.json());
+      if (s.installed || s.phase === "error") {
+        watching = false;
+        set({ setupProgress: 1, note: s.phase === "error" ? "Using your computer's voice. The natural voice couldn't be set up (details in Settings → Diagnostics)." : state.engine === "system" && state.title ? "The natural voice is ready; it'll be used from the next recap." : null });
+        return;
+      }
+      set({ setupProgress: s.progress ?? 0 });
+    } catch {}
+    setTimeout(tick, 1500);
+  };
+  void tick();
+}
+
+/** Wait for the one-time natural voice download (showing progress), then continue from line i. */
+async function waitForNatural(i: number, my: number) {
+  set({ engine: "natural", phase: "setup", setupProgress: 0, note: null });
+  void fetch("/api/tts/model", { method: "POST" }).catch(() => {});
   for (;;) {
-    if (my !== session) return false;
-    const s = await fetch("/api/tts/model").then((r) => r.json());
-    if (s.installed) return true;
-    if (s.phase === "error") throw new Error(s.error ?? "The voice couldn't be set up.");
+    if (my !== session) return;
+    const s = await fetch("/api/tts/model").then((r) => r.json()).catch(() => ({}));
+    if (s.installed) break;
+    if (s.phase === "error") return set({ phase: "error", error: s.error ?? "The voice couldn't be set up." });
     set({ setupProgress: s.progress ?? 0 });
     await new Promise((r) => setTimeout(r, 800));
   }
+  await playFrom(i, my);
+}
+
+// ---- This computer's built-in voice (Web Speech API): offline, no download.
+const sys = () => (typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null);
+function systemVoices() {
+  const all = sys()?.getVoices() ?? [];
+  const en = all.filter((v) => /^en/i.test(v.lang));
+  return en.length ? en : all;
+}
+/** Browsers load their voice list a moment after start; wait up to a second for it. */
+function voicesLoaded(): Promise<void> {
+  const synth = sys();
+  if (!synth || synth.getVoices().length) return Promise.resolve();
+  return new Promise((ok) => {
+    const done = () => ok();
+    synth.addEventListener("voiceschanged", done, { once: true });
+    setTimeout(done, 1000);
+  });
+}
+/** Two different built-in voices for the two recap hosts. */
+function systemVoiceFor(voice: string) {
+  const list = systemVoices();
+  if (!list.length) return null;
+  const male = /michael|george|am_|bm_/.test(voice);
+  const pick = list.find((v) => (male ? /daniel|alex|fred|david|guy|male|rishi|aaron/i : /samantha|karen|victoria|zira|female|moira|tessa|ava|allison/i).test(v.name));
+  return pick ?? list[male ? Math.min(1, list.length - 1) : 0];
+}
+function speakSystem(i: number, my: number) {
+  const synth = sys();
+  if (!synth) throw new Error("This computer has no built-in voice available.");
+  const line = state.lines[i];
+  const u = new SpeechSynthesisUtterance(line.text);
+  const v = systemVoiceFor(line.voice || state.voice);
+  if (v) u.voice = v;
+  u.rate = state.speed;
+  u.onend = () => {
+    if (my === session) void playFrom(i + 1, my);
+  };
+  u.onerror = (e) => {
+    if (my !== session || e.error === "interrupted" || e.error === "canceled") return;
+    // No usable built-in voice: use the natural voice instead (download if needed).
+    reportVoiceError(`Built-in voice failed: ${e.error}`);
+    void waitForNatural(i, my);
+  };
+  synth.cancel();
+  synth.speak(u);
+  set({ phase: "playing" });
+}
+
+function reportVoiceError(message: string) {
+  void fetch("/api/diagnostics/client", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ area: "tts", message: message.slice(0, 500) }) }).catch(() => {});
 }
 
 async function playFrom(i: number, my: number) {
@@ -91,7 +175,15 @@ async function playFrom(i: number, my: number) {
     set({ phase: "idle", index: 0 });
     return;
   }
-  set({ index: i, phase: "loading" });
+  set({ index: i, phase: state.phase === "playing" ? "playing" : "loading" });
+  if (state.engine === "system") {
+    try {
+      speakSystem(i, my);
+    } catch (e) {
+      set({ phase: "error", error: (e as Error).message });
+    }
+    return;
+  }
   try {
     const current = clip(i);
     // Prepare the next sentences right away, so there's no gap between them.
@@ -105,7 +197,14 @@ async function playFrom(i: number, my: number) {
     await audio.play();
     set({ phase: "playing" });
   } catch (e) {
-    if (my === session) set({ phase: "error", error: (e as Error).message });
+    if (my !== session) return;
+    // The natural voice failed: keep going with the built-in voice instead of stopping.
+    reportVoiceError((e as Error).message);
+    if (sys()) {
+      set({ engine: "system", note: "Switched to your computer's voice (the natural voice had a problem)." });
+      clearClips();
+      void playFrom(i, my);
+    } else set({ phase: "error", error: (e as Error).message });
   }
 }
 
@@ -118,35 +217,41 @@ export function listenTo(title: string, markdown: string) {
 export async function play(title: string, lines: Line[]) {
   stopListening();
   const my = ++session;
-  set({ title, lines, index: 0, error: null, phase: "loading" });
+  set({ title, lines, index: 0, error: null, note: null, phase: "loading" });
   if (!lines.length) return set({ phase: "error", error: "There's nothing to read here yet." });
-  try {
-    if (!(await ensureModel(my))) return;
-    await playFrom(0, my);
-  } catch (e) {
-    if (my === session) set({ phase: "error", error: (e as Error).message });
-  }
+  // Start right away: the natural voice if it's installed, otherwise this
+  // computer's own voice while the natural one downloads in the background.
+  const [natural] = await Promise.all([naturalReady(), voicesLoaded()]);
+  if (my !== session) return;
+  const engine = natural || !sys() || systemVoices().length === 0 ? "natural" : "system";
+  set({ engine, note: engine === "system" ? "Using your computer's voice while the natural voice downloads (one time)." : null });
+  if (engine === "natural" && !natural) return waitForNatural(0, my); // no built-in voice either
+  await playFrom(0, my);
 }
 
 export function pauseListening() {
-  if (state.phase !== "playing" || !audio) return;
-  audio.pause();
+  if (state.phase !== "playing") return;
+  if (state.engine === "system") sys()?.pause();
+  else audio?.pause();
   set({ phase: "paused" });
 }
 export function resumeListening() {
-  if (state.phase !== "paused" || !audio) return;
-  void audio.play();
+  if (state.phase !== "paused") return;
+  if (state.engine === "system") sys()?.resume();
+  else void audio?.play();
   set({ phase: "playing" });
 }
 export function skip(delta: number) {
   const i = Math.max(0, Math.min(state.lines.length - 1, state.index + delta));
   audio?.pause();
+  sys()?.cancel();
   const my = ++session;
   void playFrom(i, my);
 }
 export function stopListening() {
   session++;
   audio?.pause();
+  sys()?.cancel();
   if (audio) audio.onended = null;
   clearClips();
   set({ phase: "idle", title: null, lines: [], index: 0, error: null });

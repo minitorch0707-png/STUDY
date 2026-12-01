@@ -83,6 +83,8 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
     } catch {}
   };
   const [filter, setFilter] = useState<"all" | "across" | "connected" | "isolated">("all");
+  const big = data.nodes.length > 150;
+  const [showFiles, setShowFiles] = useState(!big);
   const [hover, setHover] = useState<MapNode | null>(null);
   const [selected, setSelected] = useState<MapNode | null>(null);
   const [query, setQuery] = useState("");
@@ -96,12 +98,13 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
     const topicLinks = data.links.filter((l) => l.kind === "related" && (filter !== "across" || l.crossCourse));
     const linked = new Set(topicLinks.flatMap((l) => [idOf(l.source), idOf(l.target)]));
     const keep = (n: MapNode) =>
-      filter === "all" || n.type === "course" || (n.type === "topic" && (filter === "isolated" ? !linked.has(n.id) : linked.has(n.id)));
+      (showFiles || n.type === "course" || n.type === "topic") &&
+      (filter === "all" || n.type === "course" || (n.type === "topic" && (filter === "isolated" ? !linked.has(n.id) : linked.has(n.id))));
     const nodes = data.nodes.filter(keep);
     const ids = new Set(nodes.map((n) => n.id));
     const links = data.links.filter((l) => ids.has(idOf(l.source)) && ids.has(idOf(l.target)) && (filter !== "across" || l.kind !== "related" || l.crossCourse));
     return { nodes: nodes.map((n) => ({ ...n })), links: links.map((l) => ({ ...l, source: idOf(l.source), target: idOf(l.target) })) };
-  }, [data, filter]);
+  }, [data, filter, showFiles]);
   const topicCount = graph.nodes.filter((n) => n.type === "topic").length;
   const indexing = !data.links.some((l) => l.kind === "related") && data.nodes.some((n) => n.type === "topic");
   const neighbours = useMemo(() => {
@@ -155,7 +158,7 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
       const col = colorOf(node);
       ctx.globalAlpha = on ? 1 : 0.12;
       ctx.shadowColor = col;
-      ctx.shadowBlur = node.type === "course" ? 28 : focus?.id === node.id ? 24 : 12;
+      ctx.shadowBlur = (node.type === "course" ? 18 : focus?.id === node.id ? 16 : 6) * (graph.nodes.length > 150 ? 0.5 : 1);
       ctx.beginPath();
       ctx.arc(node.x!, node.y!, r, 0, Math.PI * 2);
       ctx.fillStyle = col;
@@ -244,6 +247,9 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
             </button>
           ))}
         </div>
+        <button onClick={() => setShowFiles((v) => !v)} aria-pressed={showFiles} className={cn("map-chip h-9 rounded-full border px-3.5 text-sm", showFiles && "map-chip--on")}>
+          Files &amp; notes
+        </button>
         <div className="ml-auto flex rounded-full border border-white/15 bg-[#131c33]/80 p-0.5 backdrop-blur" role="group" aria-label="View">
           {[false, true].map((three) => (
             <button key={String(three)} onClick={() => setMode(three)} aria-pressed={threeD === three} className={cn("h-8 rounded-full px-3.5 text-sm text-[#d3d8e6]", threeD === three && "map-chip--on !text-white")}>

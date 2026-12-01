@@ -4,8 +4,53 @@ import type { ParsedDocument, ParsedSection } from "../types";
 interface TextItem {
   str: string;
   transform: number[];
+  width?: number;
   height: number;
   hasEOL?: boolean;
+}
+
+/** Join one line's text pieces, adding a space only where the gap is word-sized. */
+export function joinRow(row: TextItem[]): string {
+  const size = Math.max(1, ...row.map((p) => p.height || Math.abs(p.transform?.[0] ?? 0) || 0), 1);
+  // Gaps between pieces that touch directly (no space piece between them).
+  const gaps: number[] = [];
+  for (let i = 1; i < row.length; i++) {
+    const a = row[i - 1];
+    const b = row[i];
+    if (a.str.trim() && b.str.trim() && a.width != null) gaps.push((b.transform?.[4] ?? 0) - ((a.transform?.[4] ?? 0) + a.width));
+  }
+  const sorted = [...gaps].sort((x, y) => x - y);
+  const base = Math.min(size * 0.5, Math.max(0, sorted.length ? sorted[Math.floor(sorted.length * 0.25)] : 0));
+  let out = "";
+  let pendingSpace = false;
+  let prev: TextItem | null = null;
+  for (const it of row) {
+    if (!it.str.trim()) {
+      pendingSpace = out.length > 0;
+      continue;
+    }
+    const str = collapseLetterSpaced(it.str);
+    if (prev) {
+      const gap = prev.width != null ? (it.transform?.[4] ?? 0) - ((prev.transform?.[4] ?? 0) + prev.width) : size;
+      const space = pendingSpace || /\s$/.test(prev.str) || /^\s/.test(it.str) || gap > base + size * 0.18;
+      out += space ? " " : "";
+    }
+    out += str;
+    prev = it;
+    pendingSpace = false;
+  }
+  return fixSpacedLetters(out);
+}
+
+/** A piece made only of single letters with spaces ("O F", "Y O U T H") is one word. */
+function collapseLetterSpaced(str: string) {
+  const t = str.trim();
+  return /^(?:\S )+\S$/.test(t) && t.length <= 60 ? t.replace(/ /g, "") : str;
+}
+
+/** "P H I L O S O P H Y" (one letter, one space, repeated) → "PHILOSOPHY". */
+export function fixSpacedLetters(text: string): string {
+  return text.replace(/(?:\b[A-Za-z0-9] ){3,}[A-Za-z0-9]\b/g, (m) => m.replace(/ /g, ""));
 }
 
 /**
@@ -23,21 +68,21 @@ export async function parsePdf(buf: Buffer): Promise<ParsedDocument> {
     const tc = await page.getTextContent();
     const items = (tc.items as unknown as TextItem[]).filter((it) => typeof it.str === "string");
 
+    // Rebuild lines from glyph positions. Spaces come from the real gaps between
+    // pieces of text, measured against that line's normal letter spacing, so
+    // letter-spaced headings ("P H I L O S O P H Y") come out as whole words.
     const lines: { text: string; height: number }[] = [];
-    let current = "";
-    let currentHeight = 0;
+    let row: TextItem[] = [];
     let lastY: number | null = null;
     const flush = () => {
-      const t = current.replace(/\s+/g, " ").trim();
-      if (t) lines.push({ text: t, height: currentHeight });
-      current = "";
-      currentHeight = 0;
+      const t = joinRow(row).replace(/\s+/g, " ").trim();
+      if (t) lines.push({ text: t, height: Math.max(0, ...row.map((r) => r.height || 0)) });
+      row = [];
     };
     for (const it of items) {
       const y = it.transform?.[5] ?? 0;
-      if (lastY !== null && Math.abs(y - lastY) > Math.max(2, it.height * 0.5)) flush();
-      current += it.str;
-      currentHeight = Math.max(currentHeight, it.height || 0);
+      if (lastY !== null && Math.abs(y - lastY) > Math.max(2, (it.height || 10) * 0.5)) flush();
+      row.push(it);
       lastY = y;
       if (it.hasEOL) {
         flush();

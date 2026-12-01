@@ -668,4 +668,25 @@ CREATE TABLE recaps (
 );
 `,
   },
+  {
+    id: 13,
+    sql: `
+-- Open chat (not tied to a topic): conversations and their messages.
+CREATE TABLE chats (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE chat_turns (
+  id TEXT PRIMARY KEY,
+  chat_id TEXT NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+  role TEXT NOT NULL,             -- user | assistant
+  content TEXT NOT NULL,
+  sources TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX idx_chat_turns ON chat_turns(chat_id, created_at);
+`,
+  },
 ];

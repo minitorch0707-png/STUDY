@@ -25,8 +25,16 @@ export default function Graph3D(
   useEffect(() => {
     const fg = ref.current;
     if (!fg) return;
-    const bloom = new UnrealBloomPass(new THREE.Vector2(props.width, props.height), 1.25, 0.55, 0.18);
+    const n = ((rest.graphData as { nodes: Node[] }).nodes ?? []).length;
+    // Gentle glow: a high threshold so only node cores bloom, weaker in big vaults.
+    const bloom = new UnrealBloomPass(new THREE.Vector2(props.width, props.height), n > 150 ? 0.45 : 0.7, 0.35, 0.62);
     fg.postProcessingComposer().addPass(bloom);
+    // Spread nodes apart so clusters stay readable.
+    const charge = fg.d3Force("charge") as unknown as { strength?: (v: number) => void; distanceMax?: (v: number) => void } | undefined;
+    charge?.strength?.(n > 150 ? -90 : -60);
+    charge?.distanceMax?.(600);
+    const link = fg.d3Force("link") as unknown as { distance?: (f: (l: { kind?: string }) => number) => void } | undefined;
+    link?.distance?.((l) => (l.kind === "contains" ? 45 : l.kind === "related" ? 70 : 25));
     const starGeo = new THREE.BufferGeometry();
     const pts: number[] = [];
     for (let i = 0; i < 2500; i++) {
@@ -87,15 +95,16 @@ export default function Graph3D(
       ref={ref as never}
       {...(rest as object)}
       backgroundColor="#05091a"
+      nodeLabel={(n: object) => `${(n as Node).label}`}
       showNavInfo={false}
       nodeThreeObject={(n: object) => {
         const node = n as Node;
         const color = colorOf(node);
         const group = new THREE.Group();
-        const r = Math.sqrt(node.size) * (node.type === "course" ? 2.6 : 1.7);
+        const r = Math.sqrt(node.size) * (node.type === "course" ? 2.4 : node.type === "topic" ? 1.3 : 0.9);
         const sphere = new THREE.Mesh(
-          new THREE.SphereGeometry(r, 24, 24),
-          new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: node.type === "course" ? 1.6 : 1.1, roughness: 0.35, metalness: 0.1 }),
+          new THREE.SphereGeometry(r, 18, 18),
+          new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: node.type === "course" ? 0.9 : node.type === "topic" ? 0.55 : 0.3, roughness: 0.5, metalness: 0 }),
         );
         group.add(sphere);
         if (node.type === "course") {
@@ -103,7 +112,8 @@ export default function Graph3D(
           ring.rotation.x = Math.PI / 2.4;
           group.add(ring);
         }
-        if (node.type === "course" || node.type === "topic") {
+        const many = ((rest.graphData as { nodes: Node[] }).nodes ?? []).length > 90;
+        if (node.type === "course" || (node.type === "topic" && !many) || node.id === focusId) {
           const label = new SpriteText(node.label.length > 30 ? node.label.slice(0, 28) + "…" : node.label, node.type === "course" ? 11 : 6, "rgba(245,246,250,0.95)");
           label.fontWeight = node.type === "course" ? "700" : "500";
           label.fontFace = "Avenir Next, system-ui, sans-serif";
@@ -112,10 +122,10 @@ export default function Graph3D(
         }
         return group;
       }}
-      linkColor={(l: object) => ((l as { crossCourse?: boolean }).crossCourse ? "#c8a8ff" : (l as { kind: string }).kind === "related" ? "rgba(173,193,255,0.9)" : "rgba(124,147,217,0.35)")}
+      linkColor={(l: object) => ((l as { crossCourse?: boolean }).crossCourse ? "#c8a8ff" : (l as { kind: string }).kind === "related" ? "rgba(173,193,255,0.55)" : "rgba(124,147,217,0.22)")}
       linkWidth={(l: object) => ((l as { crossCourse?: boolean }).crossCourse ? 1.4 : (l as { kind: string }).kind === "related" ? 0.8 : 0.25)}
       linkOpacity={0.6}
-      linkDirectionalParticles={(l: object) => (reduceMotion ? 0 : (l as { kind: string }).kind === "related" ? 4 : 1)}
+      linkDirectionalParticles={(l: object) => (reduceMotion ? 0 : (l as { crossCourse?: boolean }).crossCourse ? 2 : 0)}
       linkDirectionalParticleWidth={(l: object) => ((l as { kind: string }).kind === "related" ? 1.6 : 0.8)}
       linkDirectionalParticleSpeed={0.006}
       linkDirectionalParticleColor={() => "#e0e8ff"}

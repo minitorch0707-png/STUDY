@@ -1,4 +1,5 @@
 import "server-only";
+import { logEvent } from "@/lib/logs";
 import fs from "node:fs";
 import path from "node:path";
 import { DATA_DIR } from "@/lib/db";
@@ -71,6 +72,7 @@ function loadTts(): Promise<Tts> {
     g.__llTts = undefined;
     install.phase = "error";
     install.error = `Couldn't set up the voice: ${(e as Error).message}`;
+    logEvent("error", "tts", `${(e as Error).message}\n${((e as Error).stack ?? "").split("\n").slice(1, 5).join("\n")}`);
     throw e;
   });
   return g.__llTts;

@@ -22,6 +22,7 @@ export function getRecap(topicId: string) {
 }
 
 export function saveRecap(topicId: string, courseId: string, title: string, lines: RecapLine[], hash: string) {
+  lines = lines.map((l) => ({ ...l, text: l.text.replace(/\s*\[S\d+(?:\s*,\s*S?\d+)*\]/g, "").trim() }));
   const now = nowIso();
   db()
     .prepare(
@@ -51,7 +52,7 @@ export function recapLibrary() {
     .all() as { topic_id: string; title: string; course_id: string }[];
   return {
     recaps: rows.map(({ lesson, lines, ...r }) => {
-      const ls = parseJson<RecapLine[]>(lines, []);
+      const ls = parseJson<RecapLine[]>(lines, []).map((l) => ({ ...l, text: l.text.replace(/\s*\[S\d+(?:\s*,\s*S?\d+)*\]/g, "").trim() }));
       const words = ls.reduce((a, l) => a + l.text.split(/\s+/).length, 0);
       return { ...r, lines: ls, minutes: Math.max(1, Math.round(words / 150)), stale: lesson != null && lessonHash(lesson) !== r.lesson_hash };
     }),

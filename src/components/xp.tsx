@@ -55,7 +55,7 @@ export function XpBadge() {
                 {data.today > 0 && <span className="ml-1.5 font-normal text-[#5fd39d]" title={`${data.today} XP earned today`}>+{data.today}</span>}
               </span>
               <span className="shrink-0 tabular-nums text-nav-muted">
-                {data.into}/{data.need} XP
+                {data.into}/{data.need}
               </span>
             </div>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">

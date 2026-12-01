@@ -35,6 +35,7 @@ const NAV_GROUPS: { label: string; items: { href: string; label: string; icon: S
   {
     label: "Learn",
     items: [
+      { href: "/chat", label: "Chat", icon: "citation" },
       { href: "/tutor", label: "Tutor", icon: "tutor" },
       { href: "/notes", label: "Notes", icon: "notes" },
       { href: "/record", label: "Record lecture", icon: "mic" },
