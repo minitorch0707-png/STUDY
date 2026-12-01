@@ -228,14 +228,37 @@ function buildMenu() {
 }
 
 // ---------------------------------------------------------------- Updates
-// Windows: downloads updates in the background and installs them on restart.
-// Mac: apps not signed with an Apple Developer ID can't self-install updates,
-// so we show a message with a download link instead.
+// Windows: electron-updater downloads updates in the background and installs
+// them on restart. Mac: our own updater (mac-updater.js) does the same without
+// a paid Apple certificate: download in the background, then swap the app and
+// reopen it when the student clicks Restart (or on quit).
 function newer(a, b) {
   const pa = a.replace(/^v/, "").split(".").map(Number);
   const pb = b.replace(/^v/, "").split(".").map(Number);
   for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
   return false;
+}
+
+function log(message) {
+  try {
+    fs.appendFileSync(paths().log, `[${new Date().toISOString()}] ${message}\n`);
+  } catch {
+    /* logging must never break the app */
+  }
+}
+
+let pendingMacUpdate = null; // { version, install(relaunch) }
+let checking = false;
+
+async function askToRestart(version, onRestart) {
+  const res = await dialog.showMessageBox({
+    type: "info",
+    buttons: ["Restart now", "Later"],
+    defaultId: 0,
+    message: `LectureLab ${version} is ready`,
+    detail: "Restart to finish updating (takes a few seconds). Your courses and progress are kept. If you choose Later, it installs the next time you quit.",
+  });
+  if (res.response === 0) onRestart();
 }
 
 async function checkForUpdates(manual = false) {
@@ -247,11 +270,7 @@ async function checkForUpdates(manual = false) {
     try {
       const { autoUpdater } = require("electron-updater");
       autoUpdater.autoInstallOnAppQuit = true;
-      autoUpdater.once("update-downloaded", (info) => {
-        dialog
-          .showMessageBox({ type: "info", buttons: ["Restart now", "Later"], message: `LectureLab ${info.version} is ready`, detail: "Restart to finish updating. Your courses and progress are kept." })
-          .then((r) => r.response === 0 && autoUpdater.quitAndInstall());
-      });
+      autoUpdater.once("update-downloaded", (info) => askToRestart(info.version, () => autoUpdater.quitAndInstall()));
       const r = await autoUpdater.checkForUpdates();
       if (manual && (!r || !r.isUpdateAvailable)) dialog.showMessageBox({ message: "You're on the latest version." });
     } catch (e) {
@@ -259,21 +278,57 @@ async function checkForUpdates(manual = false) {
     }
     return;
   }
+
+  // macOS
+  if (pendingMacUpdate) return askToRestart(pendingMacUpdate.version, restartIntoUpdate);
+  if (checking) return;
+  checking = true;
+  const { prepareMacUpdate, canSelfUpdate } = require("./mac-updater");
   try {
-    const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(10_000) });
-    const rel = await r.json();
-    if (rel.tag_name && newer(rel.tag_name, app.getVersion())) {
-      const res = await dialog.showMessageBox({
-        type: "info",
-        buttons: ["Download update", "Later"],
-        message: `LectureLab ${rel.tag_name.replace(/^v/, "")} is available`,
-        detail: "Download the new version and drag it into Applications to replace this one. Your courses and progress are kept.",
-      });
-      if (res.response === 0) shell.openExternal(rel.html_url);
-    } else if (manual) dialog.showMessageBox({ message: "You're on the latest version." });
+    if (!canSelfUpdate(app)) {
+      // Running from the disk image, or macOS put it in a temporary location: fall back to a manual download.
+      const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(10_000) });
+      const rel = await r.json();
+      if (rel.tag_name && newer(rel.tag_name, app.getVersion())) {
+        const res = await dialog.showMessageBox({
+          type: "info",
+          buttons: ["Download update", "Later"],
+          message: `LectureLab ${rel.tag_name.replace(/^v/, "")} is available`,
+          detail: "To get automatic one-click updates from now on, make sure LectureLab is in your Applications folder (drag it there from the download), then open it from Applications.",
+        });
+        if (res.response === 0) shell.openExternal(rel.html_url);
+      } else if (manual) dialog.showMessageBox({ message: "You're on the latest version." });
+      return;
+    }
+    if (manual) mainWindow?.setProgressBar(2); // indeterminate while checking
+    const update = await prepareMacUpdate({
+      app,
+      repo: REPO,
+      newer,
+      onProgress: (f) => mainWindow?.setProgressBar(Math.max(0.01, Math.min(1, f))),
+      log: (m) => log(m),
+    });
+    mainWindow?.setProgressBar(-1);
+    if (!update) {
+      if (manual) dialog.showMessageBox({ message: "You're on the latest version." });
+      return;
+    }
+    pendingMacUpdate = update;
+    await askToRestart(update.version, restartIntoUpdate);
   } catch (e) {
-    if (manual) dialog.showMessageBox({ type: "warning", message: "Couldn't check for updates.", detail: String(e && e.message) });
+    mainWindow?.setProgressBar(-1);
+    log(`Update check failed: ${e && e.message}`);
+    if (manual) dialog.showMessageBox({ type: "warning", message: "Couldn't update right now.", detail: String(e && e.message) });
+  } finally {
+    checking = false;
   }
+}
+
+function restartIntoUpdate() {
+  if (!pendingMacUpdate) return;
+  pendingMacUpdate.install(true);
+  pendingMacUpdate = null;
+  app.quit();
 }
 
 // ---------------------------------------------------------------- Lifecycle
@@ -301,4 +356,9 @@ app.on("window-all-closed", () => {
 app.on("before-quit", () => {
   quitting = true;
   stopServer();
+  // A downloaded Mac update the student postponed installs now (without reopening).
+  if (pendingMacUpdate) {
+    pendingMacUpdate.install(false);
+    pendingMacUpdate = null;
+  }
 });
