@@ -26,7 +26,7 @@ const BRIDGES = [
   ["Conditioning", "Learning", "Hormones"],
 ];
 
-const DIM = 48;
+let DIM = 48;
 const id = () => crypto.randomUUID();
 const rand = (seed) => {
   let s = seed;
@@ -42,8 +42,15 @@ const blob = (v) => {
 
 export function seedVault(dbPath) {
   const db = new Database(dbPath);
+  db.pragma("busy_timeout = 20000"); // the app may still be importing the sample files
   const have = db.prepare("SELECT COUNT(*) n FROM courses").get().n;
   if (have >= 4) return db.close();
+  // Use the app's embedding model (the map only compares vectors from one model)
+  // and the same vector size as any sample files already imported.
+  const setting = db.prepare("SELECT value FROM settings WHERE key = 'embeddingModel'").get();
+  const model = setting ? JSON.parse(setting.value) : "nomic-embed-text";
+  const sized = db.prepare("SELECT length(embedding) b FROM chunks WHERE embedding_model = ? AND embedding IS NOT NULL LIMIT 1").get(model);
+  if (sized) DIM = sized.b / 4;
   const now = new Date();
   const iso = (daysAgo = 0) => new Date(now.getTime() - daysAgo * 86400000).toISOString();
   const bridgeVec = new Map(BRIDGES.map((b) => [b, unit()]));
@@ -74,7 +81,10 @@ export function seedVault(dbPath) {
         const secId = id();
         db.prepare("INSERT INTO sections (id, document_id, idx, label, title, content) VALUES (?,?,?,?,?,?)").run(secId, doc, ti, `Slide ${ti + 1}`, title, `${title} explained.`);
         db.prepare("INSERT INTO topic_sections (topic_id, section_id) VALUES (?,?)").run(topicId, secId);
-        db.prepare("INSERT INTO chunks (id, course_id, document_id, section_id, ord, text, embedding, embedding_model) VALUES (?,?,?,?,?,?,?, 'demo')").run(id(), courseId, doc, secId, 0, `${title} explained.`, blob(v));
+        const chunkId = id();
+        const text = `${title}: ${c.title} lecture notes. ${title} is introduced with a worked example, the key definition and how it connects to the rest of week ${(ti % 3) + 1}.`;
+        db.prepare("UPDATE sections SET content = ? WHERE id = ?").run(text, secId);
+        db.prepare("INSERT INTO chunks (id, course_id, document_id, section_id, ord, text, embedding, embedding_model) VALUES (?,?,?,?,?,?,?,?)").run(chunkId, courseId, doc, secId, 0, text, blob(v), model);
         // Study history → varied mastery colours on the map.
         const skill = [0.92, 0.65, 0.3, null][(ti * 7 + ci) % 4];
         if (skill !== null)
@@ -85,7 +95,7 @@ export function seedVault(dbPath) {
           const deckId = id();
           db.prepare("INSERT INTO decks (id, course_id, topic_id, title, status, created_at) VALUES (?,?,?,?, 'ready', ?)").run(deckId, courseId, topicId, `${title} flashcards`, iso(6));
           for (let k = 0; k < 5; k++)
-            db.prepare("INSERT INTO cards (id, deck_id, front, back, state, due_at, created_at, updated_at) VALUES (?,?,?,?, 'new', ?, ?, ?)").run(id(), deckId, `${title}: question ${k + 1}`, `Answer ${k + 1} about ${title.toLowerCase()}`, iso(0), iso(6), iso(6));
+            db.prepare("INSERT INTO cards (id, deck_id, front, back, chunk_id, state, due_at, created_at, updated_at) VALUES (?,?,?,?,?, 'new', ?, ?, ?)").run(id(), deckId, `${title}: question ${k + 1}`, `Answer ${k + 1} about ${title.toLowerCase()}`, chunkId, iso(0), iso(6), iso(6));
         }
       });
     }

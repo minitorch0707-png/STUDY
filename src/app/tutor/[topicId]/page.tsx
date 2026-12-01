@@ -463,9 +463,10 @@ function TutorInner() {
     if (!data || loaded.current) return;
     loaded.current = true;
     apply(data);
-    setInput(data.thread?.draft ?? "");
+    setInput(params.get("ask") || data.thread?.draft || "");
     const resume = data.thread?.resume_message_id;
     if (resume) setTimeout(() => document.getElementById(`msg-${resume}`)?.scrollIntoView({ block: "start" }), 60);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, apply]);
   useEffect(() => {
     try {

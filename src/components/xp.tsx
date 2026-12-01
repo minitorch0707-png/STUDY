@@ -52,7 +52,7 @@ export function XpBadge() {
             <div className="flex items-baseline justify-between text-xs">
               <span className="font-semibold">
                 Level {data.level}
-                {data.today > 0 && <span className="ml-1.5 font-normal text-[#5fd39d]">+{data.today} today</span>}
+                {data.today > 0 && <span className="ml-1.5 font-normal text-[#5fd39d]" title={`${data.today} XP earned today`}>+{data.today}</span>}
               </span>
               <span className="tabular-nums text-nav-muted">
                 {data.into}/{data.need} XP

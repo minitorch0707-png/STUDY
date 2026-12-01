@@ -9,6 +9,7 @@ import { Modal, useToast } from "@/components/overlay";
 import { Uploader } from "@/components/uploader";
 import { EventEditor, type CalEvent as Event } from "@/components/event-editor";
 import { CourseForm } from "@/components/course-form";
+import { ExportCourse } from "@/components/export-course";
 import { MasteryBadge, MasteryBar, type Mastery } from "@/components/learning";
 import { api, formatBytes, formatDate, relativeDays, useApi } from "@/lib/client";
 import { courseColor } from "@/lib/colors";
@@ -449,6 +450,7 @@ export default function CoursePage() {
   const toast = useToast();
   const [tab, setTab] = useState<"materials" | "topics" | "dates">("materials");
   const [editing, setEditing] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const { data, error, reload } = useApi<CourseData>(`/api/courses/${id}`, {
     poll: (d) => (d?.documents.some((x) => !["ready", "failed"].includes(x.status)) ? 1500 : false),
   });
@@ -489,6 +491,10 @@ export default function CoursePage() {
             <Button variant="secondary" size="sm" onClick={() => setEditing(true)} className="border-white/30 bg-white/15 text-white hover:bg-white/25" icon={<Pencil className="size-3.5" />}>
               Edit
             </Button>
+            <Button variant="secondary" size="sm" onClick={() => setExporting(true)} className="border-white/30 bg-white/15 text-white hover:bg-white/25">
+              Export
+            </Button>
+            <ExportCourse courseId={id} open={exporting} onClose={() => setExporting(false)} />
             {data.topics.length > 0 && (
               <ButtonLink href={`/exams/new?course=${id}`} size="sm" variant="secondary" className="border-transparent bg-white text-slate-900 hover:bg-white/90" icon={<ClipboardCheck className="size-3.5" />}>
                 Practice exam

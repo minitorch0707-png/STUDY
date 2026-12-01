@@ -205,6 +205,60 @@
   box-shadow: 0 0 24px #f43f5e;
 }
 
+.after-round {
+  background: linear-gradient(160deg, rgb(20 28 60 / 0.85), rgb(28 16 48 / 0.85));
+  border: 1px solid rgb(116 238 252 / 0.35);
+  box-shadow: 0 0 0 1px rgb(255 135 158 / 0.12), 0 0 32px -10px rgb(116 238 252 / 0.6);
+}
+.after-round__cta {
+  background: linear-gradient(90deg, #ff879e, #f472b6);
+  box-shadow: 0 0 22px -4px #f472b6;
+}
+
+.hunt-card {
+  background: linear-gradient(160deg, rgb(16 26 49 / 0.92), rgb(22 18 46 / 0.92));
+  border: 1px solid rgb(116 238 252 / 0.35);
+  box-shadow: 0 0 0 1px rgb(200 168 255 / 0.12), 0 0 40px -12px rgb(116 238 252 / 0.55);
+}
+.hunt-progress {
+  background: linear-gradient(90deg, #74eefc, #c8a8ff, #ff879e);
+  box-shadow: 0 0 12px #74eefc;
+}
+
+.map-chip {
+  border-color: rgb(255 255 255 / 0.15);
+  background: rgb(19 28 51 / 0.8);
+  color: #d3d8e6;
+  backdrop-filter: blur(8px);
+  transition: background-color 160ms, border-color 160ms, box-shadow 160ms;
+}
+.map-chip:hover {
+  border-color: rgb(116 238 252 / 0.5);
+}
+.map-chip--on {
+  border-color: #c8a8ff;
+  background: linear-gradient(135deg, rgb(109 139 255 / 0.55), rgb(168 85 247 / 0.45));
+  color: #fff;
+  box-shadow: 0 0 16px -2px rgb(200 168 255 / 0.7);
+}
+.map-source {
+  border-color: rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.04);
+}
+.map-source:hover {
+  border-color: rgb(116 238 252 / 0.5);
+  background: rgb(116 238 252 / 0.08);
+}
+.map-compare {
+  border-color: rgb(200 168 255 / 0.5) !important;
+  background: rgb(168 85 247 / 0.25) !important;
+  color: #fff !important;
+}
+.map-ask {
+  background: linear-gradient(90deg, #0e7490, #14b8a6) !important;
+  box-shadow: 0 0 18px -4px #74eefc;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

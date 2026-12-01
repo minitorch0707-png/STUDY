@@ -4,8 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import ForceGraph2D, { type ForceGraphMethods as FG2D } from "react-force-graph-2d";
 import dynamic from "next/dynamic";
-import { Box, Crosshair, Search, X } from "lucide-react";
+import { FileText, MessageSquare, Minus, Plus, RotateCcw, Scale, Search, X } from "lucide-react";
 import { Button, Input, Select, cn } from "./ui";
+import { useApi } from "@/lib/client";
 
 /**
  * Knowledge map: the student's "vault" as a living graph (react-force-graph,
@@ -69,8 +70,19 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
         return false;
       }
     })();
-    setThreeD(gl && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem("ll-map-mode");
+    } catch {}
+    setThreeD(gl && (saved ? saved === "3d" : !window.matchMedia("(prefers-reduced-motion: reduce)").matches));
   }, []);
+  const setMode = (three: boolean) => {
+    setThreeD(three);
+    try {
+      localStorage.setItem("ll-map-mode", three ? "3d" : "2d");
+    } catch {}
+  };
+  const [filter, setFilter] = useState<"all" | "across" | "connected" | "isolated">("all");
   const [hover, setHover] = useState<MapNode | null>(null);
   const [selected, setSelected] = useState<MapNode | null>(null);
   const [query, setQuery] = useState("");
@@ -78,7 +90,20 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
   useEffect(() => setReduce(window.matchMedia("(prefers-reduced-motion: reduce)").matches), []);
 
   // Copy so the graph library can add positions without touching React state.
-  const graph = useMemo(() => ({ nodes: data.nodes.map((n) => ({ ...n })), links: data.links.map((l) => ({ ...l })) }), [data]);
+  // Filters: Across courses (topics joined to another course), Connected (any
+  // topic-to-topic link), Isolated (none). Courses stay visible as anchors.
+  const graph = useMemo(() => {
+    const topicLinks = data.links.filter((l) => l.kind === "related" && (filter !== "across" || l.crossCourse));
+    const linked = new Set(topicLinks.flatMap((l) => [idOf(l.source), idOf(l.target)]));
+    const keep = (n: MapNode) =>
+      filter === "all" || n.type === "course" || (n.type === "topic" && (filter === "isolated" ? !linked.has(n.id) : linked.has(n.id)));
+    const nodes = data.nodes.filter(keep);
+    const ids = new Set(nodes.map((n) => n.id));
+    const links = data.links.filter((l) => ids.has(idOf(l.source)) && ids.has(idOf(l.target)) && (filter !== "across" || l.kind !== "related" || l.crossCourse));
+    return { nodes: nodes.map((n) => ({ ...n })), links: links.map((l) => ({ ...l, source: idOf(l.source), target: idOf(l.target) })) };
+  }, [data, filter]);
+  const topicCount = graph.nodes.filter((n) => n.type === "topic").length;
+  const indexing = !data.links.some((l) => l.kind === "related") && data.nodes.some((n) => n.type === "topic");
   const neighbours = useMemo(() => {
     const m = new Map<string, Set<string>>();
     for (const l of graph.links) {
@@ -100,6 +125,20 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
     const t = setTimeout(() => fg.current?.zoomToFit(600, 60), 900);
     return () => clearTimeout(t);
   }, [graph, threeD]);
+
+  function zoomBy(f: number) {
+    const g = fg.current;
+    if (g) g.zoom(g.zoom() * f, 250);
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (threeD || (e.target as HTMLElement)?.tagName === "INPUT") return;
+      if (e.key === "+" || e.key === "=") zoomBy(1.4);
+      if (e.key === "-") zoomBy(1 / 1.4);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [threeD]);
 
   const goTo = (n: MapNode) => {
     setSelected(n);
@@ -191,17 +230,46 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
             aria-label="Find in your map"
           />
         </div>
-        <div className="ml-auto flex gap-2">
-          {!threeD && (
-            <Button size="sm" variant="secondary" className="!border-white/15 !bg-[#131c33]/80 !text-[#f5f6fa] hover:!bg-[#1c2844]" onClick={() => fg.current?.zoomToFit(600, 60)} icon={<Crosshair className="size-3.5" />}>
-              Fit
-            </Button>
-          )}
-          <Button size="sm" variant="secondary" className={cn("!border-white/15 !text-[#f5f6fa] hover:!bg-[#1c2844]", threeD ? "!bg-[#2446d8]" : "!bg-[#131c33]/80")} onClick={() => setThreeD((v) => !v)} aria-pressed={threeD} icon={<Box className="size-3.5" />}>
-            3D
-          </Button>
+        <div className="map-chips flex flex-wrap gap-1.5" role="group" aria-label="Show">
+          {(
+            [
+              ["all", "All"],
+              ["across", "Across courses"],
+              ["connected", "Connected"],
+              ["isolated", "Isolated"],
+            ] as const
+          ).map(([id, label]) => (
+            <button key={id} onClick={() => setFilter(id)} aria-pressed={filter === id} className={cn("map-chip h-9 rounded-full border px-3.5 text-sm", filter === id && "map-chip--on")}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="ml-auto flex rounded-full border border-white/15 bg-[#131c33]/80 p-0.5 backdrop-blur" role="group" aria-label="View">
+          {[false, true].map((three) => (
+            <button key={String(three)} onClick={() => setMode(three)} aria-pressed={threeD === three} className={cn("h-8 rounded-full px-3.5 text-sm text-[#d3d8e6]", threeD === three && "map-chip--on !text-white")}>
+              {three ? "3D" : "2D"}
+            </button>
+          ))}
         </div>
       </div>
+      <div className="pointer-events-none absolute left-3 top-[3.75rem] z-10 rounded-lg bg-[#131c33]/70 px-2.5 py-1 text-xs text-[#d3d8e6] backdrop-blur">
+        {indexing ? "Connections still indexing" : `${topicCount} topic${topicCount === 1 ? "" : "s"} · ${filter === "all" ? "everything" : filter === "across" ? "linked across courses" : filter === "connected" ? "with a link" : "with no links yet"}`}
+        {courseId ? " · this course" : ""}
+        {threeD ? " · drag to orbit, scroll to zoom" : " · drag to pan, scroll to zoom"}
+      </div>
+      {!threeD && (
+        <div className="absolute bottom-14 left-3 z-10 flex gap-1.5">
+          <button onClick={() => zoomBy(1.4)} aria-label="Zoom in" className="map-chip grid size-9 place-items-center rounded-xl border">
+            <Plus className="size-4" />
+          </button>
+          <button onClick={() => zoomBy(1 / 1.4)} aria-label="Zoom out" className="map-chip grid size-9 place-items-center rounded-xl border">
+            <Minus className="size-4" />
+          </button>
+          <button onClick={() => fg.current?.zoomToFit(600, 60)} className="map-chip flex h-9 items-center gap-1.5 rounded-xl border px-3 text-sm">
+            <RotateCcw className="size-3.5" /> Reset
+          </button>
+        </div>
+      )}
 
       <div ref={wrap} className="h-[calc(100vh-14rem)] min-h-[480px] w-full">
         {threeD ? (
@@ -271,9 +339,13 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
             </button>
           </div>
           {selected.detail && <p className="mt-2 line-clamp-3 text-xs text-[#d3d8e6]">{selected.detail}</p>}
-          <Button size="sm" className="mt-3 w-full" onClick={() => router.push(selected.href)}>
-            {selected.type === "topic" ? "Study this topic" : selected.type === "deck" ? "Open flashcards" : selected.type === "course" ? "Open course" : "Open"}
-          </Button>
+          {selected.type === "topic" ? (
+            <TopicActions topic={selected} related={[...(neighbours.get(selected.id) ?? [])].map((id) => graph.nodes.find((x) => x.id === id)!).filter((x) => x && x.type === "topic")} />
+          ) : (
+            <Button size="sm" className="mt-3 w-full" onClick={() => router.push(selected.href)}>
+              {selected.type === "deck" ? "Open flashcards" : selected.type === "course" ? "Open course" : "Open"}
+            </Button>
+          )}
           {/* What's connected: files, notes, decks, related topics; click to fly there or open */}
           <div className="mt-3 max-h-[40vh] space-y-3 overflow-y-auto pr-1">
             {(["topic", "document", "recording", "note", "deck", "course"] as NodeType[]).map((t) => {
@@ -303,6 +375,97 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+interface Source {
+  where: string;
+  document: string;
+  title: string | null;
+  excerpt: string;
+  href: string;
+}
+const topicIdOf = (n: MapNode) => n.id.replace(/^t:/, "");
+
+/**
+ * A topic's evidence: the exact slides/pages it came from, Ask Tutor (scoped
+ * to this topic) and Compare sources with a connected topic. A map link is an
+ * invitation to look at both sources, never proof on its own.
+ */
+function TopicActions({ topic, related }: { topic: MapNode; related: MapNode[] }) {
+  const router = useRouter();
+  const { data } = useApi<{ sources: Source[] }>(`/api/graph/sources?topic=${topicIdOf(topic)}`);
+  const [other, setOther] = useState<string>("");
+  const pair = related.find((r) => r.id === other) ?? related.find((r) => r.courseId !== topic.courseId) ?? related[0];
+  const { data: otherData } = useApi<{ sources: Source[] }>(pair ? `/api/graph/sources?topic=${topicIdOf(pair)}` : null);
+  const [comparing, setComparing] = useState(false);
+  const tutor = (q: string) => router.push(`/tutor/${topicIdOf(topic)}?ask=${encodeURIComponent(q)}`);
+  return (
+    <div className="mt-3 space-y-3">
+      <div>
+        <div className="mb-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#a9b1c6]">Sources</div>
+        {!data ? (
+          <div className="h-10 animate-pulse rounded-lg bg-white/5" />
+        ) : data.sources.length === 0 ? (
+          <p className="text-xs text-[#a9b1c6]">No linked slides yet.</p>
+        ) : (
+          <ul className="space-y-1">
+            {data.sources.slice(0, 4).map((s) => (
+              <li key={s.href}>
+                <a href={s.href} className="map-source flex items-center gap-2 rounded-lg border px-2.5 py-2 text-[13px]" title={s.excerpt}>
+                  <FileText className="size-3.5 shrink-0 text-[#74eefc]" />
+                  <span className="min-w-0 flex-1 truncate">{s.where}</span>
+                  <span className="text-[#a9b1c6]">›</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {related.length > 0 && (
+        <Button size="sm" variant="secondary" className="map-compare w-full" onClick={() => setComparing((v) => !v)} icon={<Scale className="size-3.5" />}>
+          Compare sources
+        </Button>
+      )}
+      {comparing && pair && (
+        <div className="rounded-xl border border-[#c8a8ff]/30 bg-[#c8a8ff]/5 p-2.5 text-xs">
+          {related.length > 1 && (
+            <select value={pair.id} onChange={(e) => setOther(e.target.value)} className="mb-2 w-full rounded-md border border-white/15 bg-[#131c33] px-2 py-1 text-[#f5f6fa]" aria-label="Compare with">
+              {related.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              [topic, data?.sources[0]],
+              [pair, otherData?.sources[0]],
+            ].map(([t, s]) => (
+              <div key={(t as MapNode).id} className="min-w-0">
+                <div className="truncate font-semibold">{(t as MapNode).label}</div>
+                {s ? (
+                  <a href={(s as Source).href} className="mt-1 block text-[#d3d8e6] hover:text-white">
+                    <span className="text-[#74eefc]">{(s as Source).where}</span>
+                    <span className="mt-0.5 line-clamp-4 block">{(s as Source).excerpt}</span>
+                  </a>
+                ) : (
+                  <span className="text-[#a9b1c6]">No source yet</span>
+                )}
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] text-[#a9b1c6]">Suggested connection: similar wording in your material. Check both sources.</p>
+          <Button size="sm" className="mt-2 w-full" onClick={() => tutor(`Compare "${topic.label}" with "${pair.label}". Using my sources, where do they agree, where do they differ, and how strong is the evidence for the connection?`)}>
+            Ask Tutor to compare
+          </Button>
+        </div>
+      )}
+      <Button size="sm" className="map-ask w-full" onClick={() => tutor("")} icon={<MessageSquare className="size-3.5" />}>
+        Ask Tutor · this topic
+      </Button>
     </div>
   );
 }

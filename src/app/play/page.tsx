@@ -15,6 +15,7 @@ import type { XpSummary } from "@/components/xp";
  * Arcade: quick games made from the student's own flashcards (no AI needed).
  *  Blitz: pick the right answer before the timer runs out. 3 lives, combos multiply points.
  *  Match: pair every term with its meaning as fast as you can.
+ *  Source Hunt: pick the slide excerpt that supports a claim, then open it.
  *  Gravity (unlocks at level 3): questions fall; pick the answer before they land.
  */
 interface GameCard {
@@ -23,7 +24,7 @@ interface GameCard {
   back: string;
   deck: string;
 }
-type Game = "blitz" | "match" | "gravity";
+type Game = "blitz" | "match" | "gravity" | "source";
 
 const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `g-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 function shuffle<T>(a: T[]): T[] {
@@ -52,12 +53,20 @@ function useScoreSaver(game: Game, deckId: string) {
   );
 }
 
+/** Cards missed during a round (each once), for the "Review missed cards" step. */
+function useMisses() {
+  const [missed, setMissed] = useState<GameCard[]>([]);
+  const add = useCallback((...cs: (GameCard | undefined)[]) => setMissed((m) => [...m, ...cs.filter((c): c is GameCard => !!c && !m.some((x) => x.id === c.id))]), []);
+  return { missed, add, reset: () => setMissed([]) };
+}
+
 // ---------------------------------------------------------------- Blitz
 
 const ROUND_MS = 12000;
 function Blitz({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; onExit: () => void }) {
   const save = useScoreSaver("blitz", deckId);
   const deck = useMemo(() => shuffle(cards), [cards]);
+  const misses = useMisses();
   const [i, setI] = useState(0);
   const [lives, setLives] = useState(3);
   const [score, setScore] = useState(0);
@@ -101,6 +110,7 @@ function Blitz({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; o
         playSound("correct");
         if ((combo + 1) % 5 === 0) burst({ x: 0.5, y: 0.25 }, 0.5);
       } else {
+        misses.add(card);
         nextLives = lives - 1;
         setLives(nextLives);
         setCombo(0);
@@ -119,7 +129,7 @@ function Blitz({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; o
         setLeft(ROUND_MS);
       }, right ? 550 : 1100);
     },
-    [picked, over, options, lives, left, mult, combo, finish, score],
+    [picked, over, options, lives, left, mult, combo, finish, score, misses, card],
   );
 
   useEffect(() => {
@@ -146,7 +156,9 @@ function Blitz({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; o
         big={score.toLocaleString()}
         sub={`${i} cards answered · best ${result?.best?.toLocaleString() ?? "…"}`}
         newBest={result?.newBest}
+        missed={misses.missed}
         onAgain={() => {
+          misses.reset();
           setI(0);
           setLives(3);
           setScore(0);
@@ -219,6 +231,7 @@ function Match({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; o
     return shuffle(pick.flatMap((c) => [{ key: `${c.id}-f`, pair: c.id, text: strip(c.front) }, { key: `${c.id}-b`, pair: c.id, text: strip(c.back) }]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cards, round]);
+  const misses = useMisses();
   const [sel, setSel] = useState<string | null>(null);
   const [done, setDone] = useState<Set<string>>(new Set());
   const [miss, setMiss] = useState<string | null>(null);
@@ -254,6 +267,7 @@ function Match({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; o
         setFinished({ ms, best: r?.best ?? null, newBest: r?.newBest });
       }
     } else {
+      misses.add(cards.find((c) => c.id === first.pair), cards.find((c) => c.id === t.pair));
       setMiss(t.key);
       setStartAt((t) => t - 1000); // one-second penalty
       playSound("tap");
@@ -271,7 +285,9 @@ function Match({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; o
         big={`${(finished.ms / 1000).toFixed(1)}s`}
         sub={`${pairs} pairs · wrong picks add a second`}
         newBest={finished.newBest}
+        missed={misses.missed}
         onAgain={() => {
+          misses.reset();
           setRound((r) => r + 1);
           setDone(new Set());
           setSel(null);
@@ -329,6 +345,7 @@ function Gravity({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string;
   const [lives, setLives] = useState(3);
   const [score, setScore] = useState(0);
   const [flash, setFlash] = useState<"hit" | "boom" | null>(null);
+  const misses = useMisses();
   const [over, setOver] = useState<{ best: boolean } | null>(null);
   const card = deck[i % deck.length];
   const options = useMemo(() => {
@@ -371,6 +388,7 @@ function Gravity({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string;
   useEffect(() => {
     if (y < 100 || over || flash) return;
     playSound("tap");
+    misses.add(card);
     const left = lives - 1;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLives(left);
@@ -388,6 +406,7 @@ function Gravity({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string;
       next(true);
     } else {
       playSound("tap");
+      misses.add(card);
       setY((v) => Math.min(99, v + 18)); // a wrong pick pulls it down faster
     }
   }
@@ -409,7 +428,9 @@ function Gravity({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string;
         big={score.toLocaleString()}
         sub={`${i} meteors · top speed ${Math.round(speed)}`}
         newBest={over.best}
+        missed={misses.missed}
         onAgain={() => {
+          misses.reset();
           setRun((r) => r + 1);
           setI(0);
           setY(0);
@@ -457,21 +478,252 @@ function Gravity({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string;
   );
 }
 
-function GameOver({ title, big, sub, newBest, onAgain, onExit }: { title: string; big: string; sub: string; newBest?: boolean; onAgain: () => void; onExit: () => void }) {
-  return (
-    <div className="arcade mx-auto flex max-w-md flex-col items-center py-10 text-center text-white">
-      <div className="relative">
-        <Margin state="streak" size={88} />
-        <Emoji name={newBest ? "trophy" : "star"} size={40} className="absolute -right-6 -top-2" />
-      </div>
-      <div className="mt-3 text-sm font-semibold uppercase tracking-widest text-[#adc1ff]">{newBest ? "New best!" : title}</div>
-      <div className="font-display mt-1 text-7xl tabular-nums">{big}</div>
-      <div className="mt-2 text-sm text-white/60">{sub}</div>
-      <div className="mt-6 flex gap-2">
-        <Button onClick={onAgain}>Play again</Button>
-        <Button variant="secondary" onClick={onExit} className="!border-white/15 !bg-white/5 !text-white hover:!bg-white/10">
+// ---------------------------------------------------------------- Source Hunt
+
+interface HuntRound {
+  cardId: string;
+  claim: string;
+  deck: string;
+  options: { id: string; where: string; text: string; href: string; right: boolean }[];
+}
+
+/** Pick the slide excerpt that supports a claim, then open the real source. 8 rounds, keys 1–3, no timer. */
+function SourceHunt({ deckId, onExit }: { deckId: string; onExit: () => void }) {
+  const save = useScoreSaver("source", deckId);
+  const [run, setRun] = useState(0);
+  const { data } = useApi<{ rounds: HuntRound[] }>(`/api/play/source-hunt?run=${run}${deckId ? `&deck=${deckId}` : ""}`);
+  const rounds = useMemo(() => (data?.rounds ?? []).map((r) => ({ ...r, options: shuffle(r.options) })), [data]);
+  const misses = useMisses();
+  const [k, setK] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [score, setScore] = useState(0);
+  const [over, setOver] = useState<{ best: boolean } | null>(null);
+  const round = rounds[k];
+
+  function pick(n: number) {
+    if (picked !== null || !round) return;
+    setPicked(n);
+    if (round.options[n].right) {
+      playSound("correct");
+      setScore((x) => x + 150);
+    } else {
+      playSound("tap");
+      misses.add({ id: round.cardId, front: round.claim, back: round.options.find((o) => o.right)!.where, deck: round.deck });
+    }
+  }
+  async function next() {
+    if (k + 1 < rounds.length) {
+      setK(k + 1);
+      setPicked(null);
+      return;
+    }
+    const r = await save(score, `${rounds.length - misses.missed.length}/${rounds.length} sources found`);
+    setOver({ best: !!r?.newBest });
+    if (score > 0) burst({ x: 0.5, y: 0.3 }, 1);
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const n = Number(e.key);
+      if (round && n >= 1 && n <= round.options.length) pick(n - 1);
+      if (picked !== null && (e.key === "Enter" || e.key === " ")) void next();
+      if (e.key === "Escape") onExit();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  if (!data) return <Skeleton className="mx-auto h-80 max-w-3xl" />;
+  if (rounds.length < 3)
+    return (
+      <div className="arcade mx-auto max-w-lg py-16 text-center text-white">
+        <div className="font-display text-3xl">Not enough linked cards yet</div>
+        <p className="mt-2 text-white/70">Source Hunt needs flashcards made from your slides (generate a deck from a topic). Then each claim can point back to the slide it came from.</p>
+        <Button className="mt-6" onClick={onExit}>
           Back to arcade
         </Button>
+      </div>
+    );
+  if (over)
+    return (
+      <GameOver
+        title="Hunt complete"
+        big={`${rounds.length - misses.missed.length}/${rounds.length}`}
+        sub={`sources found · ${score} points`}
+        newBest={over.best}
+        missed={misses.missed}
+        onAgain={() => {
+          misses.reset();
+          setRun((r) => r + 1);
+          setK(0);
+          setPicked(null);
+          setScore(0);
+          setOver(null);
+        }}
+        onExit={onExit}
+      />
+    );
+
+  return (
+    <div className="arcade mx-auto max-w-3xl text-white">
+      <div className="flex items-center gap-4">
+        <button onClick={onExit} className="rounded-lg px-2 py-1 text-sm text-white/60 hover:bg-white/10 hover:text-white">
+          ← Arcade
+        </button>
+        <span className="rounded-full border border-white/20 px-3 py-1 text-sm tabular-nums">
+          {k + 1} of {rounds.length}
+        </span>
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+          <div className="hunt-progress h-full rounded-full transition-[width] duration-200" style={{ width: `${((k + (picked !== null ? 1 : 0)) / rounds.length) * 100}%` }} />
+        </div>
+        <span className="font-display text-2xl tabular-nums">{score}</span>
+      </div>
+      <div className="hunt-card mt-6 rounded-3xl p-6 sm:p-8">
+        <div className="flex items-start gap-4">
+          <Margin state={picked === null ? "thinking" : round.options[picked].right ? "streak" : "confused"} size={64} className="hidden shrink-0 sm:block" />
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-widest text-[#74eefc]">Which slide supports this claim?</div>
+            <div className="mt-2 text-xl font-semibold leading-snug">“{round.claim}”</div>
+          </div>
+        </div>
+        <div className="mt-6 space-y-3">
+          {round.options.map((o, n) => {
+            const state = picked === null ? "idle" : o.right ? "right" : picked === n ? "wrong" : "dim";
+            return (
+              <button
+                key={o.id}
+                onClick={() => pick(n)}
+                disabled={picked !== null}
+                className={cn(
+                  "block w-full rounded-2xl border px-4 py-3 text-left transition-all",
+                  state === "idle" && "border-white/15 bg-white/5 hover:-translate-y-0.5 hover:border-[#74eefc]/70",
+                  state === "right" && "border-[#4ade80] bg-[#4ade80]/15",
+                  state === "wrong" && "border-[#ff879e] bg-[#ff879e]/15",
+                  state === "dim" && "border-white/10 opacity-50",
+                )}
+              >
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                  <span className="grid size-6 place-items-center rounded-md bg-white/10 text-xs">{n + 1}</span>
+                  {picked !== null ? o.where : `Excerpt ${n + 1}`}
+                </div>
+                <div className="mt-1.5 text-sm text-white/80">{o.text}</div>
+              </button>
+            );
+          })}
+        </div>
+        {picked !== null && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm text-white/75">{round.options[picked].right ? "Found it." : "Not quite. The green one is the real source."}</span>
+            <div className="flex gap-2">
+              <a href={round.options.find((o) => o.right)!.href} target="_blank" rel="noreferrer" className="rounded-xl border border-white/20 px-3 py-2 text-sm hover:bg-white/10">
+                Open the source
+              </a>
+              <Button onClick={() => void next()}>{k + 1 < rounds.length ? "Next →" : "Finish"}</Button>
+            </div>
+          </div>
+        )}
+      </div>
+      <p className="mt-4 text-center text-xs text-white/50">Keys 1–3 to pick · Enter for the next claim · no timer</p>
+    </div>
+  );
+}
+
+function GameOver({ title, big, sub, newBest, missed = [], onAgain, onExit }: { title: string; big: string; sub: string; newBest?: boolean; missed?: GameCard[]; onAgain: () => void; onExit: () => void }) {
+  const [reviewing, setReviewing] = useState(false);
+  if (reviewing) return <MissedReview cards={missed} onDone={() => setReviewing(false)} />;
+  return (
+    <div className="arcade mx-auto grid max-w-4xl items-start gap-6 py-10 text-white md:grid-cols-[1fr_320px]">
+      <div className="flex flex-col items-center text-center">
+        <div className="relative">
+          <Margin state="streak" size={88} />
+          <Emoji name={newBest ? "trophy" : "star"} size={40} className="absolute -right-6 -top-2" />
+        </div>
+        <div className="mt-3 text-sm font-semibold uppercase tracking-widest text-[#adc1ff]">{newBest ? "New best!" : title}</div>
+        <div className="font-display mt-1 text-7xl tabular-nums">{big}</div>
+        <div className="mt-2 text-sm text-white/60">{sub}</div>
+        <div className="mt-6 flex gap-2">
+          <Button onClick={onAgain}>Play again</Button>
+          <Button variant="secondary" onClick={onExit} className="!border-white/15 !bg-white/5 !text-white hover:!bg-white/10">
+            Back to arcade
+          </Button>
+        </div>
+      </div>
+      <div className="after-round rounded-3xl p-5">
+        <div className="text-lg font-semibold">After the round</div>
+        {missed.length === 0 ? (
+          <p className="mt-2 text-sm text-white/70">No misses. Every card you saw, you got right.</p>
+        ) : (
+          <>
+            <p className="mt-1 text-sm text-white/70">
+              Review <b className="text-[#ff879e]">{missed.length}</b> missed card{missed.length === 1 ? "" : "s"}
+            </p>
+            <ul className="mt-3 space-y-1.5 text-sm">
+              {missed.slice(0, 4).map((c) => (
+                <li key={c.id} className="truncate rounded-lg bg-white/5 px-3 py-1.5 text-white/85">
+                  {strip(c.front)}
+                </li>
+              ))}
+              {missed.length > 4 && <li className="px-3 text-xs text-white/50">and {missed.length - 4} more</li>}
+            </ul>
+            <button onClick={() => setReviewing(true)} className="after-round__cta mt-4 w-full rounded-xl px-4 py-2.5 text-sm font-bold text-[#1a0b1f]">
+              Review now →
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Flip through the round's misses; each rating counts as a real flashcard review. */
+function MissedReview({ cards, onDone }: { cards: GameCard[]; onDone: () => void }) {
+  const [k, setK] = useState(0);
+  const [shown, setShown] = useState(false);
+  const card = cards[k];
+  async function rate(rating: 1 | 3) {
+    try {
+      await api(`/api/cards/${card.id}/review`, { method: "POST", json: { rating } });
+    } catch {}
+    playSound(rating === 3 ? "correct" : "tap");
+    setShown(false);
+    if (k + 1 >= cards.length) onDone();
+    else setK(k + 1);
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === " " || e.key === "Enter") setShown(true);
+      if (shown && e.key === "1") void rate(1);
+      if (shown && (e.key === "2" || e.key === "3")) void rate(3);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  if (!card) return null;
+  return (
+    <div className="arcade mx-auto max-w-2xl py-8 text-white">
+      <div className="flex items-center justify-between text-sm text-white/60">
+        <span>
+          Missed card {k + 1} of {cards.length}
+        </span>
+        <button onClick={onDone} className="rounded-lg px-2 py-1 hover:bg-white/10 hover:text-white">
+          Done
+        </button>
+      </div>
+      <div className="mt-4 rounded-3xl border border-white/10 bg-white/5 p-8 text-center">
+        <div className="text-xs font-semibold uppercase tracking-widest text-[#adc1ff]">{card.deck}</div>
+        <div className="font-display mt-3 text-3xl leading-tight">{strip(card.front)}</div>
+        {shown && <div className="mt-6 border-t border-white/10 pt-6 text-lg text-white/90">{strip(card.back)}</div>}
+      </div>
+      <div className="mt-5 flex justify-center gap-3">
+        {!shown ? (
+          <Button onClick={() => setShown(true)}>Show answer</Button>
+        ) : (
+          <>
+            <Button variant="secondary" onClick={() => rate(1)} className="!border-white/15 !bg-white/5 !text-white hover:!bg-white/10">
+              1 · Again tomorrow
+            </Button>
+            <Button onClick={() => rate(3)}>2 · Got it now</Button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -497,6 +749,8 @@ export default function ArcadePage() {
       <div className="arcade-stage fixed inset-x-0 bottom-0 top-14 z-20 overflow-y-auto px-4 py-8 sm:px-8 lg:left-[232px] lg:top-0 lg:px-14 lg:py-12">
         {game === "blitz" ? (
           <Blitz cards={data.cards} deckId={deckId} onExit={() => setGame(null)} />
+        ) : game === "source" ? (
+          <SourceHunt deckId={deckId} onExit={() => setGame(null)} />
         ) : game === "gravity" ? (
           <Gravity cards={data.cards} deckId={deckId} onExit={() => setGame(null)} />
         ) : (
@@ -536,6 +790,7 @@ export default function ArcadePage() {
             [
               { id: "blitz", title: "Blitz", emoji: "fire", blurb: "Pick the right answer before time runs out. 3 lives. Streaks multiply your points up to x5.", tag: "12 s per card" },
               { id: "match", title: "Match", emoji: "target", blurb: "Pair every term with its meaning as fast as you can. Wrong picks cost a second.", tag: "6 pairs" },
+              { id: "source", title: "Source Hunt", emoji: "target", blurb: "Read a claim, find the slide that backs it up, then open the real source. 8 rounds, no timer.", tag: "Find the evidence" },
               { id: "gravity", title: "Gravity", emoji: "rocket", blurb: "Questions fall from the sky. Pick the answer (keys 1–4) before they land. It gets faster.", tag: "Unlocks at level 3" },
             ] as const
           ).map((g) => {
