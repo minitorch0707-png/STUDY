@@ -27,7 +27,7 @@ export async function ollamaFetch(baseUrl: string, path: string, init?: RequestI
       headers: { "Content-Type": "application/json", ...(rest.headers ?? {}) },
     });
   } catch (e) {
-    if ((e as Error).name === "AbortError" && rest.signal?.aborted) throw e;
+    if (rest.signal?.aborted) throw rest.signal.reason;
     throw new AIUnavailableError(
       `Can't reach Ollama at ${baseUrl}. Is the Ollama app running? (${(e as Error).message})`,
     );
@@ -46,12 +46,12 @@ export async function ollamaFetch(baseUrl: string, path: string, init?: RequestI
   return res;
 }
 
-export async function modelCapabilities(baseUrl: string, model: string): Promise<string[]> {
+export async function modelCapabilities(baseUrl: string, model: string, signal?: AbortSignal): Promise<string[]> {
   const key = `${baseUrl}|${model}`;
   const hit = capabilityCache.get(key);
   if (hit && Date.now() - hit.at < 5 * 60_000) return hit.caps;
   try {
-    const res = await ollamaFetch(baseUrl, "/api/show", { method: "POST", body: JSON.stringify({ model }), timeoutMs: 10_000 });
+    const res = await ollamaFetch(baseUrl, "/api/show", { method: "POST", body: JSON.stringify({ model }), timeoutMs: 10_000, signal });
     const json = (await res.json()) as { capabilities?: string[] };
     const caps = json.capabilities ?? [];
     capabilityCache.set(key, { caps, at: Date.now() });
@@ -70,7 +70,8 @@ export class OllamaProvider implements LLMProvider {
 
   private async body(req: ChatRequest, stream: boolean) {
     const model = req.model ?? this.opts.model;
-    const caps = await modelCapabilities(this.opts.baseUrl, model);
+    const caps = await modelCapabilities(this.opts.baseUrl, model, req.signal);
+    req.signal?.throwIfAborted();
     const body: Record<string, unknown> = {
       model,
       messages: req.messages,
@@ -159,11 +160,12 @@ export class OllamaEmbeddings implements EmbeddingProvider {
     return "";
   }
 
-  async embed(texts: string[], kind: "query" | "document"): Promise<number[][]> {
+  async embed(texts: string[], kind: "query" | "document", signal?: AbortSignal): Promise<number[][]> {
     if (texts.length === 0) return [];
     const res = await ollamaFetch(this.baseUrl, "/api/embed", {
       method: "POST",
       body: JSON.stringify({ model: this.model, input: texts.map((t) => this.prefix(kind) + t), keep_alive: KEEP_ALIVE }),
+      signal,
     });
     const json = (await res.json()) as { embeddings: number[][] };
     return json.embeddings;

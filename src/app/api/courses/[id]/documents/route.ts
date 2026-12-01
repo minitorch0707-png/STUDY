@@ -10,7 +10,8 @@ export const POST = handle(async (req: Request, ctx: RouteContext<"/api/courses/
   const files = form.getAll("files").filter((f): f is File => f instanceof File);
   if (!files.length) throw new HttpError(400, "No files received");
   if (files.length > 30) throw new HttpError(400, "Upload at most 30 files at a time");
+  const kind = form.get("kind") === "syllabus" ? "syllabus" : undefined;
   const results = [];
-  for (const f of files) results.push(addUpload(id, f.name, Buffer.from(await f.arrayBuffer())));
+  for (const f of files) results.push(addUpload(id, f.name, Buffer.from(await f.arrayBuffer()), undefined, kind));
   return Response.json({ results });
 });

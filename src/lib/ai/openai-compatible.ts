@@ -111,9 +111,9 @@ export class OpenAICompatibleProvider implements LLMProvider {
 
 export class OpenAICompatibleEmbeddings implements EmbeddingProvider {
   constructor(private opts: { baseUrl: string; apiKey: string }, readonly model: string) {}
-  async embed(texts: string[]): Promise<number[][]> {
+  async embed(texts: string[], _kind: "query" | "document", signal?: AbortSignal): Promise<number[][]> {
     if (!texts.length) return [];
-    const res = await call(this.opts, "/embeddings", { model: this.model, input: texts });
+    const res = await call(this.opts, "/embeddings", { model: this.model, input: texts }, signal);
     const json = (await res.json()) as { data: { embedding: number[]; index: number }[] };
     return json.data.sort((a, b) => a.index - b.index).map((d) => d.embedding);
   }

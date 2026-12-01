@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check } from "lucide-react";
+import { api } from "@/lib/client";
 import { Button, Field, Input, Textarea, cn } from "./ui";
 import { COLOR_NAMES, courseColor } from "@/lib/colors";
 
@@ -14,8 +15,11 @@ export interface CourseFields {
   color?: string;
 }
 
-export function CourseForm({ initial, onSubmit, submitLabel }: { initial?: CourseFields; onSubmit: (v: CourseFields) => Promise<void>; submitLabel: string }) {
+export function CourseForm({ initial, onSubmit, submitLabel }: { initial?: CourseFields; onSubmit: (v: CourseFields, syllabus?: File) => Promise<void>; submitLabel: string }) {
   const [v, setV] = useState<CourseFields>(initial ?? { title: "", color: undefined });
+  const [syllabus, setSyllabus] = useState<File>();
+  const [reading, setReading] = useState(false);
+  const [importMessage, setImportMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof CourseFields) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setV({ ...v, [k]: e.target.value });
@@ -28,7 +32,7 @@ export function CourseForm({ initial, onSubmit, submitLabel }: { initial?: Cours
         setBusy(true);
         setError(null);
         try {
-          await onSubmit(v);
+          await onSubmit(v, syllabus);
         } catch (err) {
           setError((err as Error).message);
         } finally {
@@ -36,6 +40,43 @@ export function CourseForm({ initial, onSubmit, submitLabel }: { initial?: Cours
         }
       }}
     >
+      {!initial && (
+        <Field label="Start with a syllabus (optional)" htmlFor="c-syllabus">
+          <Input
+            id="c-syllabus"
+            type="file"
+            accept=".pdf,.doc,.docx,.txt,.md"
+            disabled={reading || busy}
+            onChange={async (e) => {
+              const file = e.currentTarget.files?.[0];
+              setSyllabus(undefined);
+              setImportMessage("");
+              if (!file) return;
+              setReading(true);
+              const form = new FormData();
+              form.append("file", file);
+              try {
+                const suggested = await api<Pick<CourseFields, "title" | "code" | "semester">>("/api/courses/syllabus-preview", { method: "POST", body: form });
+                setSyllabus(file);
+                setV((current) => ({
+                  ...current,
+                  title: current.title || suggested.title,
+                  code: current.code || suggested.code,
+                  semester: current.semester || suggested.semester,
+                }));
+                setImportMessage(suggested.title || suggested.code || suggested.semester
+                  ? "Review the suggested details before creating your course."
+                  : "No course details recognized. Enter them below to save this syllabus with the course.");
+              } catch (err) {
+                setImportMessage((err as Error).message);
+              } finally {
+                setReading(false);
+              }
+            }}
+          />
+          <p className="mt-1 text-xs text-muted" role="status">{reading ? "Reading your syllabus on this computer…" : importMessage || "PDF, Word or text. Review the suggestions before saving."}</p>
+        </Field>
+      )}
       <Field label="Course name" htmlFor="c-title">
         <Input id="c-title" required value={v.title} onChange={set("title")} placeholder="e.g. Criminal Law" maxLength={120} />
       </Field>
@@ -72,7 +113,7 @@ export function CourseForm({ initial, onSubmit, submitLabel }: { initial?: Cours
       </Field>
       {error && <p className="text-sm text-danger">{error}</p>}
       <div className="flex justify-end pt-1">
-        <Button type="submit" loading={busy}>
+        <Button type="submit" loading={busy} disabled={reading}>
           {submitLabel}
         </Button>
       </div>

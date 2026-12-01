@@ -77,7 +77,7 @@ function setStatus(id: string, status: string, detail: string | null, progress: 
 export type UploadResult = { ok: true; document: DocumentRow; duplicate?: boolean } | { ok: false; error: string; filename: string };
 
 /** Save an uploaded file and start processing it in the background. */
-export function addUpload(courseId: string, filename: string, buf: Buffer, replaceId?: string): UploadResult {
+export function addUpload(courseId: string, filename: string, buf: Buffer, replaceId?: string, kind?: "syllabus"): UploadResult {
   const safeName = path.basename(filename).replace(/[\u0000-\u001f]/g, "").slice(0, 200) || "file";
   const v = validateUpload(safeName, buf);
   if (!v.ok) {
@@ -121,7 +121,7 @@ export function addUpload(courseId: string, filename: string, buf: Buffer, repla
       `INSERT INTO documents (id, course_id, stored_name, original_name, display_name, ext, size, sha256, kind, week, lecture_label, status, parser_version, created_at, updated_at)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,'queued',?,?,?)`,
     )
-    .run(id, courseId, stored, safeName, safeName.replace(/\.[^.]+$/, ""), v.ext, buf.length, sha, meta.kind, meta.week, meta.lecture, PARSER_VERSION, now, now);
+    .run(id, courseId, stored, safeName, safeName.replace(/\.[^.]+$/, ""), v.ext, buf.length, sha, kind ?? meta.kind, meta.week, meta.lecture, PARSER_VERSION, now, now);
   touchCourse(courseId);
   runInBackground("ingest", () => processDocument(id));
   return { ok: true, document: getDocument(id)! };
@@ -140,6 +140,7 @@ async function readImage(buf: Buffer, name: string): Promise<string> {
     model: s.visionModel,
     temperature: 0.1,
     maxTokens: 1500,
+    signal: AbortSignal.timeout(60_000),
     messages: [
       {
         role: "user",
@@ -161,6 +162,7 @@ async function describeImages(sections: ParsedSection[], warnings: string[]) {
   }
   const out = new Map<number, string>();
   const llm = getLLM();
+  const signal = AbortSignal.timeout(25_000);
   let described = 0;
   for (let i = 0; i < sections.length && described < 40; i++) {
     const imgs = sections[i].images.filter((im) => im.data.length > 8_000 && im.data.length < 6_000_000).slice(0, 2);
@@ -170,6 +172,8 @@ async function describeImages(sections: ParsedSection[], warnings: string[]) {
         model: s.visionModel,
         temperature: 0.1,
         maxTokens: 300,
+        signal,
+        usage: { task: "vision" },
         messages: [
           {
             role: "user",
@@ -182,7 +186,9 @@ async function describeImages(sections: ParsedSection[], warnings: string[]) {
       if (text && !/^decorative\.?$/i.test(text)) out.set(i, text);
       described++;
     } catch (e) {
-      warnings.push(`Couldn't describe images on ${sections[i].label}: ${(e as Error).message}`);
+      warnings.push(signal.aborted
+        ? "Image descriptions did not finish in time. The lecture text is available."
+        : `Couldn't describe images on ${sections[i].label}: ${(e as Error).message}`);
       break;
     }
   }
@@ -198,7 +204,7 @@ export async function processDocument(id: string) {
     setStatus(id, "parsing", "Reading the file…", 0.1);
     const buf = fs.readFileSync(filePath(doc));
     const s = getSettings();
-    const parsed = await parseDocument(doc.ext, buf, { withImages: s.describeImages && Boolean(s.visionModel) });
+    const parsed = await parseDocument(doc.ext, buf, { withImages: doc.kind !== "syllabus" && s.describeImages && Boolean(s.visionModel) });
     warnings.push(...parsed.warnings);
     if (doc.ext === "image") {
       setStatus(id, "parsing", "Reading the photo with the image reader…", 0.2);
@@ -211,7 +217,9 @@ export async function processDocument(id: string) {
       return;
     }
 
-    const visions = await describeImages(parsed.sections, warnings);
+    const fullText = parsed.sections.map((s) => `${s.title ?? ""}\n${s.content}`).join("\n");
+    const syllabus = doc.kind === "syllabus" || looksLikeSyllabus(fullText);
+    const visions = syllabus ? new Map<number, string>() : await describeImages(parsed.sections, warnings);
 
     const insertSection = db().prepare(
       "INSERT INTO sections (id, document_id, idx, label, title, content, notes, has_text, image_count, image_descriptions) VALUES (?,?,?,?,?,?,?,?,?,?)",
@@ -237,38 +245,42 @@ export async function processDocument(id: string) {
       db().prepare("UPDATE documents SET section_count = ? WHERE id = ?").run(parsed.sections.length, id);
     })();
 
-    // Embeddings (semantic search). Optional: keyword search works without them.
-    setStatus(id, "embedding", "Indexing for search…", 0.4);
-    const st = await getStatus();
-    if (st.reachable && st.embeddingModel.installed) {
-      const embedder = getEmbedder();
-      const upd = db().prepare("UPDATE chunks SET embedding = ?, embedding_model = ? WHERE id = ?");
-      for (let i = 0; i < chunkIds.length; i += 16) {
-        const batch = chunkIds.slice(i, i + 16);
-        const vecs = await embedder.embed(batch.map((b) => b.text), "document");
-        db().transaction(() => batch.forEach((b, j) => upd.run(toBlob(vecs[j]), embedder.model, b.id)))();
-        setStatus(id, "embedding", `Indexing for search… ${Math.min(i + 16, chunkIds.length)}/${chunkIds.length}`, 0.4 + 0.3 * ((i + 16) / chunkIds.length));
-      }
-    } else {
-      warnings.push(
-        st.reachable
-          ? `Embedding model "${st.embeddingModel.name}" isn't installed, so only keyword search is available. Install it in Settings → AI Models, then re-index.`
-          : "The local AI engine wasn't running, so only keyword search is available for now. Start Ollama, then use Re-analyse.",
-      );
-    }
-    invalidateRetrievalCache(doc.course_id);
-
-    // Syllabus dates (no AI needed).
-    const fullText = parsed.sections.map((s) => `${s.title ?? ""}\n${s.content}`).join("\n");
-    if (doc.kind === "syllabus" || looksLikeSyllabus(fullText)) {
+    // Dates and readiness for a syllabus do not need either AI model.
+    if (syllabus) {
       if (doc.kind !== "syllabus") db().prepare("UPDATE documents SET kind = 'syllabus' WHERE id = ?").run(id);
       importDetectedDates(doc.course_id, id, fullText);
     }
 
-    // Topics
-    setStatus(id, "analyzing", "Finding the main topics…", 0.75);
-    const topicWarning = await extractTopicsForDocument(id);
-    if (topicWarning) warnings.push(topicWarning);
+    // Embeddings (semantic search). Optional: keyword search works without them.
+    if (!syllabus) {
+      try {
+        setStatus(id, "embedding", "Indexing for search…", 0.4);
+        const st = await getStatus();
+        if (st.reachable && st.embeddingModel.installed) {
+          const embedder = getEmbedder();
+          const upd = db().prepare("UPDATE chunks SET embedding = ?, embedding_model = ? WHERE id = ?");
+          const signal = AbortSignal.timeout(25_000);
+          for (let i = 0; i < chunkIds.length; i += 16) {
+            const batch = chunkIds.slice(i, i + 16);
+            const vecs = await embedder.embed(batch.map((b) => b.text), "document", signal);
+            db().transaction(() => batch.forEach((b, j) => upd.run(toBlob(vecs[j]), embedder.model, b.id)))();
+            setStatus(id, "embedding", `Indexing for search… ${Math.min(i + 16, chunkIds.length)}/${chunkIds.length}`, 0.4 + 0.3 * ((i + 16) / chunkIds.length));
+          }
+        } else {
+          warnings.push(
+            st.reachable
+              ? `Embedding model "${st.embeddingModel.name}" isn't installed, so only keyword search is available. Install it in Settings → AI Models, then re-index.`
+              : "The local AI engine wasn't running, so only keyword search is available for now. Start Ollama, then use Re-analyse.",
+          );
+        }
+      } catch {
+        warnings.push("Semantic indexing did not finish. Keyword search is available. Use Re-analyse to finish indexing.");
+      }
+      setStatus(id, "analyzing", "Finding the main topics…", 0.75);
+      const topicWarning = await extractTopicsForDocument(id);
+      if (topicWarning) warnings.push(topicWarning);
+    }
+    invalidateRetrievalCache(doc.course_id);
 
     db().prepare("UPDATE documents SET warnings = ? WHERE id = ?").run(JSON.stringify(warnings), id);
     setStatus(id, "ready", null, 1);
@@ -301,6 +313,11 @@ export async function reanalyzeDocument(id: string) {
   // Files that never produced text (e.g. a photo before the image reader was installed) are processed from scratch.
   if (doc.status === "failed" || doc.section_count === 0 || doc.ext === "image") return processDocument(id);
   try {
+    if (doc.kind === "syllabus") {
+      importDetectedDates(doc.course_id, id, getSections(id).map((s) => [s.title, s.content].join("\n")).join("\n"));
+      setStatus(id, "ready", null, 1);
+      return;
+    }
     const st = await getStatus();
     const missing = db()
       .prepare(
@@ -313,9 +330,10 @@ export async function reanalyzeDocument(id: string) {
       setStatus(id, "embedding", "Indexing for search…", 0.3);
       const embedder = getEmbedder();
       const upd = db().prepare("UPDATE chunks SET embedding = ?, embedding_model = ? WHERE id = ?");
+      const signal = AbortSignal.timeout(60_000);
       for (let i = 0; i < missing.length; i += 16) {
         const batch = missing.slice(i, i + 16);
-        const vecs = await embedder.embed(batch.map((b) => `${doc.display_name} — ${b.label}${b.title ? `: ${b.title}` : ""}\n${b.text}`), "document");
+        const vecs = await embedder.embed(batch.map((b) => `${doc.display_name} — ${b.label}${b.title ? `: ${b.title}` : ""}\n${b.text}`), "document", signal);
         db().transaction(() => batch.forEach((b, j) => upd.run(toBlob(vecs[j]), embedder.model, b.id)))();
       }
       invalidateRetrievalCache(doc.course_id);

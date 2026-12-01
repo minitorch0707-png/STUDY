@@ -17,13 +17,13 @@ function MapInner() {
   const { data: courses } = useApi<{ id: string; title: string }[]>("/api/courses");
   const { data } = useApi<{ nodes: MapNode[]; links: MapLink[] }>(`/api/graph${courseId ? `?course=${courseId}` : ""}`);
   const topics = data?.nodes.filter((n) => n.type === "topic").length ?? 0;
-  const related = data?.links.filter((l) => l.kind === "related").length ?? 0;
+  const crossCourse = data?.links.filter((l) => l.crossCourse).length ?? 0;
   return (
     <div className="animate-rise">
       <PageHeader
         eyebrow="Workspace"
         title="Knowledge map"
-        subtitle={data ? `${data.nodes.length} things in your vault · ${topics} topics · ${related} connections between ideas. It grows as you add files, notes and recordings.` : "Everything you're learning, and how it connects."}
+        subtitle={data ? `${data.nodes.length} things in your vault · ${topics} topics · ${crossCourse} cross-course links. Violet lines connect related topics in different courses.` : "Everything you're learning, and how it connects."}
       />
       {courses && !courses.length ? (
         <Card>

@@ -155,7 +155,7 @@ function touchThread(topicId: string) {
 
 // ---------------------------------------------------------------- context
 
-async function topicContext(topicId: string, query: string, limit = 6) {
+async function topicContext(topicId: string, query: string, limit = 6, semanticTimeoutMs?: number) {
   const topic = getTopic(topicId);
   if (!topic) throw new Error("Topic not found");
   const { chunks, mode } = await retrieve({
@@ -163,8 +163,29 @@ async function topicContext(topicId: string, query: string, limit = 6) {
     query: `${topic.title}. ${topic.keywords.join(", ")}. ${query}`,
     preferSectionIds: topicSectionIds(topicId),
     limit,
+    semanticTimeoutMs,
   });
   return { topic, chunks, mode, ...formatSources(chunks) };
+}
+
+/** Bring a stalled local engine back to Retry while keeping streamed text. */
+async function* streamTutor(llm: ReturnType<typeof getLLM>, request: Parameters<ReturnType<typeof getLLM>["stream"]>[0], fast: boolean) {
+  const start = new AbortController();
+  const timer = setTimeout(() => start.abort(new Error("The local tutor did not start in time. Try again once the model is ready.")), fast ? 30_000 : 60_000);
+  const finish = AbortSignal.timeout(fast ? 120_000 : 240_000);
+  const signal = AbortSignal.any([start.signal, finish]);
+  try {
+    for await (const piece of llm.stream({ ...request, signal })) {
+      clearTimeout(timer);
+      yield piece;
+    }
+  } catch (error) {
+    if (finish.aborted) throw new Error("The local tutor took too long. Any partial answer is kept. Choose Retry to try again.");
+    if (start.signal.aborted) throw start.signal.reason;
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Signals used to adapt teaching when a student is struggling. */
@@ -259,7 +280,7 @@ function generateAnswer(answerId: string) {
         .all(row.topic_id, userRow?.seq ?? row.seq) as { role: string; content: string }[]).reverse();
       const lastUser = [...history].reverse().find((m) => m.role === "user")?.content ?? "";
       // Fewer sources = less for the model to read before it starts answering.
-      const ctx = await topicContext(row.topic_id, `${opts.message ?? ""} ${quick ? lastUser : ""}`.trim(), fast ? 4 : 6);
+      const ctx = await topicContext(row.topic_id, `${opts.message ?? ""} ${quick ? lastUser : ""}`.trim(), fast ? 4 : 6, fast ? 1500 : undefined);
       refs = ctx.refs;
       db().prepare("UPDATE chat_messages SET sources = ? WHERE id = ?").run(JSON.stringify(refs), answerId);
       meta({ sources: refs, mode: ctx.mode });
@@ -284,7 +305,7 @@ function generateAnswer(answerId: string) {
       let text = "";
       // A safety cap well above the requested length, so a rambling reply can't run for minutes.
       const maxTokens = fast ? (row.action && LONGER_ACTIONS.has(row.action) ? 700 : 450) : undefined;
-      for await (const piece of llm.stream({ messages, think: getSettings().thinking, maxTokens, usage: { task: "tutor", replyId: answerId } })) {
+      for await (const piece of streamTutor(llm, { messages, think: getSettings().thinking, maxTokens, usage: { task: "tutor", replyId: answerId } }, fast)) {
         text += piece;
         emit(piece);
       }
@@ -371,18 +392,18 @@ function generateLesson(lessonId: string) {
     `lesson:${lessonId}`,
     async (emit, meta) => {
       const t = getTopic(row.topic_id);
-      const ctx = await topicContext(row.topic_id, t ? `${t.summary ?? ""} ${t.objectives.join(" ")}` : "", 7);
+      const fast = getSettings().replyLength !== "detailed";
+      const ctx = await topicContext(row.topic_id, t ? `${t.summary ?? ""} ${t.objectives.join(" ")}` : "", fast ? 5 : 7, fast ? 1500 : undefined);
       if (!ctx.chunks.length) throw new Error("No course material found for this topic yet.");
       refs = ctx.refs;
       db().prepare("UPDATE lessons SET sources = ? WHERE id = ?").run(JSON.stringify(refs), lessonId);
       meta({ sources: refs, mode: ctx.mode });
-      const fast = getSettings().replyLength !== "detailed";
       const prompt = lessonPrompt(ctx.topic, ctx.block, fast);
       const llm = getLLM();
       model = llm.model;
       const started = Date.now();
       let text = "";
-      for await (const piece of llm.stream({ messages: [{ role: "system", content: TUTOR_SYSTEM }, { role: "user", content: prompt }], think: false, maxTokens: fast ? 900 : 1800, usage: { task: "lesson" } })) {
+      for await (const piece of streamTutor(llm, { messages: [{ role: "system", content: TUTOR_SYSTEM }, { role: "user", content: prompt }], think: false, maxTokens: fast ? 900 : 1800, usage: { task: "lesson" } }, fast)) {
         text += piece;
         emit(piece);
       }

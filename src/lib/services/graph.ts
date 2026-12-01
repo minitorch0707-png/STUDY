@@ -1,4 +1,5 @@
 import "server-only";
+import { getSettings } from "@/lib/settings";
 import { db } from "@/lib/db";
 import { dot, fromBlob } from "@/lib/rag/vector";
 import { topicMastery } from "./topics";
@@ -28,6 +29,7 @@ export interface GraphLink {
   target: string;
   kind: "contains" | "uses" | "about" | "related";
   strength?: number;
+  crossCourse?: boolean;
 }
 
 type Row = Record<string, string | number | null>;
@@ -99,9 +101,9 @@ function relatedTopics(topicIds: string[], courseOf: Map<string, string>): Graph
   const rows = db()
     .prepare(
       `SELECT ts.topic_id, c.embedding FROM topic_sections ts JOIN chunks c ON c.section_id = ts.section_id
-       WHERE c.embedding IS NOT NULL AND ts.topic_id IN (${topicIds.map(() => "?").join(",")})`,
+       WHERE c.embedding IS NOT NULL AND c.embedding_model = ? AND ts.topic_id IN (${topicIds.map(() => "?").join(",")})`,
     )
-    .all(...topicIds) as { topic_id: string; embedding: Buffer }[];
+    .all(getSettings().embeddingModel, ...topicIds) as { topic_id: string; embedding: Buffer }[];
   const sums = new Map<string, Float32Array>();
   for (const r of rows) {
     const v = fromBlob(r.embedding);
@@ -126,12 +128,12 @@ function relatedTopics(topicIds: string[], courseOf: Map<string, string>): Graph
   const cutoff = Math.max(0.5, sims[Math.floor(sims.length * 0.75)] ?? 0.5);
   const count = new Map<string, number>();
   const out: GraphLink[] = [];
-  for (const p of pairs.filter((p) => p.sim >= cutoff).sort((x, y) => y.sim - x.sim)) {
+  const crossCourse = (p: (typeof pairs)[number]) => courseOf.get(p.a) !== courseOf.get(p.b);
+  for (const p of pairs.filter((p) => p.sim >= cutoff).sort((x, y) => Number(crossCourse(y)) - Number(crossCourse(x)) || y.sim - x.sim)) {
     if ((count.get(p.a) ?? 0) >= 3 || (count.get(p.b) ?? 0) >= 3) continue;
     count.set(p.a, (count.get(p.a) ?? 0) + 1);
     count.set(p.b, (count.get(p.b) ?? 0) + 1);
-    out.push({ source: `t:${p.a}`, target: `t:${p.b}`, kind: "related", strength: Math.round(p.sim * 100) / 100 });
+    out.push({ source: `t:${p.a}`, target: `t:${p.b}`, kind: "related", strength: Math.round(p.sim * 100) / 100, crossCourse: crossCourse(p) });
   }
-  void courseOf;
   return out;
 }

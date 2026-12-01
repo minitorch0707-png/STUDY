@@ -8,6 +8,7 @@ import { Button, Card, EmptyState, PageHeader, Skeleton } from "@/components/ui"
 import { Modal } from "@/components/overlay";
 import { CourseForm } from "@/components/course-form";
 import { api, formatDate, useApi } from "@/lib/client";
+import { toast } from "sonner";
 import { courseColor } from "@/lib/colors";
 
 interface CourseSummary {
@@ -114,8 +115,19 @@ function CoursesInner() {
       <Modal open={open} onClose={() => setOpen(false)} title="New course">
         <CourseForm
           submitLabel="Create course"
-          onSubmit={async (v) => {
+          onSubmit={async (v, syllabus) => {
             const c = await api<{ id: string }>("/api/courses", { method: "POST", json: v });
+            if (syllabus) {
+              const form = new FormData();
+              form.append("files", syllabus);
+              form.append("kind", "syllabus");
+              try {
+                const result = await api<{ results: { ok: boolean; error?: string }[] }>(`/api/courses/${c.id}/documents`, { method: "POST", body: form });
+                if (!result.results[0]?.ok) throw new Error(result.results[0]?.error || "Upload failed.");
+              } catch {
+                toast.error("Course created. Add your syllabus from the Materials tab.");
+              }
+            }
             router.push(`/courses/${c.id}`);
           }}
         />

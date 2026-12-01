@@ -49,7 +49,7 @@ function GettingStarted({ o }: { o: Dashboard["onboarding"] }) {
       <ol className="divide-y divide-border">
         {steps.map((s, i) => (
           <li key={s.title} className={cn("flex items-center gap-4 px-5 py-3", i === next && "bg-surface-2/60")}>
-            <div className={cn("grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold", s.done ? "bg-success text-white" : i === next ? "bg-primary text-white" : "bg-surface-3 text-muted")}>
+            <div className={cn("grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold", s.done ? "bg-success text-white" : i === next ? "bg-primary text-on-primary" : "bg-surface-3 text-muted")}>
               {s.done ? <CheckCircle2 className="size-4" /> : i + 1}
             </div>
             <div className="min-w-0 flex-1">
@@ -97,13 +97,23 @@ const REC_ICON: Record<string, typeof Sparkles> = { relearn: TrendingDown, flash
 /** The big hero: Margin, where you left off, and your stats, on a glowing navy backdrop. */
 function HomeHero({ data, nextExam }: { data?: Dashboard; nextExam?: Dashboard["upcoming"][number] }) {
   const r = data?.resume;
+  const onboarding = data?.onboarding;
+  const next = r
+    ? { href: `/tutor/${r.topic_id}`, label: `Resume ${r.topic_title.length > 28 ? "lesson" : r.topic_title}` }
+    : onboarding && onboarding.courses === 0
+      ? { href: "/courses?new=1", label: "Create your first course" }
+      : onboarding?.topicId
+        ? { href: `/tutor/${onboarding.topicId}`, label: "Start a lesson" }
+        : onboarding?.courseId
+          ? { href: `/courses/${onboarding.courseId}`, label: onboarding.documents ? "Open your course" : "Add course files" }
+          : null;
   const days = nextExam ? daysUntil(nextExam.date) : null;
   const stats = data
     ? [
         { emoji: "star" as const, value: `Lv ${data.xp.level}`, label: `${data.xp.into}/${data.xp.need} XP` },
         { emoji: "fire" as const, value: `${data.streak}`, label: data.streak === 1 ? "day streak" : "day streak" },
         { emoji: "cards" as const, value: `${data.flashcards.due}`, label: "cards due" },
-        nextExam && days !== null ? { emoji: "alarm" as const, value: days <= 0 ? "Today" : `${days}d`, label: `to ${nextExam.title}` } : { emoji: "brain" as const, value: `${data.vault.topics}`, label: "topics learned from" },
+        nextExam && days !== null ? { emoji: "alarm" as const, value: days <= 0 ? "Today" : `${days}d`, label: `to ${nextExam.title}` } : { emoji: "brain" as const, value: `${data.vault.topics}`, label: "topics in your vault" },
       ]
     : [];
   return (
@@ -119,17 +129,15 @@ function HomeHero({ data, nextExam }: { data?: Dashboard; nextExam?: Dashboard["
               <b className="text-white">{r.topic_title}</b> · {r.course_title}
               {r.last_status === "interrupted" ? " · your last answer was interrupted" : ""}
             </p>
-          ) : (
-            <p className="mt-3 max-w-xl text-[15px] text-white/75">Add your slides and LectureLab turns them into lessons, flashcards, exams and a map of everything you know.</p>
+          ) : onboarding && (
+            <p className="mt-3 max-w-xl text-[15px] text-white/75">
+              {onboarding.topicId ? "Your course material is ready to study." : "Add your slides to build lessons, flashcards and a map of your topics."}
+            </p>
           )}
           <div className="mt-6 flex flex-wrap gap-2">
-            {r ? (
-              <ButtonLink href={`/tutor/${r.topic_id}`} size="lg" className="!bg-white !text-[#131c33] hover:!bg-white/90">
-                Resume {r.topic_title.length > 28 ? "lesson" : r.topic_title}
-              </ButtonLink>
-            ) : (
-              <ButtonLink href="/courses?new=1" size="lg" className="!bg-white !text-[#131c33] hover:!bg-white/90">
-                Create your first course
+            {next && (
+              <ButtonLink href={next.href} size="lg" className="!bg-white !text-[#131c33] hover:!bg-white/90">
+                {next.label}
               </ButtonLink>
             )}
             <ButtonLink href="/map" size="lg" variant="secondary" className="!border-white/20 !bg-white/10 !text-white hover:!bg-white/20">
@@ -141,7 +149,7 @@ function HomeHero({ data, nextExam }: { data?: Dashboard; nextExam?: Dashboard["
           </div>
         </div>
         <div className="hidden lg:block">
-          <Margin state={r ? "ready" : "thinking"} size={150} className="hero-margin drop-shadow-[0_20px_40px_rgba(0,0,0,.45)]" />
+          <Margin state="ready" size={150} className="hero-margin drop-shadow-[0_20px_40px_rgba(0,0,0,.45)]" />
         </div>
       </div>
       {data && (
@@ -212,8 +220,13 @@ function DashboardInner() {
           </div>
         </Card>
       )}
-      {data && <QuickActions o={data.onboarding} due={data.flashcards.due} />}
-      {data && <GettingStarted o={data.onboarding} />}
+      {data && data.onboarding.courses > 0 && <QuickActions o={data.onboarding} due={data.flashcards.due} />}
+      {data && data.onboarding.courses > 0 && data.onboarding.lessons === 0 && (
+        <details className="mb-4">
+          <summary className="mb-2 cursor-pointer text-sm font-medium text-muted">Setup checklist</summary>
+          <GettingStarted o={data.onboarding} />
+        </details>
+      )}
 
       {/* The three questions: what today, what am I struggling with, when is my exam */}
       <div className="grid gap-4 md:grid-cols-3">
