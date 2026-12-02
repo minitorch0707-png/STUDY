@@ -373,6 +373,11 @@
   padding-bottom: 20px;
 }
 
+.podcast-art {
+  background: radial-gradient(circle at 30% 25%, #ff879e, #a855f7 55%, #2446d8);
+  box-shadow: 0 0 18px -4px #a855f7;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

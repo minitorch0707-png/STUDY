@@ -712,4 +712,20 @@ CREATE INDEX idx_grades_course ON grade_items(course_id);
 ALTER TABLE courses ADD COLUMN grade_target REAL;
 `,
   },
+  {
+    id: 15,
+    sql: `
+-- Podcast Studio: chaptered two-host episodes (chapters JSON, written one at a time).
+CREATE TABLE podcasts (
+  id TEXT PRIMARY KEY,
+  course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  focus TEXT NOT NULL DEFAULT 'explain',   -- explain | exam
+  status TEXT NOT NULL DEFAULT 'writing',  -- writing | ready | partial | failed
+  chapters TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+`,
+  },
 ];

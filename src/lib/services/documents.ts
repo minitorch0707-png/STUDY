@@ -18,6 +18,7 @@ import { touchCourse } from "./courses";
 import { logEvent } from "@/lib/logs";
 import { markInterruptedGenerations } from "./tutor";
 import { repairGarbledTitles } from "./title-repair";
+import { resumePodcasts } from "./podcasts";
 
 /** 2–3: PDF text spacing is rebuilt from glyph positions (letter-spaced headings). */
 export const PARSER_VERSION = 3;
@@ -439,6 +440,7 @@ export function resumeInterruptedJobs() {
   const stuck = db().prepare("SELECT id FROM documents WHERE status IN ('queued','parsing','embedding','analyzing')").all() as { id: string }[];
   for (const s of stuck) runInBackground("resume-ingest", () => processDocument(s.id));
   runInBackground("repair-pdf-text", () => repairOldPdfText());
+  resumePodcasts();
   db().prepare("UPDATE quizzes SET status = 'failed', status_detail = 'Interrupted by a restart — please generate again.' WHERE status = 'generating'").run();
   db().prepare("UPDATE decks SET status = 'failed', status_detail = 'Interrupted by a restart — please generate again.' WHERE status = 'generating'").run();
   // Tutor answers and lessons that were being written when the app closed keep their
