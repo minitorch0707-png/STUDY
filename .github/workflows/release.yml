@@ -42,6 +42,7 @@ jobs:
 
           - **Mac** (Apple Silicon, M1 or newer): **LectureLab-Mac.dmg**
           - **Windows** 10/11 (64-bit): **LectureLab-Windows-Setup.exe**
+          - **Chromebook** (needs Linux turned on): most Chromebooks **LectureLab-Chromebook-amd64.deb**, ARM Chromebooks (MediaTek / Snapdragon) **LectureLab-Chromebook-arm64.deb**. Open the file in the Files app → **Install with Linux**. See the Chromebook guide in the README.
 
           **First time opening:** on Mac, if macOS says it can't verify the app, open System Settings → Privacy & Security and click **Open Anyway**. On Windows, if you see "Windows protected your PC", click **More info → Run anyway**. You only do this once.
 
@@ -61,6 +62,10 @@ jobs:
             target: --mac
           - os: windows-latest
             target: --win
+          - os: ubuntu-latest # Chromebooks (Linux), Intel/AMD
+            target: --linux deb --x64
+          - os: ubuntu-24.04-arm # Chromebooks (Linux), ARM
+            target: --linux deb --arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -96,11 +101,86 @@ jobs:
           -c.publish.repo=${{ github.event.repository.name }}
           -c.extraMetadata.version=${{ needs.prepare.outputs.version }}
 
+  # 2b. Mac backup: GitHub often has no Apple Silicon machine free, which cancels
+  #     the Mac build. If the Mac app is missing, build the same Apple Silicon app
+  #     on an Intel Mac (as release-mac.yml does) before publishing.
+  mac-backup:
+    needs: [prepare, build]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    runs-on: macos-15-intel
+    env:
+      LECTURELAB_TARGET_ARCH: arm64
+      V: ${{ needs.prepare.outputs.version }}
+    steps:
+      - name: Is the Mac app missing?
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NAMES=$(gh release view "v$V" -R "${{ github.repository }}" --json assets --jq '[.assets[].name] | join(" ")')
+          if echo "$NAMES" | grep -q "LectureLab-Mac.zip"; then echo "need=false" >> "$GITHUB_OUTPUT"; else echo "need=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.need == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.need == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        if: steps.check.outputs.need == 'true'
+        run: |
+          npm ci
+          npm ci --prefix desktop
+          npm version "$V" --no-git-tag-version --allow-same-version --prefix desktop
+          npm version "$V" --no-git-tag-version --allow-same-version
+
+      - name: Build server and bundle Node.js (arm64)
+        if: steps.check.outputs.need == 'true'
+        run: npm run desktop:prepare
+
+      - name: Swap in Apple Silicon native libraries
+        if: steps.check.outputs.need == 'true'
+        run: |
+          (cd .next/standalone/node_modules/better-sqlite3 && npx --yes prebuild-install@7 --platform darwin --arch arm64 --runtime node --target 22.23.5)
+          cd .next/standalone
+          SV=$(node -p "require('./node_modules/sharp/package.json').optionalDependencies['@img/sharp-darwin-arm64']")
+          LV=$(node -p "require('./node_modules/sharp/package.json').optionalDependencies['@img/sharp-libvips-darwin-arm64']")
+          mkdir -p /tmp/sharp-arm64 && (cd /tmp/sharp-arm64 && npm pack "@img/sharp-darwin-arm64@$SV" "@img/sharp-libvips-darwin-arm64@$LV")
+          cd node_modules/@img
+          rm -rf sharp-darwin-x64 sharp-libvips-darwin-x64 sharp-darwin-arm64 sharp-libvips-darwin-arm64
+          mkdir sharp-darwin-arm64 sharp-libvips-darwin-arm64
+          tar -xzf /tmp/sharp-arm64/img-sharp-darwin-arm64-$SV.tgz -C sharp-darwin-arm64 --strip-components=1
+          tar -xzf /tmp/sharp-arm64/img-sharp-libvips-darwin-arm64-$LV.tgz -C sharp-libvips-darwin-arm64 --strip-components=1
+
+      - name: Check the bundle is Apple Silicon
+        if: steps.check.outputs.need == 'true'
+        run: |
+          file desktop/resources/node/node | grep -q arm64
+          file .next/standalone/node_modules/better-sqlite3/build/Release/better_sqlite3.node | grep -q arm64
+          ls .next/standalone/node_modules/onnxruntime-node/bin/napi-v6/darwin/arm64/onnxruntime_binding.node
+          ls .next/standalone/node_modules/@img/sharp-darwin-arm64/lib/*.node
+
+      - name: Package and upload
+        if: steps.check.outputs.need == 'true'
+        working-directory: desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          EP_GH_IGNORE_TIME: "true"
+        run: >
+          npx electron-builder --mac --arm64 --publish always
+          -c.publish.owner=${{ github.repository_owner }}
+          -c.publish.repo=${{ github.event.repository.name }}
+          -c.extraMetadata.version=${{ needs.prepare.outputs.version }}
+
   # 3. Publish, so download links and updates switch to the new version.
   #    If one platform failed (e.g. GitHub had no Mac machines free), the other is
   #    still released; use "Re-run failed jobs" later to add the missing one.
   publish:
-    needs: [prepare, build]
+    needs: [prepare, build, mac-backup]
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     runs-on: ubuntu-latest
     steps:

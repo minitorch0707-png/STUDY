@@ -17,13 +17,18 @@ const schema = z.object({
   youtubeApiKey: z.string().max(200).optional(),
   describeImages: z.boolean().optional(),
   autoNotes: z.boolean().optional(),
+  voiceProvider: z.enum(["local", "elevenlabs"]).optional(),
+  elevenlabsKey: z.string().max(200).optional(),
+  elevenlabsVoiceA: z.string().max(64).optional(),
+  elevenlabsVoiceB: z.string().max(64).optional(),
+  elevenlabsQuality: z.enum(["fast", "best"]).optional(),
 });
 
 export const GET = handle(() => Response.json(publicSettings()));
 export const PATCH = handle(async (req: Request) => {
   const patch = await body(req, schema);
   // Empty secret fields mean "unchanged" unless explicitly cleared with a single space.
-  for (const k of ["openaiApiKey", "youtubeApiKey"] as const) {
+  for (const k of ["openaiApiKey", "youtubeApiKey", "elevenlabsKey"] as const) {
     if (patch[k] === "") delete patch[k];
     else if (patch[k] === " ") patch[k] = "";
   }

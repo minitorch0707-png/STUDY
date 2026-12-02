@@ -17,9 +17,10 @@ import { extractTopicsForDocument } from "./topics";
 import { touchCourse } from "./courses";
 import { logEvent } from "@/lib/logs";
 import { markInterruptedGenerations } from "./tutor";
+import { repairGarbledTitles } from "./title-repair";
 
-/** 2: PDF text spacing is rebuilt from glyph positions (letter-spaced headings). */
-export const PARSER_VERSION = 2;
+/** 2–3: PDF text spacing is rebuilt from glyph positions (letter-spaced headings). */
+export const PARSER_VERSION = 3;
 
 export interface DocumentRow {
   id: string;
@@ -484,4 +485,6 @@ export async function repairOldPdfText() {
       db().prepare("UPDATE documents SET parser_version = ? WHERE id = ?").run(PARSER_VERSION, d.id);
     }
   }
+  // Topic titles the AI copied from broken headings: match by letters, ignoring spaces.
+  repairGarbledTitles();
 }

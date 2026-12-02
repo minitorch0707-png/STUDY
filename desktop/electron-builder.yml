@@ -51,11 +51,17 @@ nsis:
   perMachine: false
   deleteAppDataOnUninstall: false
   shortcutName: LectureLab
+# Linux builds are for Chromebooks (ChromeOS "Linux development environment").
+# A .deb installs from the Files app ("Install with Linux") and keeps data on update.
 linux:
   executableName: lecturelab
-  target: [AppImage]
+  target: [deb]
   category: Education
-  artifactName: LectureLab-Linux.${ext}
+  maintainer: "LectureLab <lecturelab@users.noreply.github.com>"
+  synopsis: Your private AI study partner
+  artifactName: LectureLab-Chromebook-${arch}.${ext}
+deb:
+  packageCategory: education
 publish:
   - provider: github
     owner: minitorch0707-png

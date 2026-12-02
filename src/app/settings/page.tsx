@@ -10,7 +10,7 @@ import { playSound, setSoundsEnabled, soundsEnabled } from "@/lib/sounds";
 import { LicenseForm, useLicense } from "@/components/pro";
 import { Copy, LifeBuoy, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useToast } from "@/components/overlay";
+import { Modal, useToast } from "@/components/overlay";
 import { api, formatBytes, readStream, useApi } from "@/lib/client";
 
 interface Settings {
@@ -28,6 +28,11 @@ interface Settings {
   youtubeApiKeySet: boolean;
   describeImages: boolean;
   autoNotes: boolean;
+  voiceProvider?: "local" | "elevenlabs";
+  elevenlabsKeySet?: boolean;
+  elevenlabsVoiceA?: string;
+  elevenlabsVoiceB?: string;
+  elevenlabsQuality?: "fast" | "best";
 }
 interface Overview {
   status: { provider: string; reachable: boolean; version?: string; error?: string; chatModel: { name: string; installed: boolean }; embeddingModel: { name: string; installed: boolean }; visionModel: { name: string; installed: boolean } | null };
@@ -559,6 +564,7 @@ export default function SettingsPage() {
           <ContrastSetting />
           <MarginSetting />
           <SoundSetting />
+          {settings && <VoiceSetting settings={settings} save={save} />}
         </section>
 
         <section id="models">
@@ -574,6 +580,8 @@ export default function SettingsPage() {
 
         <ProSection />
         <HelpSection />
+
+        <LibraryTools />
 
         <section>
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-2">
@@ -738,5 +746,195 @@ function DataMap() {
         </ul>
       </div>
     </div>
+  );
+}
+
+/** Fix broken titles, re-read every file from scratch, or start over. */
+function LibraryTools() {
+  const toast = useToast();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const run = async (action: "repair" | "reread" | "fresh") => {
+    setBusy(action);
+    try {
+      const r = await api<{ fixed?: number; files?: number }>("/api/library", { method: "POST", json: { action, confirm: typed } });
+      if (action === "repair") toast(r.fixed ? `Fixed ${r.fixed} title${r.fixed === 1 ? "" : "s"}` : "No broken titles found");
+      if (action === "reread") toast(`Re-reading ${r.files} file${r.files === 1 ? "" : "s"}. You can keep using the app; watch progress on each course.`);
+      if (action === "fresh") {
+        toast("Everything was deleted. Add a course to start again.");
+        window.location.href = "/courses";
+      }
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setBusy(null);
+      setConfirmOpen(false);
+      setTyped("");
+    }
+  };
+  return (
+    <section>
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-2">
+        <HardDrive className="size-4" /> Your library
+      </h2>
+      <Card className="divide-y divide-border">
+        <div className="flex flex-wrap items-center gap-3 p-5">
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-medium">Fix broken titles</div>
+            <div className="text-xs text-muted">Repairs headings with stray spaces (like “P HILOSOP HY”) using the text of your files. Nothing else changes.</div>
+          </div>
+          <Button variant="secondary" size="sm" loading={busy === "repair"} onClick={() => run("repair")}>
+            Fix titles
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 p-5">
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-medium">Re-read all my files</div>
+            <div className="text-xs text-muted">Reads every file again with the newest reader and rebuilds its topics. Notes, flashcards, grades, dates and chats stay. Lessons and progress on rebuilt topics start over.</div>
+          </div>
+          <Button variant="secondary" size="sm" loading={busy === "reread"} onClick={() => confirm("Re-read every file and rebuild its topics? Notes, flashcards, grades and dates stay.") && run("reread")}>
+            Re-read all
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 p-5">
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-medium text-danger">Start fresh</div>
+            <div className="text-xs text-muted">Deletes all courses, files, notes, flashcards, chats and progress on this computer. Your settings and downloaded AI and voice models stay.</div>
+          </div>
+          <Button variant="secondary" size="sm" className="!text-danger" onClick={() => setConfirmOpen(true)}>
+            Delete everything…
+          </Button>
+        </div>
+      </Card>
+      <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Delete everything?">
+        <p className="text-sm text-muted">This can&apos;t be undone. Consider exporting courses you want to keep first (each course page → Export). Type DELETE to confirm.</p>
+        <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="DELETE" className="mt-3" aria-label="Type DELETE to confirm" />
+        <Button className="mt-3 !bg-danger" disabled={typed !== "DELETE" || busy !== null} loading={busy === "fresh"} onClick={() => run("fresh")}>
+          Delete everything
+        </Button>
+      </Modal>
+    </section>
+  );
+}
+
+interface ElevenVoice {
+  id: string;
+  name: string;
+  gender: string;
+  accent: string;
+  style: string;
+  preview: string | null;
+}
+
+/** Listen voices: the free one on this computer, or ElevenLabs premium voices (your key). */
+function VoiceSetting({ settings, save }: { settings: Settings; save: (p: Record<string, unknown>) => Promise<void> }) {
+  const toast = useToast();
+  const [key, setKey] = useState("");
+  const [voices, setVoices] = useState<ElevenVoice[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const premium = settings.voiceProvider === "elevenlabs";
+  const loadVoices = async (k?: string) => {
+    setBusy(true);
+    try {
+      const r = await api<{ voices: ElevenVoice[] }>("/api/tts/voices", { method: "POST", json: { key: k } });
+      setVoices(r.voices);
+      return r.voices;
+    } catch (e) {
+      toast((e as Error).message, "error");
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const label = (v: ElevenVoice) => `${v.name}${v.gender || v.accent ? ` (${[v.gender, v.accent].filter(Boolean).join(", ")})` : ""}${v.style ? ` · ${v.style}` : ""}`;
+  return (
+    <Card className="mt-3 space-y-4 p-5">
+      <div>
+        <div className="text-sm font-medium">Listen voices</div>
+        <div className="text-xs text-muted">Used for Listen, audio recaps and podcasts.</div>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {(
+          [
+            ["local", "Free voice on this computer", "Works offline. Nothing leaves your computer."],
+            ["elevenlabs", "ElevenLabs premium voices", "Studio-quality, needs internet and your ElevenLabs key. About 18¢ per 5-minute recap on the fast model."],
+          ] as const
+        ).map(([id, t, d]) => (
+          <button
+            key={id}
+            onClick={() => (id === "elevenlabs" && !settings.elevenlabsKeySet ? toast("Paste your ElevenLabs key below first.") : save({ voiceProvider: id }))}
+            className={cn("rounded-xl border p-3 text-left text-sm", (settings.voiceProvider ?? "local") === id ? "border-primary bg-primary-soft" : "border-border hover:bg-surface-2")}
+            aria-pressed={(settings.voiceProvider ?? "local") === id}
+          >
+            <div className="font-medium">{t}</div>
+            <div className="text-xs text-muted">{d}</div>
+          </button>
+        ))}
+      </div>
+      <div className="rounded-xl bg-surface-2 p-3 text-xs text-text-2">
+        <b>Tip for the free voice on a Mac:</b> download Apple&apos;s high-quality voices once and LectureLab uses them automatically. System Settings → Accessibility → Spoken Content → System voice → Manage Voices… → English → tick <b>Ava (Premium)</b> and <b>Evan (Enhanced)</b>.
+      </div>
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={settings.elevenlabsKeySet ? "ElevenLabs key saved ✓ (paste a new one to replace)" : "Paste your ElevenLabs API key"} className="!w-auto min-w-[260px] flex-1" aria-label="ElevenLabs API key" />
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={busy}
+            disabled={!key.trim() && !settings.elevenlabsKeySet}
+            onClick={async () => {
+              const v = await loadVoices(key.trim() || undefined);
+              if (v && key.trim()) {
+                await save({ elevenlabsKey: key.trim(), voiceProvider: "elevenlabs", elevenlabsVoiceA: settings.elevenlabsVoiceA || v[0]?.id || "", elevenlabsVoiceB: settings.elevenlabsVoiceB || v[1]?.id || "" });
+                setKey("");
+              }
+            }}
+          >
+            {settings.elevenlabsKeySet && !key ? "Show my voices" : "Check & save key"}
+          </Button>
+        </div>
+        <p className="text-xs text-muted">Get a key at elevenlabs.io → Profile → API keys. With premium voices on, only the sentence being read is sent to ElevenLabs (never your files or notes). If credits run out, the free voice takes over.</p>
+      </div>
+      {voices && (
+        <div className="grid gap-3 sm:grid-cols-3">
+          {(
+            [
+              ["elevenlabsVoiceA", "Host A (and Listen)"],
+              ["elevenlabsVoiceB", "Host B"],
+            ] as const
+          ).map(([k, l]) => (
+            <label key={k} className="text-xs">
+              <span className="mb-1 block font-medium text-text-2">{l}</span>
+              <Select value={(settings[k] as string) || ""} onChange={(e) => save({ [k]: e.target.value })} aria-label={l}>
+                {voices.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {label(v)}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          ))}
+          <label className="text-xs">
+            <span className="mb-1 block font-medium text-text-2">Quality</span>
+            <Select value={settings.elevenlabsQuality ?? "fast"} onChange={(e) => save({ elevenlabsQuality: e.target.value })} aria-label="Voice quality">
+              <option value="fast">Fast (cheaper, quick to start)</option>
+              <option value="best">Best (most natural, costs more)</option>
+            </Select>
+          </label>
+          {voices.length > 0 && (
+            <div className="flex flex-wrap gap-2 sm:col-span-3">
+              {voices.slice(0, 8).map((v) =>
+                v.preview ? (
+                  <button key={v.id} onClick={() => void new Audio(v.preview!).play()} className="rounded-full border border-border px-3 py-1 text-xs hover:bg-surface-2">
+                    ▶ {v.name}
+                  </button>
+                ) : null,
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </Card>
   );
 }

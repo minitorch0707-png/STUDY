@@ -53,6 +53,7 @@ export const GET = handle(() => {
     { what: "App updates", when: "a version check when the app starts", to: "GitHub (no personal data)" },
     { what: "One-time downloads", when: "AI models, the voice and speech models, when you set them up", to: "Ollama / Hugging Face" },
     { what: "Topic titles", when: "only if you press “Find videos & explainers”", to: "YouTube / Wikipedia" },
+    ...(s.voiceProvider === "elevenlabs" && s.elevenlabsKey ? [{ what: "Sentences being read aloud", when: "because you turned on ElevenLabs premium voices", to: "ElevenLabs" }] : []),
     ...(s.aiProvider === "openai-compatible" ? [{ what: "Your questions and course excerpts", when: "because you chose an online AI provider in Settings", to: s.openaiBaseUrl }] : []),
   ];
   return Response.json({ folder: DATA_DIR, parts, records, leaves });

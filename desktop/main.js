@@ -279,6 +279,28 @@ async function checkForUpdates(manual = false) {
     return;
   }
 
+  // Linux (Chromebooks): point to the new .deb; installing it keeps your courses.
+  if (process.platform === "linux") {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(10_000) });
+      const rel = await r.json();
+      if (rel.tag_name && newer(rel.tag_name, app.getVersion())) {
+        const arm = process.arch === "arm64";
+        const asset = (rel.assets || []).find((a) => a.name === `LectureLab-Chromebook-${arm ? "arm64" : "amd64"}.deb`);
+        const res = await dialog.showMessageBox({
+          type: "info",
+          buttons: ["Download update", "Later"],
+          message: `LectureLab ${rel.tag_name.replace(/^v/, "")} is available`,
+          detail: "When it's downloaded, open it in the Files app and choose Install with Linux. Your courses and progress are kept.",
+        });
+        if (res.response === 0) shell.openExternal(asset ? asset.browser_download_url : rel.html_url);
+      } else if (manual) dialog.showMessageBox({ message: "You're on the latest version." });
+    } catch (e) {
+      if (manual) dialog.showMessageBox({ type: "warning", message: "Couldn't check for updates.", detail: String(e && e.message) });
+    }
+    return;
+  }
+
   // macOS
   if (pendingMacUpdate) return askToRestart(pendingMacUpdate.version, restartIntoUpdate);
   if (checking) return;

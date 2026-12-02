@@ -26,6 +26,12 @@ export interface AppSettings {
   licenseStatus: "none" | "active" | "invalid";
   licenseCheckedAt: string;   // ISO time of the last successful online check
   licenseEmail: string;
+  /** Listen / recaps: "local" = free voice on this computer; "elevenlabs" = online premium voices (the student's key). */
+  voiceProvider: "local" | "elevenlabs";
+  elevenlabsKey: string;      // secret
+  elevenlabsVoiceA: string;   // voice id for host A (and single-voice Listen)
+  elevenlabsVoiceB: string;   // voice id for host B
+  elevenlabsQuality: "fast" | "best";
 }
 
 /**
@@ -57,9 +63,14 @@ export const DEFAULT_SETTINGS: AppSettings = {
   licenseStatus: "none",
   licenseCheckedAt: "",
   licenseEmail: "",
+  voiceProvider: "local",
+  elevenlabsKey: "",
+  elevenlabsVoiceA: "",
+  elevenlabsVoiceB: "",
+  elevenlabsQuality: "fast",
 };
 
-const SECRET_KEYS: (keyof AppSettings)[] = ["openaiApiKey", "youtubeApiKey", "licenseKey", "licenseInstanceId"];
+const SECRET_KEYS: (keyof AppSettings)[] = ["openaiApiKey", "youtubeApiKey", "licenseKey", "licenseInstanceId", "elevenlabsKey"];
 
 export function getSettings(): AppSettings {
   const rows = db().prepare("SELECT key, value FROM settings").all() as { key: string; value: string }[];
@@ -105,5 +116,6 @@ export function publicSettings() {
     youtubeApiKey: "";
     openaiApiKeySet: boolean;
     youtubeApiKeySet: boolean;
+    elevenlabsKeySet: boolean;
   };
 }

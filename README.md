@@ -6,7 +6,7 @@
 
 A free desktop app for Mac and Windows. The AI runs on *your* computer: no subscription, no account, and your course files never leave your laptop.
 
-### [⬇ Download for Mac](https://github.com/minitorch0707-png/study/releases/latest/download/LectureLab-Mac.dmg) &nbsp;·&nbsp; [⬇ Download for Windows](https://github.com/minitorch0707-png/study/releases/latest/download/LectureLab-Windows-Setup.exe)
+### [⬇ Download for Mac](https://github.com/minitorch0707-png/study/releases/latest/download/LectureLab-Mac.dmg) &nbsp;·&nbsp; [⬇ Download for Windows](https://github.com/minitorch0707-png/study/releases/latest/download/LectureLab-Windows-Setup.exe) &nbsp;·&nbsp; [⬇ Chromebook](#chromebook)
 
 <sub>Mac: Apple Silicon (M1 or newer) · Windows 10/11 (64-bit) · 8 GB memory minimum, 16 GB recommended · ~6 GB free space</sub>
 
@@ -23,6 +23,17 @@ A free desktop app for Mac and Windows. The AI runs on *your* computer: no subsc
 3. **Click "Set everything up".** LectureLab downloads its free AI (about 4 GB, one time) and picks the right size for your computer. Then follow the **Getting started** checklist on the Home screen.
 
 That's it. No Terminal, no accounts. Updates arrive inside the app.
+
+## Chromebook
+
+LectureLab runs on Chromebooks through ChromeOS's built-in Linux.
+
+1. **Turn on Linux** (one time): Settings → About ChromeOS → Developers → Linux development environment → **Set up**. Give it at least 15 GB of disk.
+2. **Download the app**: most Chromebooks use [LectureLab-Chromebook-amd64.deb](https://github.com/minitorch0707-png/study/releases/latest/download/LectureLab-Chromebook-amd64.deb). ARM Chromebooks (MediaTek or Snapdragon processors) use [LectureLab-Chromebook-arm64.deb](https://github.com/minitorch0707-png/study/releases/latest/download/LectureLab-Chromebook-arm64.deb). Not sure? Settings → About ChromeOS → Additional details shows the processor.
+3. **Install**: open the file in the Files app and choose **Install with Linux**. LectureLab appears in the launcher under **Linux apps**.
+4. **Share your course files with Linux** so you can upload them: in Files, right-click a folder → **Share with Linux**.
+
+Chromebooks with 4–6 GB of memory automatically get the smaller AI model. Updates: the app tells you when a new version is out; open the new file the same way and your courses are kept.
 
 ## What it does
 
