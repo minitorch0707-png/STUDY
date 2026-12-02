@@ -104,7 +104,7 @@ export function CourseForm({ initial, onSubmit, submitLabel }: { initial?: Cours
               aria-checked={v.color === c}
               aria-label={c}
               onClick={() => setV({ ...v, color: c })}
-              className={cn("grid size-8 place-items-center rounded-full bg-gradient-to-br text-white transition-transform hover:scale-110", courseColor(c).gradient, v.color === c && "ring-2 ring-offset-2 ring-offset-surface " + courseColor(c).ring)}
+              className={cn("grid size-8 place-items-center rounded-full text-ink transition-transform hover:scale-110", courseColor(c).dot, v.color === c && "ring-2 ring-offset-2 ring-offset-surface " + courseColor(c).ring)}
             >
               {v.color === c && <Check className="size-4" />}
             </button>

@@ -42,7 +42,7 @@ export default function QuizPage() {
       </Link>
       <Card className="mt-3 overflow-hidden">
         <div className="bg-gradient-to-br from-primary-soft to-surface p-7 text-center">
-          <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-primary text-white shadow-card">
+          <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-primary text-ink shadow-card">
             {quiz.status === "generating" ? <Loader2 className="size-6 animate-spin" /> : <ClipboardCheck className="size-6" />}
           </div>
           <h1 className="mt-4 text-xl font-semibold tracking-tight">{quiz.title}</h1>
@@ -63,7 +63,7 @@ export default function QuizPage() {
             <div className="space-y-3 text-center">
               <ProgressBar value={Math.max(0.04, quiz.progress)} label="Generation progress" />
               <p className="text-sm text-text-2">{quiz.status_detail ?? "Preparing…"}</p>
-              <p className="text-xs text-muted">Your local AI is writing and checking each question against your slides. You can leave this page — it keeps going.</p>
+              <p className="text-xs text-muted">Your local AI is writing and checking each question against your slides. You can leave this page, it keeps going.</p>
             </div>
           ) : quiz.status === "failed" ? (
             <div className="space-y-4">

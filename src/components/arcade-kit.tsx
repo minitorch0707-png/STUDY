@@ -63,18 +63,18 @@ export function GameOver({ title, big, sub, newBest, missed = [], onAgain, onExi
   }, [missed]);
   if (reviewing) return <MissedReview cards={missed} onDone={() => setReviewing(false)} />;
   return (
-    <div className="arcade mx-auto grid max-w-4xl items-start gap-6 py-10 text-white md:grid-cols-[1fr_320px]">
+    <div className="arcade mx-auto grid max-w-4xl items-start gap-6 py-10 text-ink md:grid-cols-[1fr_320px]">
       <div className="flex flex-col items-center text-center">
         <div className="relative">
           <Margin state="streak" size={88} />
           <Emoji name={newBest ? "trophy" : "star"} size={40} className="absolute -right-6 -top-2" />
         </div>
-        <div className="mt-3 text-sm font-semibold uppercase tracking-widest text-[#adc1ff]">{newBest ? "New best!" : title}</div>
+        <div className="mt-3 text-sm font-semibold text-accent">{newBest ? "New best!" : title}</div>
         <div className="font-display mt-1 text-7xl tabular-nums">{big}</div>
-        <div className="mt-2 text-sm text-white/60">{sub}</div>
+        <div className="mt-2 text-sm text-ink/60">{sub}</div>
         <div className="mt-6 flex gap-2">
           <Button onClick={onAgain}>Play again</Button>
-          <Button variant="secondary" onClick={onExit} className="!border-white/15 !bg-white/5 !text-white hover:!bg-white/10">
+          <Button variant="secondary" onClick={onExit} className="!border-light/15 !bg-light/5 !text-ink hover:!bg-light/10">
             Back to arcade
           </Button>
         </div>
@@ -82,24 +82,24 @@ export function GameOver({ title, big, sub, newBest, missed = [], onAgain, onExi
       <div className="after-round rounded-3xl p-5">
         <div className="text-lg font-semibold">After the round</div>
         {missed.length === 0 ? (
-          <p className="mt-2 text-sm text-white/70">No misses. Every card you saw, you got right.</p>
+          <p className="mt-2 text-sm text-ink/70">No misses. Every card you saw, you got right.</p>
         ) : (
           <>
-            <p className="mt-1 text-sm text-white/70">
-              Review <b className="text-[#ff879e]">{missed.length}</b> missed card{missed.length === 1 ? "" : "s"}
+            <p className="mt-1 text-sm text-ink/70">
+              Review <b className="text-error">{missed.length}</b> missed card{missed.length === 1 ? "" : "s"}
             </p>
             <ul className="mt-3 space-y-1.5 text-sm">
               {missed.slice(0, 4).map((c) => (
-                <li key={c.id} className="truncate rounded-lg bg-white/5 px-3 py-1.5 text-white/85">
+                <li key={c.id} className="truncate rounded-lg bg-light/5 px-3 py-1.5 text-ink/85">
                   {strip(c.front)}
                 </li>
               ))}
-              {missed.length > 4 && <li className="px-3 text-xs text-white/50">and {missed.length - 4} more</li>}
+              {missed.length > 4 && <li className="px-3 text-xs text-ink/50">and {missed.length - 4} more</li>}
             </ul>
-            <button onClick={() => setReviewing(true)} className="after-round__cta mt-4 w-full rounded-xl px-4 py-2.5 text-sm font-bold text-[#1a0b1f]">
-              Review now →
+            <button onClick={() => setReviewing(true)} className="after-round__cta mt-4 w-full rounded-xl px-4 py-2.5 text-sm font-bold text-paper">
+              Review now
             </button>
-            <a href="/mistakes" className="mt-2 block text-center text-xs text-white/60 hover:text-white">
+            <a href="/mistakes" className="mt-2 block text-center text-xs text-ink/60 hover:text-ink">
               Saved to your Mistake Book
             </a>
           </>
@@ -134,29 +134,29 @@ export function MissedReview({ cards, onDone }: { cards: GameCard[]; onDone: () 
   });
   if (!card) return null;
   return (
-    <div className="arcade mx-auto max-w-2xl py-8 text-white">
-      <div className="flex items-center justify-between text-sm text-white/60">
+    <div className="arcade mx-auto max-w-2xl py-8 text-ink">
+      <div className="flex items-center justify-between text-sm text-ink/60">
         <span>
           Missed card {k + 1} of {cards.length}
         </span>
-        <button onClick={onDone} className="rounded-lg px-2 py-1 hover:bg-white/10 hover:text-white">
+        <button onClick={onDone} className="rounded-lg px-2 py-1 hover:bg-light/10 hover:text-ink">
           Done
         </button>
       </div>
-      <div className="mt-4 rounded-3xl border border-white/10 bg-white/5 p-8 text-center">
-        <div className="text-xs font-semibold uppercase tracking-widest text-[#adc1ff]">{card.deck}</div>
+      <div className="mt-4 rounded-3xl border border-light/10 bg-light/5 p-8 text-center">
+        <div className="text-xs font-semibold text-accent">{card.deck}</div>
         <div className="font-display mt-3 text-3xl leading-tight">{strip(card.front)}</div>
-        {shown && <div className="mt-6 border-t border-white/10 pt-6 text-lg text-white/90">{strip(card.back)}</div>}
+        {shown && <div className="mt-6 border-t border-light/10 pt-6 text-lg text-ink/90">{strip(card.back)}</div>}
       </div>
       <div className="mt-5 flex justify-center gap-3">
         {!shown ? (
           <Button onClick={() => setShown(true)}>Show answer</Button>
         ) : (
           <>
-            <Button variant="secondary" onClick={() => rate(1)} className="!border-white/15 !bg-white/5 !text-white hover:!bg-white/10">
-              1 · Again tomorrow
+            <Button variant="secondary" onClick={() => rate(1)} className="!border-light/15 !bg-light/5 !text-ink hover:!bg-light/10">
+              Again tomorrow (1)
             </Button>
-            <Button onClick={() => rate(3)}>2 · Got it now</Button>
+            <Button onClick={() => rate(3)}>Got it now (2)</Button>
           </>
         )}
       </div>

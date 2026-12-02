@@ -24,7 +24,7 @@ function Step({ n, title, state, children }: { n: number; title: string; state: 
   return (
     <Card className={cn("p-5", state === "waiting" && "opacity-70")}>
       <div className="flex items-center gap-3">
-        <span className={cn("grid size-8 place-items-center rounded-xl text-sm font-bold", state === "ready" ? "bg-success text-white" : state === "working" ? "bg-primary-soft text-primary-text" : "bg-surface-2 text-muted")}>
+        <span className={cn("grid size-8 place-items-center rounded-xl text-sm font-bold", state === "ready" ? "bg-success text-ink" : state === "working" ? "bg-primary-soft text-primary-text" : "bg-surface-2 text-muted")}>
           {state === "ready" ? <Check className="size-4" /> : state === "working" ? <Loader2 className="size-4 animate-spin" /> : n}
         </span>
         <h2 className="text-[15px] font-semibold">{title}</h2>
@@ -54,7 +54,7 @@ export default function StudyLecturePage() {
       <div className="mt-2 flex items-center gap-4">
         <Margin state={busy ? "thinking" : "ready"} size={56} />
         <div className="min-w-0">
-          <div className="text-xs font-semibold uppercase tracking-widest text-primary-text">Study this lecture</div>
+          <div className="text-xs font-semibold text-primary-text">Study this lecture</div>
           <h1 className="truncate text-2xl font-semibold tracking-tight">{doc.display_name}</h1>
           {busy && <p className="text-sm text-muted">{doc.status_detail ?? "Processing…"} You can start reading now.</p>}
           {doc.status === "failed" && <p className="text-sm text-danger">{doc.status_detail}</p>}

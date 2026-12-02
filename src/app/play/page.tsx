@@ -138,22 +138,22 @@ function Blitz({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; o
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-1" aria-label={`${lives} lives left`}>
           {[0, 1, 2].map((k) => (
-            <Heart key={k} className={cn("size-6 transition-all", k < lives ? "fill-[#f43f5e] text-[#f43f5e]" : "scale-75 text-white/20")} />
+            <Heart key={k} className={cn("size-6 transition", k < lives ? "fill-error text-error" : "scale-75 text-ink/20")} />
           ))}
         </div>
-        <div className={cn("flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold transition-colors", mult > 1 ? "bg-[#f59e0b] text-[#131c33]" : "bg-white/10 text-white/70")}>
+        <div className={cn("flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold transition-colors", mult > 1 ? "bg-accent-2 text-paper" : "bg-light/10 text-ink/70")}>
           <Zap className="size-4" /> x{mult} combo
         </div>
-        <div className="font-display text-3xl tabular-nums text-white" aria-live="polite">
+        <div className="font-display text-3xl tabular-nums text-ink" aria-live="polite">
           {score.toLocaleString()}
         </div>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-        <div className={cn("h-full rounded-full transition-[width] duration-100 ease-linear", left < 3000 ? "bg-[#f43f5e]" : "bg-[#adc1ff]")} style={{ width: `${(left / ROUND_MS) * 100}%` }} />
+      <div className="h-1.5 overflow-hidden rounded-full bg-light/10">
+        <div className={cn("h-full rounded-full", left < 3000 ? "bg-error" : "bg-accent")} style={{ width: `${(left / ROUND_MS) * 100}%` }} />
       </div>
-      <div className={cn("mt-6 rounded-3xl border border-white/10 bg-white/5 p-8 text-center backdrop-blur", shake && "arcade-shake")}>
-        <div className="text-xs font-semibold uppercase tracking-widest text-[#adc1ff]">{card.deck}</div>
-        <div className="font-display mt-3 text-3xl leading-tight text-white sm:text-4xl">{strip(card.front)}</div>
+      <div className={cn("mt-6 rounded-3xl border border-light/10 bg-light/5 p-8 text-center backdrop-blur", shake && "arcade-shake")}>
+        <div className="text-xs font-semibold text-accent">{card.deck}</div>
+        <div className="font-display mt-3 text-3xl leading-tight text-ink sm:text-4xl">{strip(card.front)}</div>
       </div>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         {options.map((o, k) => {
@@ -164,20 +164,20 @@ function Blitz({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; o
               onClick={() => answer(k)}
               disabled={picked !== null}
               className={cn(
-                "flex min-h-[64px] items-center gap-3 rounded-2xl border px-4 py-3 text-left text-[15px] font-medium transition-all",
-                state === "idle" && "border-white/15 bg-white/5 text-white hover:-translate-y-0.5 hover:border-[#adc1ff] hover:bg-white/10",
-                state === "right" && "scale-[1.02] border-[#4ade80] bg-[#4ade80]/20 text-white",
-                state === "wrong" && "border-[#f43f5e] bg-[#f43f5e]/20 text-white",
-                state === "dim" && "border-white/10 bg-white/5 text-white/40",
+                "flex min-h-[64px] items-center gap-3 rounded-2xl border px-4 py-3 text-left text-[15px] font-medium transition",
+                state === "idle" && "border-light/15 bg-light/5 text-ink hover:-translate-y-0.5 hover:border-accent hover:bg-light/10",
+                state === "right" && "scale-[1.02] border-accent bg-accent/20 text-ink",
+                state === "wrong" && "border-error bg-error/20 text-ink",
+                state === "dim" && "border-light/10 bg-light/5 text-ink/40",
               )}
             >
-              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-white/10 text-xs font-bold">{k + 1}</span>
+              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-light/10 text-xs font-bold">{k + 1}</span>
               <span>{o.text}</span>
             </button>
           );
         })}
       </div>
-      <p className="mt-4 text-center text-xs text-white/50">Keys 1–4 to answer · every 3 in a row raises your combo</p>
+      <p className="mt-4 text-center text-xs text-ink/50">Press 1 to 4 to answer. Three in a row raises your combo.</p>
     </div>
   );
 }
@@ -262,11 +262,11 @@ function Match({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; o
   return (
     <div className="arcade mx-auto max-w-4xl">
       <div className="mb-4 flex items-center justify-between">
-        <div className="text-sm font-semibold text-white/70">
+        <div className="text-sm font-semibold text-ink/70">
           {done.size}/{pairs} pairs
         </div>
-        <div className="font-display flex items-center gap-2 text-3xl tabular-nums text-white">
-          <Timer className="size-6 text-[#adc1ff]" /> {(Math.max(0, now - startAt) / 1000).toFixed(1)}s
+        <div className="font-display flex items-center gap-2 text-3xl tabular-nums text-ink">
+          <Timer className="size-6 text-accent" /> {(Math.max(0, now - startAt) / 1000).toFixed(1)}s
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
@@ -278,11 +278,11 @@ function Match({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string; o
               onClick={() => click(t)}
               disabled={isDone}
               className={cn(
-                "flex min-h-[104px] items-center justify-center rounded-2xl border p-3 text-center text-sm font-medium transition-all duration-200",
-                isDone && "scale-90 border-transparent bg-[#4ade80]/10 text-white/0 opacity-0",
-                !isDone && sel === t.key && "-translate-y-1 border-[#adc1ff] bg-[#2446d8]/40 text-white shadow-[0_0_24px_rgba(173,193,255,.35)]",
-                !isDone && miss === t.key && "arcade-shake border-[#f43f5e] bg-[#f43f5e]/20 text-white",
-                !isDone && sel !== t.key && miss !== t.key && "border-white/15 bg-white/5 text-white hover:-translate-y-0.5 hover:bg-white/10",
+                "flex min-h-[104px] items-center justify-center rounded-2xl border p-3 text-center text-sm font-medium transition duration-200",
+                isDone && "scale-90 border-transparent bg-accent/10 text-ink/0 opacity-0",
+                !isDone && sel === t.key && "-translate-y-1 border-accent bg-accent-deep/40 text-ink shadow-pop",
+                !isDone && miss === t.key && "arcade-shake border-error bg-error/20 text-ink",
+                !isDone && sel !== t.key && miss !== t.key && "border-light/15 bg-light/5 text-ink hover:-translate-y-0.5 hover:bg-light/10",
               )}
             >
               {t.text.length > 90 ? t.text.slice(0, 88) + "…" : t.text}
@@ -404,21 +404,21 @@ function Gravity({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string;
     );
 
   return (
-    <div className="arcade mx-auto flex h-full max-w-3xl flex-col text-white">
+    <div className="arcade mx-auto flex h-full max-w-3xl flex-col text-ink">
       <div className="flex items-center justify-between text-sm">
-        <button onClick={onExit} className="rounded-lg px-2 py-1 text-white/60 hover:bg-white/10 hover:text-white">
-          ← Arcade
+        <button onClick={onExit} className="rounded-lg px-2 py-1 text-ink/60 hover:bg-light/10 hover:text-ink">
+          Arcade
         </button>
         <div className="flex items-center gap-4">
           <span className="flex gap-1" aria-label={`${lives} shields left`}>
             {[0, 1, 2].map((k) => (
-              <Heart key={k} className={cn("size-4", k < lives ? "fill-[#f43f5e] text-[#f43f5e]" : "text-white/20")} />
+              <Heart key={k} className={cn("size-4", k < lives ? "fill-error text-error" : "text-ink/20")} />
             ))}
           </span>
           <span className="font-display text-2xl tabular-nums">{score.toLocaleString()}</span>
         </div>
       </div>
-      <div className={cn("gravity-sky relative mt-4 h-[46vh] min-h-[280px] overflow-hidden rounded-3xl border border-white/10", flash === "boom" && "arcade-shake")}>
+      <div className={cn("gravity-sky relative mt-4 h-[46vh] min-h-[280px] overflow-hidden rounded-3xl border border-light/10", flash === "boom" && "arcade-shake")}>
         <div
           className={cn("gravity-meteor absolute left-1/2 w-[min(90%,520px)] -translate-x-1/2 rounded-2xl px-5 py-4 text-center text-lg font-semibold", flash === "hit" && "gravity-meteor--hit")}
           style={{ top: `calc(${Math.min(100, y)}% - ${Math.min(100, y) * 0.9}px)` }}
@@ -429,8 +429,8 @@ function Gravity({ cards, deckId, onExit }: { cards: GameCard[]; deckId: string;
       </div>
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
         {options.map((o, k) => (
-          <button key={o.id} onClick={() => pick(o)} className="flex items-start gap-3 rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-left text-sm transition-all hover:-translate-y-0.5 hover:bg-white/10">
-            <span className="grid size-6 shrink-0 place-items-center rounded-md bg-white/10 text-xs font-bold">{k + 1}</span>
+          <button key={o.id} onClick={() => pick(o)} className="flex items-start gap-3 rounded-2xl border border-light/15 bg-light/5 px-4 py-3 text-left text-sm transition hover:-translate-y-0.5 hover:bg-light/10">
+            <span className="grid size-6 shrink-0 place-items-center rounded-md bg-light/10 text-xs font-bold">{k + 1}</span>
             {strip(o.back).length > 110 ? strip(o.back).slice(0, 108) + "…" : strip(o.back)}
           </button>
         ))}
@@ -496,9 +496,9 @@ function SourceHunt({ deckId, onExit }: { deckId: string; onExit: () => void }) 
   if (!data) return <Skeleton className="mx-auto h-80 max-w-3xl" />;
   if (rounds.length < 3)
     return (
-      <div className="arcade mx-auto max-w-lg py-16 text-center text-white">
+      <div className="arcade mx-auto max-w-lg py-16 text-center text-ink">
         <div className="font-display text-3xl">Not enough linked cards yet</div>
-        <p className="mt-2 text-white/70">Source Hunt needs flashcards made from your slides (generate a deck from a topic). Then each claim can point back to the slide it came from.</p>
+        <p className="mt-2 text-ink/70">Source Hunt needs flashcards made from your slides (generate a deck from a topic). Then each claim can point back to the slide it came from.</p>
         <Button className="mt-6" onClick={onExit}>
           Back to arcade
         </Button>
@@ -525,16 +525,16 @@ function SourceHunt({ deckId, onExit }: { deckId: string; onExit: () => void }) 
     );
 
   return (
-    <div className="arcade mx-auto max-w-3xl text-white">
+    <div className="arcade mx-auto max-w-3xl text-ink">
       <div className="flex items-center gap-4">
-        <button onClick={onExit} className="rounded-lg px-2 py-1 text-sm text-white/60 hover:bg-white/10 hover:text-white">
-          ← Arcade
+        <button onClick={onExit} className="rounded-lg px-2 py-1 text-sm text-ink/60 hover:bg-light/10 hover:text-ink">
+          Arcade
         </button>
-        <span className="rounded-full border border-white/20 px-3 py-1 text-sm tabular-nums">
+        <span className="rounded-full border border-light/20 px-3 py-1 text-sm tabular-nums">
           {k + 1} of {rounds.length}
         </span>
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
-          <div className="hunt-progress h-full rounded-full transition-[width] duration-200" style={{ width: `${((k + (picked !== null ? 1 : 0)) / rounds.length) * 100}%` }} />
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-light/10">
+          <div className="hunt-progress h-full rounded-full" style={{ width: `${((k + (picked !== null ? 1 : 0)) / rounds.length) * 100}%` }} />
         </div>
         <span className="font-display text-2xl tabular-nums">{score}</span>
       </div>
@@ -542,7 +542,7 @@ function SourceHunt({ deckId, onExit }: { deckId: string; onExit: () => void }) 
         <div className="flex items-start gap-4">
           <Margin state={picked === null ? "thinking" : round.options[picked].right ? "streak" : "confused"} size={64} className="hidden shrink-0 sm:block" />
           <div>
-            <div className="text-xs font-semibold uppercase tracking-widest text-[#74eefc]">Which slide supports this claim?</div>
+            <div className="text-xs font-semibold text-accent">Which slide supports this claim?</div>
             <div className="mt-2 text-xl font-semibold leading-snug">“{round.claim}”</div>
           </div>
         </div>
@@ -555,27 +555,27 @@ function SourceHunt({ deckId, onExit }: { deckId: string; onExit: () => void }) 
                 onClick={() => pick(n)}
                 disabled={picked !== null}
                 className={cn(
-                  "block w-full rounded-2xl border px-4 py-3 text-left transition-all",
-                  state === "idle" && "border-white/15 bg-white/5 hover:-translate-y-0.5 hover:border-[#74eefc]/70",
-                  state === "right" && "border-[#4ade80] bg-[#4ade80]/15",
-                  state === "wrong" && "border-[#ff879e] bg-[#ff879e]/15",
-                  state === "dim" && "border-white/10 opacity-50",
+                  "block w-full rounded-2xl border px-4 py-3 text-left transition",
+                  state === "idle" && "border-light/15 bg-light/5 hover:-translate-y-0.5 hover:border-accent/70",
+                  state === "right" && "border-accent bg-accent/15",
+                  state === "wrong" && "border-error bg-error/15",
+                  state === "dim" && "border-light/10 opacity-50",
                 )}
               >
                 <div className="flex items-center gap-2 text-sm font-semibold">
-                  <span className="grid size-6 place-items-center rounded-md bg-white/10 text-xs">{n + 1}</span>
+                  <span className="grid size-6 place-items-center rounded-md bg-light/10 text-xs">{n + 1}</span>
                   {picked !== null ? o.where : `Excerpt ${n + 1}`}
                 </div>
-                <div className="mt-1.5 text-sm text-white/80">{o.text}</div>
+                <div className="mt-1.5 text-sm text-ink/80">{o.text}</div>
               </button>
             );
           })}
         </div>
         {picked !== null && (
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-sm text-white/75">{round.options[picked].right ? "Found it." : "Not quite. The green one is the real source."}</span>
+            <span className="text-sm text-ink/75">{round.options[picked].right ? "Found it." : "Not quite. The green one is the real source."}</span>
             <div className="flex gap-2">
-              <a href={round.options.find((o) => o.right)!.href} target="_blank" rel="noreferrer" className="rounded-xl border border-white/20 px-3 py-2 text-sm hover:bg-white/10">
+              <a href={round.options.find((o) => o.right)!.href} target="_blank" rel="noreferrer" className="rounded-xl border border-light/20 px-3 py-2 text-sm hover:bg-light/10">
                 Open the source
               </a>
               <Button onClick={() => void next()}>{k + 1 < rounds.length ? "Next →" : "Finish"}</Button>
@@ -583,7 +583,7 @@ function SourceHunt({ deckId, onExit }: { deckId: string; onExit: () => void }) 
           </div>
         )}
       </div>
-      <p className="mt-4 text-center text-xs text-white/50">Keys 1–3 to pick · Enter for the next claim · no timer</p>
+      <p className="mt-4 text-center text-xs text-ink/50">Press 1 to 3 to pick, then Enter for the next claim. No timer.</p>
     </div>
   );
 }
@@ -633,14 +633,14 @@ export default function ArcadePage() {
       <section className="arcade-hero mb-6 rounded-[28px] px-6 pb-16 pt-7 sm:px-9">
         <div className="relative z-10 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-[#74eefc]">Practice</div>
+            <div className="text-xs font-semibold text-accent">Practice</div>
             <h1 className="font-display mt-1 text-5xl">
-              LectureLab <span className="text-[#ff879e]">Arcade</span>
+              LectureLab <span className="text-error">Arcade</span>
             </h1>
-            <p className="mt-2 max-w-xl text-sm text-white/80">Games made from your own flashcards and slides. Every round ends with the cards you missed, so practice turns into real review.</p>
+            <p className="mt-2 max-w-xl text-sm text-ink/80">Games made from your own flashcards and slides. Every round ends with the cards you missed, so practice turns into real review.</p>
           </div>
           {data && data.decks.length > 0 && (
-            <Select value={deckId} onChange={(e) => setDeckId(e.target.value)} aria-label="Cards to play with" className="!w-auto min-w-[220px] !border-white/20 !bg-[#101a31]/85 !text-white backdrop-blur">
+            <Select value={deckId} onChange={(e) => setDeckId(e.target.value)} aria-label="Cards to play with" className="!w-auto min-w-[220px] !border-light/20 !bg-paper-2/85 !text-ink backdrop-blur">
               <option value="">Mix from all my decks</option>
               {data.decks.map((d) => (
                 <option key={d.id} value={d.id} disabled={d.n < 4}>
@@ -667,23 +667,23 @@ export default function ArcadePage() {
               { id: "truths", title: "Two Truths and a Trap", emoji: "idea", blurb: "Three statements from your cards. One quietly swaps in the wrong meaning. Spot the trap.", tag: "6 rounds · no timer" },
               { id: "confidence", title: "Confidence Check", emoji: "brain", blurb: "Answer, then say how sure you were. Confidently wrong answers come back tomorrow.", tag: "10 cards · honest scoring" },
               { id: "timeline", title: "Timeline Shuffle", emoji: "calendar", blurb: "Put five topics back in the order your course teaches them. Arrow keys work too.", tag: "Course order" },
-              { id: "boss", title: "Boss Round", emoji: "fire", blurb: "Your exam as a boss with 8 HP. Right answers hit; misses come back as rematches. No timer.", tag: "Unlocks at level 7" },
+              { id: "boss", title: "Boss Round", emoji: "fire", blurb: "Your exam as a boss with 8 HP. Right answers hit; misses come back as rematches. No timer.", tag: "Opens at level 7" },
               { id: "showdown", title: "Study Showdown", emoji: "trophy", blurb: "Host a live quiz on your Wi-Fi. Friends join from their own browser with a link or QR code.", tag: "Play with friends" },
-              { id: "gravity", title: "Gravity", emoji: "rocket", blurb: "Questions fall from the sky. Pick the answer (keys 1–4) before they land. It gets faster.", tag: "Unlocks at level 3" },
+              { id: "gravity", title: "Gravity", emoji: "rocket", blurb: "Questions fall from the sky. Pick the answer (keys 1 to 4) before they land. It gets faster.", tag: "Opens at level 3" },
             ] as const
           ).map((g) => {
             const locked = (g.id === "gravity" && !unlocked(level, "gravity")) || (g.id === "boss" && !unlocked(level, "boss"));
             return (
-            <button key={g.id} disabled={locked} onClick={() => setGame(g.id)} className={cn("arcade-card group relative overflow-hidden rounded-3xl p-7 text-left text-white transition-transform", locked ? "cursor-not-allowed opacity-60 grayscale-[.4]" : "hover:-translate-y-1")}>
+            <button key={g.id} disabled={locked} onClick={() => setGame(g.id)} className={cn("arcade-card group relative overflow-hidden rounded-3xl p-7 text-left text-ink transition-transform", locked ? "cursor-not-allowed opacity-60 grayscale-[.4]" : "hover:-translate-y-1")}>
               <div className="relative flex items-start justify-between">
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-widest text-[#adc1ff]">{g.tag}</div>
-                  <div className="font-display mt-1 text-5xl">{g.title}</div>
+                  <div className="text-xs font-semibold text-accent">{g.tag}</div>
+                  <div className="font-display mt-1 text-[34px] leading-[1.05]">{g.title}</div>
                 </div>
                 <Emoji name={g.emoji} size={64} className="transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110" />
               </div>
-              <p className="relative mt-4 max-w-sm text-sm text-white/75">{g.blurb}</p>
-              <div className="relative mt-6 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#131c33]">
+              <p className="relative mt-4 max-w-sm text-sm text-ink/75">{g.blurb}</p>
+              <div className="relative mt-6 inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-ink">
                 {locked ? (
                   <>
                     <Lock className="size-4" /> Reach level {g.id === "boss" ? 7 : 3}

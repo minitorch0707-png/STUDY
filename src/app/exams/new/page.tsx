@@ -104,7 +104,7 @@ function NewExamInner() {
                     <MasteryBadge m={t.mastery} />
                   </label>
                 ))}
-                {course && !course.topics.length && <p className="p-3 text-sm text-muted">No topics yet — upload lecture material to this course first.</p>}
+                {course && !course.topics.length && <p className="p-3 text-sm text-muted">No topics yet, upload lecture material to this course first.</p>}
               </div>
             </div>
             <div>
@@ -135,9 +135,9 @@ function NewExamInner() {
               </Field>
               <Field label="Difficulty" htmlFor="ex-diff">
                 <Select id="ex-diff" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
-                  <option value="easy">Easy — recall</option>
-                  <option value="medium">Medium — understanding</option>
-                  <option value="hard">Hard — application</option>
+                  <option value="easy">Easy: recall</option>
+                  <option value="medium">Medium: understanding</option>
+                  <option value="hard">Hard: application</option>
                   <option value="mixed">Mixed</option>
                 </Select>
               </Field>
@@ -182,7 +182,7 @@ function NewExamInner() {
           <Button size="lg" className="w-full" onClick={create} loading={busy} disabled={!aiReady || !courseId || !types.length || !course?.topics.length}>
             Create exam
           </Button>
-          <p className="text-center text-xs text-muted">Writing {count} questions locally takes roughly {estimate}–{estimate * 2} min on a laptop. You can leave this page.</p>
+          <p className="text-center text-xs text-muted">Writing {count} questions locally takes roughly {estimate} to {estimate * 2} min on a laptop. You can leave this page.</p>
         </div>
       </div>
     </div>

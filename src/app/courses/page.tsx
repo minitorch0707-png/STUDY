@@ -80,12 +80,12 @@ function CoursesInner() {
             const col = courseColor(c.color);
             return (
               <Link key={c.id} href={`/courses/${c.id}`} className="group">
-                <Card className="h-full overflow-hidden transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-pop">
-                  <div className={`h-20 bg-gradient-to-br ${col.gradient} relative`}>
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(255,255,255,0.35),transparent_50%)]" />
-                    {c.code && <span className="absolute left-4 top-3 rounded-md bg-white/20 px-2 py-0.5 text-xs font-semibold text-white backdrop-blur">{c.code}</span>}
+                <Card className="h-full overflow-hidden transition duration-200 group-hover:-translate-y-0.5 group-hover:shadow-pop">
+                  <div className="relative flex h-14 items-center gap-2 border-b border-border px-4">
+                    <span className={`size-2.5 rounded-full ${col.dot}`} aria-hidden />
+                    {c.code && <span className="text-[13px] font-medium text-text-2">{c.code}</span>}
                     {c.processing > 0 && (
-                      <span className="absolute right-3 top-3 flex items-center gap-1 rounded-md bg-black/25 px-2 py-0.5 text-[11px] text-white">
+                      <span className="ml-auto flex items-center gap-1 text-[12px] text-muted">
                         <Loader2 className="size-3 animate-spin" /> Processing
                       </span>
                     )}

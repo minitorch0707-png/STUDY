@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/bricolage-grotesque/opsz.css";
+import "@fontsource-variable/wix-madefor-display/index.css";
+import "@fontsource-variable/wix-madefor-text/index.css";
 import "./globals.css";
 import { AppShell } from "@/components/shell";
 import { ToastProvider } from "@/components/overlay";
@@ -9,18 +10,18 @@ import { UpgradeDialog } from "@/components/pro";
 export const metadata: Metadata = {
   icons: { icon: "/brand/mark.svg", apple: "/brand/mark.png" },
   title: { default: "LectureLab", template: "%s · LectureLab" },
-  description: "Turn your lectures into lessons, practice exams and flashcards — with a private, local AI tutor.",
+  description: "Turn your lectures into lessons, practice exams and flashcards, with a private, local AI tutor.",
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f5ef" },
-    { media: "(prefers-color-scheme: dark)", color: "#131c33" },
+    { media: "(prefers-color-scheme: light)", color: "#1b1d26" },
+    { media: "(prefers-color-scheme: dark)", color: "#1b1d26" },
   ],
 };
 
 // Applies the saved theme before first paint (prevents a white flash in dark mode).
-const themeScript = `try{var t=localStorage.getItem('ll-theme')||'system';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);var l=localStorage.getItem('ll-look');if(l==='neon'||l==='aurora'){d=true;document.documentElement.classList.add('look-'+l)}if(localStorage.getItem('ll-contrast')==='1')document.documentElement.classList.add('high-contrast');if(localStorage.getItem('ll-shades')==='1')document.documentElement.classList.add('margin-shades');if(d)document.documentElement.classList.add('dark')}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem('ll-theme')||'dark';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);var l=localStorage.getItem('ll-look');if(l==='neon'||l==='aurora'){d=true;document.documentElement.classList.add('look-'+l)}if(localStorage.getItem('ll-contrast')==='1')document.documentElement.classList.add('high-contrast');if(localStorage.getItem('ll-shades')==='1')document.documentElement.classList.add('margin-shades');if(d)document.documentElement.classList.add('dark')}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -88,11 +88,11 @@ function ItemRow({ it, onChange, courseId }: { it: Item; onChange: () => void; c
       {show && it.feedback && (
         <div className="mt-2 grid gap-3 rounded-xl bg-surface-2 p-3 text-sm sm:grid-cols-2">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wide text-success">What went well</div>
+            <div className="text-xs font-semibold text-success">What went well</div>
             <ul className="mt-1 list-disc space-y-0.5 pl-4">{it.feedback.strengths.map((s) => <li key={s}>{s}</li>)}</ul>
           </div>
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wide text-warning">To improve</div>
+            <div className="text-xs font-semibold text-warning">To improve</div>
             <ul className="mt-1 list-disc space-y-0.5 pl-4">{it.feedback.improve.map((s) => <li key={s}>{s}</li>)}</ul>
           </div>
           {it.feedback.quotes.length > 0 && (

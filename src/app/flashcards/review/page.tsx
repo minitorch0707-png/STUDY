@@ -169,7 +169,7 @@ function Review() {
                     <span className="flex items-center gap-1.5">
                       <CourseDot color={card.course_color} className="size-2" /> {card.deck_title}
                     </span>
-                    <span className="font-medium uppercase tracking-wider">{back ? "Answer" : card.state === "new" ? "New card" : "Question"}</span>
+                    <span className="font-medium ">{back ? "Answer" : card.state === "new" ? "New card" : "Question"}</span>
                   </div>
                   <div className="flex flex-1 items-center justify-center overflow-y-auto py-4 text-center">
                     {parseOcclusion(card.occlusion) ? (

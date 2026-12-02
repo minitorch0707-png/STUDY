@@ -93,7 +93,7 @@ function Models({ settings, save }: { settings: Settings; save: (p: Partial<Sett
       <Card>
         <CardHeader
           title="Local AI engine"
-          subtitle={settings.aiProvider === "ollama" ? "Ollama runs open-weight models privately on your computer — no API costs, nothing leaves your machine." : "Using an OpenAI-compatible server"}
+          subtitle={settings.aiProvider === "ollama" ? "Ollama runs open-weight models privately on your computer, no API costs, nothing leaves your machine." : "Using an OpenAI-compatible server"}
           icon={<Cpu className="size-4" />}
           action={
             <Button variant="ghost" size="sm" onClick={reload} icon={<RefreshCw className="size-3.5" />}>
@@ -102,9 +102,9 @@ function Models({ settings, save }: { settings: Settings; save: (p: Partial<Sett
           }
         />
         <div className="divide-y divide-border px-5 pb-3 pt-2">
-          <StatusRow label="Engine" ok={st.reachable} detail={st.reachable ? `${st.provider === "ollama" ? "Ollama" : "Server"} ${st.version ?? ""} — running` : st.error ?? "Not reachable"} />
-          <StatusRow label="Chat model" ok={st.reachable ? st.chatModel.installed : null} detail={`${st.chatModel.name}${st.chatModel.installed ? "" : " — not installed"}`} />
-          <StatusRow label="Embedding model" ok={st.reachable ? st.embeddingModel.installed : null} detail={`${st.embeddingModel.name}${st.embeddingModel.installed ? "" : " — not installed (keyword search still works)"}`} />
+          <StatusRow label="Engine" ok={st.reachable} detail={st.reachable ? `${st.provider === "ollama" ? "Ollama" : "Server"} ${st.version ?? ""}, running` : st.error ?? "Not reachable"} />
+          <StatusRow label="Chat model" ok={st.reachable ? st.chatModel.installed : null} detail={`${st.chatModel.name}${st.chatModel.installed ? "" : ", not installed"}`} />
+          <StatusRow label="Embedding model" ok={st.reachable ? st.embeddingModel.installed : null} detail={`${st.embeddingModel.name}${st.embeddingModel.installed ? "" : ", not installed (keyword search still works)"}`} />
           <StatusRow label="Vision model" ok={st.visionModel ? st.visionModel.installed : null} detail={st.visionModel ? st.visionModel.name : "Off (optional)"} />
         </div>
         {!st.reachable && settings.aiProvider === "ollama" && (
@@ -112,7 +112,7 @@ function Models({ settings, save }: { settings: Settings; save: (p: Partial<Sett
             <InfoNote tone="warning">
               <b>The AI isn&apos;t set up yet.</b> LectureLab can install everything for you in one click (free, runs on this computer).
               <div className="mt-2">
-                <Link href="/setup" className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-[13px] font-medium text-white hover:bg-primary-hover">
+                <Link href="/setup" className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-[13px] font-medium text-ink hover:bg-primary-hover">
                   Set up automatically
                 </Link>
               </div>
@@ -302,7 +302,7 @@ function Advanced({ settings, save }: { settings: Settings; save: (p: Record<str
   useEffect(() => setV({ ...settings, openaiApiKey: "" }), [settings]);
   return (
     <Card>
-      <CardHeader title="Advanced AI settings" subtitle="Sensible defaults are already set — change these only if you need to." icon={<Cpu className="size-4" />} />
+      <CardHeader title="Advanced AI settings" subtitle="Sensible defaults are already set, change these only if you need to." icon={<Cpu className="size-4" />} />
       <form
         className="grid gap-4 p-5 pt-4 sm:grid-cols-2"
         onSubmit={async (e) => {
@@ -350,7 +350,7 @@ function Advanced({ settings, save }: { settings: Settings; save: (p: Record<str
         <Field label="Embedding model" htmlFor="s-emb" hint="Changing this re-indexes files when you click Re-analyse.">
           <Input id="s-emb" value={v.embeddingModel} onChange={(e) => setV({ ...v, embeddingModel: e.target.value })} />
         </Field>
-        <Field label="Vision model (optional)" htmlFor="s-vis" hint="e.g. gemma3:4b — leave blank to turn off">
+        <Field label="Vision model (optional)" htmlFor="s-vis" hint="e.g. gemma3:4b, leave blank to turn off">
           <Input id="s-vis" value={v.visionModel} onChange={(e) => setV({ ...v, visionModel: e.target.value })} />
         </Field>
         <Field label={`Creativity (temperature): ${Number(v.temperature).toFixed(1)}`} htmlFor="s-temp" hint="Lower = more precise and consistent.">
@@ -369,25 +369,25 @@ function Advanced({ settings, save }: { settings: Settings; save: (p: Record<str
           <label className="flex items-start gap-2.5 text-sm">
             <input type="checkbox" checked={v.autoNotes} onChange={(e) => setV({ ...v, autoNotes: e.target.checked })} className="mt-0.5 size-4 accent-[var(--primary)]" />
             <span>
-              <b>Turn tutor conversations into notes automatically</b> <span className="text-muted">— about a minute after you stop chatting, your topic notes are updated.</span>
+              <b>Turn tutor conversations into notes automatically</b> <span className="text-muted">: about a minute after you stop chatting, your topic notes are updated.</span>
             </span>
           </label>
           <label className="flex items-start gap-2.5 text-sm">
             <input type="checkbox" checked={v.replyLength !== "detailed"} onChange={(e) => setV({ ...v, replyLength: e.target.checked ? "quick" : "detailed" })} className="mt-0.5 size-4 accent-[var(--primary)]" />
             <span>
-              <b>Quick replies</b> <span className="text-muted">— short tutor answers and lessons that arrive much faster. Turn off for longer, more detailed explanations.</span>
+              <b>Quick replies</b> <span className="text-muted">: short tutor answers and lessons that arrive much faster. Turn off for longer, more detailed explanations.</span>
             </span>
           </label>
           <label className="flex items-start gap-2.5 text-sm">
             <input type="checkbox" checked={v.thinking} onChange={(e) => setV({ ...v, thinking: e.target.checked })} className="mt-0.5 size-4 accent-[var(--primary)]" />
             <span>
-              <b>Thinking mode for tutor answers</b> <span className="text-muted">— the model reasons before answering (only some models, e.g. qwen3:4b). Sometimes better, always much slower.</span>
+              <b>Thinking mode for tutor answers</b> <span className="text-muted">: the model reasons before answering (only some models, e.g. qwen3:4b). Sometimes better, always much slower.</span>
             </span>
           </label>
           <label className="flex items-start gap-2.5 text-sm">
             <input type="checkbox" checked={v.describeImages} onChange={(e) => setV({ ...v, describeImages: e.target.checked })} className="mt-0.5 size-4 accent-[var(--primary)]" />
             <span>
-              <b>Describe slide images with the vision model</b> <span className="text-muted">— reads diagrams and charts in PowerPoint and Word files during upload. Slower uploads.</span>
+              <b>Describe slide images with the vision model</b> <span className="text-muted">: reads diagrams and charts in PowerPoint and Word files during upload. Slower uploads.</span>
             </span>
           </label>
         </div>
@@ -403,7 +403,7 @@ function Integrations({ settings, save }: { settings: Settings; save: (p: Record
   const [key, setKey] = useState("");
   return (
     <Card id="integrations">
-      <CardHeader title="YouTube videos" subtitle="Optional — find real educational videos for each topic" icon={<Youtube className="size-4" />} />
+      <CardHeader title="YouTube videos" subtitle="Optional, find real educational videos for each topic" icon={<Youtube className="size-4" />} />
       <div className="space-y-3 p-5 pt-4">
         <div className="flex items-center gap-2 text-sm">
           {settings.youtubeApiKeySet ? (
@@ -412,7 +412,7 @@ function Integrations({ settings, save }: { settings: Settings; save: (p: Record
             </>
           ) : (
             <>
-              <KeyRound className="size-4 text-muted" /> No key yet — encyclopedia explainers (Wikipedia) still work without one
+              <KeyRound className="size-4 text-muted" /> No key yet, encyclopedia explainers (Wikipedia) still work without one
             </>
           )}
         </div>
@@ -464,8 +464,8 @@ function ProSection() {
               The free plan includes everything for {data.freeCourseLimit} courses. {data.proName} ({data.price}) adds: {data.features.join(" · ")}.
             </p>
             {data.buyUrl && (
-              <a href={data.buyUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover">
-                Get {data.proName} — {data.price}
+              <a href={data.buyUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-medium text-ink hover:bg-primary-hover">
+                Get {data.proName}: {data.price}
               </a>
             )}
           </>
@@ -499,7 +499,7 @@ function HelpSection() {
             try {
               const d = await api("/api/diagnostics");
               await navigator.clipboard.writeText("LectureLab diagnostics\n```json\n" + JSON.stringify(d, null, 2) + "\n```");
-              toast("Diagnostics copied — paste them where you're asking for help");
+              toast("Diagnostics copied, paste them where you're asking for help");
             } catch (e) {
               toast(`Couldn't copy: ${(e as Error).message}`, "error");
             } finally {
@@ -596,7 +596,7 @@ export default function SettingsPage() {
                         <th className="py-1 pr-4 font-medium">Task</th>
                         <th className="py-1 pr-4 font-medium">Runs</th>
                         <th className="py-1 pr-4 font-medium">Avg time</th>
-                        <th className="py-1 font-medium">Ratings 👍/👎</th>
+                        <th className="py-1 font-medium">Ratings (good / bad)</th>
                       </tr>
                     </thead>
                     <tbody>

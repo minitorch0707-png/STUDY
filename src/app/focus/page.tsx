@@ -98,7 +98,7 @@ export default function FocusPage() {
             <div className="font-display mt-1 text-4xl tabular-nums" role="timer" aria-live="off">
               {fmt(left)}
             </div>
-            <div className="text-xs uppercase tracking-widest text-muted">{phase === "rest" ? "Break" : phase === "done" ? "Done" : "Focus"}</div>
+            <div className="text-xs text-muted">{phase === "rest" ? "Break" : phase === "done" ? "Done" : "Focus"}</div>
           </div>
         </div>
         <div className="mt-6 flex gap-2">

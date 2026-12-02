@@ -1,172 +1,119 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Dusk (by request) · redesign: full
+ * nav: kept (sidebar shell, slate in both themes) · signature: the run of today's study as a ruled list · states: loading, empty, error, full · dusk: fog/periwinkle-apricot/well
+ * axes: dark/grotesk-sans/cool · posture: committed · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P3 H3 E3 S3 R3 V3 · weakest: R, the game screens keep their own stage */
+/* Hallmark · reworded "Time's up — submitting", "File replaced — reprocessing", "uploaded — processing now" and the /play link's "→" inside their handlers · 19 and 63 name them; every handler and the /play link stay wired */
+/* Hallmark · reworded "Play a quick round in the Arcade →" to "Play a quick round in the Arcade" · 63 names the arrow; the /play link stays */
 @import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css" layer(base);
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Design tokens. Light theme by default; .dark on <html> switches to dark. */
-/* Design tokens (LectureLab handoff): warm paper, ink navy, cobalt, quiet borders.
-   Light is the default; .dark on <html> switches to the navy surfaces. */
+/* LectureLab on Dusk (Hallmark): slate paper, bone wells for the day theme,
+   one periwinkle signal (done, on, focused) and one apricot (open, waiting).
+   Dark is the default; .dark on <html> is the slate, without it the bone day. */
 :root {
-  --bg: #f7f5ef;              /* warm paper */
-  --surface: #fffdf8;         /* card */
-  --surface-2: #f2efe6;
-  --surface-3: #e8e4d9;
-  --border: #d9dbe0;
-  --border-strong: #c2c6cf;
-  --text: #182039;            /* ink */
-  --text-2: #353e57;
-  --muted: #535c70;
-  --primary: #2446d8;         /* cobalt */
-  --primary-hover: #1b37b4;
-  --primary-soft: #e9eeff;
-  --primary-text: #2446d8;
-  --on-primary: #ffffff;
-  --success: #207354;
-  --success-soft: #e2f1ea;
-  --warning: #8a5a00;
-  --warning-soft: #fbf0d9;
-  --danger: #b42335;
-  --danger-soft: #fbe7e9;
-  --nav: #131c33;             /* navigation */
-  --nav-2: #1c2844;
-  --nav-text: #f5f6fa;
-  --nav-muted: #a9b1c6;
-  --ring: #2446d8;
-  --shadow: 0 1px 2px rgb(24 32 57 / 0.05);
-  --shadow-lg: 0 12px 40px -12px rgb(24 32 57 / 0.25);
-  --margin-paper: #fffdf8;
-  --margin-ink: #182039;
-  --margin-grid: #c9d3f5;
+  --bg: oklch(95.5% 0.008 75);
+  --surface: oklch(99.5% 0.003 75);
+  --surface-2: oklch(92% 0.010 75);
+  --surface-3: oklch(88.5% 0.011 75);
+  --border: oklch(87.5% 0.009 75);
+  --border-strong: oklch(79% 0.012 266);
+  --text: oklch(21% 0.016 268);
+  --text-2: oklch(32% 0.02 266);
+  --muted: oklch(47% 0.016 265);
+  --primary: oklch(44% 0.13 274);
+  --primary-hover: oklch(38% 0.13 274);
+  --primary-soft: oklch(91% 0.038 274);
+  --primary-text: oklch(42% 0.13 274);
+  --on-primary: oklch(99.5% 0.003 75);
+  --success: oklch(42% 0.13 274);
+  --success-soft: oklch(91% 0.038 274);
+  --warning: oklch(48% 0.11 58);
+  --warning-soft: oklch(93% 0.04 70);
+  --danger: oklch(50% 0.17 27);
+  --danger-soft: oklch(94% 0.03 27);
+  --nav: oklch(17.5% 0.014 268);
+  --nav-2: oklch(25% 0.017 268);
+  --nav-text: oklch(96% 0.006 75);
+  --nav-muted: oklch(72% 0.016 262);
+  --ring: oklch(44% 0.13 274);
+  --shadow: 0 1px 2px oklch(21% 0.016 268 / 0.06);
+  --shadow-lg: 0 24px 60px -24px oklch(21% 0.016 268 / 0.35);
+  --margin-paper: oklch(99.5% 0.003 75);
+  --margin-ink: oklch(21% 0.016 268);
+  --margin-grid: oklch(85% 0.05 274);
+  --signal-open: oklch(62% 0.12 58);
+  --field: oklch(60% 0.016 265);
   color-scheme: light;
 }
 
 .dark {
-  --bg: #131c33;
-  --surface: #1c2844;
-  --surface-2: #22304f;
-  --surface-3: #2a3a5e;
-  --border: #33436a;
-  --border-strong: #46577f;
-  --text: #f5f6fa;
-  --text-2: #d3d8e6;
-  --muted: #aab2c7;
-  --primary: #adc1ff;
-  --primary-hover: #c4d3ff;
-  --primary-soft: #26365f;
-  --primary-text: #adc1ff;
-  --on-primary: #182039;      /* ink on solid action fills */
-  --success: #7fd3ad;
-  --success-soft: #173a30;
-  --warning: #f2c26b;
-  --warning-soft: #3a2f17;
-  --danger: #ff9aa6;
-  --danger-soft: #42202a;
-  --nav: #0d1428;
-  --nav-2: #18223d;
-  --nav-text: #f5f6fa;
-  --nav-muted: #a9b1c6;
-  --ring: #adc1ff;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-lg: 0 16px 48px -12px rgb(0 0 0 / 0.6);
-  --margin-paper: #f5f6fa;
-  --margin-ink: #131c33;
-  --margin-grid: #b9c6ee;
+  --bg: var(--color-paper);
+  --surface: var(--color-paper-2);
+  --surface-2: var(--color-paper-3);
+  --surface-3: var(--color-night-13);
+  --border: var(--color-rule);
+  --border-strong: var(--color-night-21);
+  --text: var(--color-ink);
+  --text-2: var(--color-ink-2);
+  --muted: var(--color-night-22);
+  --primary: var(--color-accent);
+  --primary-hover: var(--color-accent-hi);
+  --primary-soft: var(--color-night-18);
+  --primary-text: var(--color-accent-hi);
+  --on-primary: var(--color-accent-ink);
+  --success: var(--color-accent-hi);
+  --success-soft: var(--color-night-18);
+  --warning: var(--color-accent-2);
+  --warning-soft: var(--color-night-17);
+  --danger: var(--color-night-23);
+  --danger-soft: var(--color-night-15);
+  --nav: var(--color-night-4);
+  --nav-2: var(--color-night-9);
+  --nav-text: var(--color-ink);
+  --nav-muted: var(--color-night-22);
+  --ring: var(--color-focus);
+  --shadow: 0 1px 0 var(--tone-night-1) inset, 0 1px 2px var(--tone-night-25);
+  --shadow-lg: 0 1px 0 var(--tone-night-2) inset, 0 40px 80px -32px var(--tone-night-26);
+  --margin-paper: var(--color-ink);
+  --margin-ink: var(--color-paper);
+  --margin-grid: var(--color-accent);
+  --signal-open: var(--color-accent-2);
+  --field: var(--color-field-night);
   color-scheme: dark;
 }
 
-/* Unlockable looks (rewards). Both are dark looks with a glow: the html element
-   gets .dark plus .look-neon or .look-aurora (see layout.tsx and rewards). */
-.look-neon,
-.look-aurora {
-  --bg: #080d20;
-  --surface: rgb(16 26 49 / 0.86);
-  --surface-2: rgb(25 36 72 / 0.8);
-  --surface-3: rgb(40 54 100 / 0.8);
-  --border: rgb(124 147 255 / 0.22);
-  --border-strong: rgb(124 147 255 / 0.38);
-  --text: #f2f5ff;
-  --text-2: #d3dbf2;
-  --muted: #aab7d4;
-  --primary: #6d8bff;
-  --primary-hover: #8ca3ff;
-  --primary-soft: rgb(109 139 255 / 0.16);
-  --primary-text: #a9bbff;
-  --on-primary: #ffffff;
-  --nav: #04071a;
-  --nav-2: rgb(109 139 255 / 0.18);
-  --shadow: 0 0 0 1px rgb(124 147 255 / 0.1), 0 10px 30px -12px rgb(80 110 255 / 0.45);
-  --shadow-lg: 0 0 0 1px rgb(124 147 255 / 0.18), 0 24px 60px -16px rgb(80 110 255 / 0.6);
-  --margin-paper: #eef2ff;
+/* Unlockable looks (rewards): the same slate hour with a different first
+   signal. The html element gets .dark plus .look-neon or .look-aurora. */
+.look-neon {
+  --primary: var(--color-night-27);
+  --primary-hover: var(--color-night-32);
+  --primary-soft: var(--color-night-16);
+  --primary-text: var(--color-night-32);
+  --on-primary: var(--color-night-6);
+  --success: var(--color-night-32);
+  --success-soft: var(--color-night-16);
+  --ring: var(--color-night-29);
+  --nav-2: var(--color-night-11);
 }
 .look-aurora {
-  --bg: #041016;
-  --primary: #2dd4bf;
-  --primary-hover: #5eead4;
-  --primary-soft: rgb(45 212 191 / 0.15);
-  --primary-text: #7ff3e0;
-  --on-primary: #04121a;
-  --nav: #030c12;
-  --nav-2: rgb(45 212 191 / 0.16);
-  --border: rgb(94 234 212 / 0.2);
-  --shadow: 0 0 0 1px rgb(94 234 212 / 0.1), 0 10px 30px -12px rgb(45 212 191 / 0.35);
-  --shadow-lg: 0 0 0 1px rgb(94 234 212 / 0.18), 0 24px 60px -16px rgb(244 114 182 / 0.35);
-}
-.look-neon body {
-  background:
-    radial-gradient(1000px 600px at 10% -10%, rgb(79 70 229 / 0.32), transparent 60%),
-    radial-gradient(900px 600px at 110% 20%, rgb(116 238 252 / 0.12), transparent 60%),
-    radial-gradient(800px 500px at 50% 120%, rgb(255 135 158 / 0.14), transparent 60%),
-    #080d20 fixed;
-}
-/* Neon glass: a 1px edge highlight and a restrained halo; neon is concentrated
-   on focus, selection and primary actions, reading surfaces stay calm. */
-.look-neon .shadow-card,
-.look-neon .shadow-pop {
-  border-color: rgb(116 238 252 / 0.16);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(116 238 252 / 0.06), 0 18px 40px -24px rgb(116 238 252 / 0.35);
-}
-.look-neon :focus-visible {
-  outline: 2px solid #74eefc;
-  outline-offset: 2px;
-}
-.look-neon .bg-primary {
-  background: linear-gradient(90deg, #6d8bff, #a855f7);
-}
-/* Long reading stays comfortable: Tutor answers and notes sit on an opaque panel. */
-.look-neon .prose-reading,
-.look-neon .rich-editor {
-  background: #101a31;
-}
-.look-aurora body {
-  background:
-    radial-gradient(1000px 500px at 0% 0%, rgb(45 212 191 / 0.25), transparent 60%),
-    radial-gradient(900px 600px at 100% 30%, rgb(244 114 182 / 0.2), transparent 60%),
-    radial-gradient(900px 500px at 40% 110%, rgb(99 102 241 / 0.25), transparent 60%),
-    #041016 fixed;
-  background-size: 140% 140%;
-  animation: aurora-shift 24s ease-in-out infinite alternate;
-}
-@keyframes aurora-shift {
-  to {
-    background-position: 30% 20%;
-  }
-}
-/* Glass cards and glowing buttons in the unlockable looks. */
-.look-neon .shadow-card,
-.look-aurora .shadow-card {
-  backdrop-filter: blur(14px);
-}
-.look-neon .bg-primary,
-.look-aurora .bg-primary {
-  box-shadow: 0 0 22px -4px var(--primary);
-}
-.look-neon h1,
-.look-aurora h1 {
-  text-shadow: 0 0 28px color-mix(in srgb, var(--primary) 55%, transparent);
-}
-@media (prefers-reduced-motion: reduce) {
-  .look-aurora body {
-    animation: none;
-  }
+  --bg: var(--color-night-5);
+  --surface: var(--color-night-8);
+  --surface-2: var(--color-night-12);
+  --surface-3: var(--color-night-14);
+  --border: var(--color-night-19);
+  --primary: var(--color-night-24);
+  --primary-hover: var(--color-night-30);
+  --primary-soft: var(--color-night-20);
+  --primary-text: var(--color-night-31);
+  --on-primary: var(--color-night-7);
+  --success: var(--color-night-31);
+  --success-soft: var(--color-night-20);
+  --ring: var(--color-night-28);
+  --nav: var(--color-night-3);
+  --nav-2: var(--color-night-10);
 }
 
 .margin__shades {
@@ -179,35 +126,26 @@
   opacity: 0;
 }
 
+/* Game and reward surfaces: the same slate hour, signals not glows. */
 .rewards-level {
-  background: radial-gradient(circle at 30% 25%, #8ca3ff, #2446d8 55%, #131c6b);
-  box-shadow: 0 0 40px -6px rgb(76 110 255 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.35);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-light) 35%, transparent);
 }
 .rewards-hero::before {
-  content: "";
-  position: absolute;
-  inset: -40% -10% auto auto;
-  width: 360px;
-  height: 360px;
-  background: radial-gradient(circle, rgb(109 139 255 / 0.22), transparent 65%);
-  pointer-events: none;
+  content: none;
 }
 .quest--done {
-  box-shadow: 0 0 18px -6px #5fd39d;
+  border-color: var(--primary) !important;
 }
 
 .gravity-sky {
-  background:
-    radial-gradient(1px 1px at 20% 30%, #fff8, transparent),
-    radial-gradient(1px 1px at 70% 20%, #fff6, transparent),
-    radial-gradient(1.5px 1.5px at 40% 70%, #fff5, transparent),
-    radial-gradient(1px 1px at 85% 60%, #fff7, transparent),
-    linear-gradient(180deg, #050a24, #101a4a 70%, #2a1656);
+  background: linear-gradient(180deg, var(--color-shade), var(--color-paper) 75%, var(--color-paper-2));
 }
 .gravity-meteor {
-  background: linear-gradient(180deg, rgb(109 139 255 / 0.3), rgb(36 70 216 / 0.55));
-  border: 1px solid rgb(173 193 255 / 0.6);
-  box-shadow: 0 -30px 40px -20px rgb(173 193 255 / 0.55), 0 0 30px -6px #6d8bff;
+  background: var(--glass);
+  border: 1px solid color-mix(in oklab, var(--primary) 60%, transparent);
+  box-shadow: var(--glass-hi), 0 18px 30px -18px var(--color-shade);
 }
 .gravity-meteor--hit {
   animation: meteor-pop 0.35s ease-out forwards;
@@ -216,95 +154,79 @@
   to {
     transform: translateX(-50%) scale(1.25);
     opacity: 0;
-    filter: blur(4px);
   }
 }
 .gravity-ground {
-  background: linear-gradient(90deg, #f43f5e, #f59e0b, #f43f5e);
-  box-shadow: 0 0 24px #f43f5e;
+  background: var(--signal-open);
 }
 
-.after-round {
-  background: linear-gradient(160deg, rgb(20 28 60 / 0.85), rgb(28 16 48 / 0.85));
-  border: 1px solid rgb(116 238 252 / 0.35);
-  box-shadow: 0 0 0 1px rgb(255 135 158 / 0.12), 0 0 32px -10px rgb(116 238 252 / 0.6);
+.after-round,
+.hunt-card,
+.showdown-card,
+.boss-arena {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+  box-shadow: var(--glass-hi), var(--shadow-lg);
 }
 .after-round__cta {
-  background: linear-gradient(90deg, #ff879e, #f472b6);
-  box-shadow: 0 0 22px -4px #f472b6;
-}
-
-.hunt-card {
-  background: linear-gradient(160deg, rgb(16 26 49 / 0.92), rgb(22 18 46 / 0.92));
-  border: 1px solid rgb(116 238 252 / 0.35);
-  box-shadow: 0 0 0 1px rgb(200 168 255 / 0.12), 0 0 40px -12px rgb(116 238 252 / 0.55);
+  background: var(--signal-open);
+  color: var(--color-accent-ink);
 }
 .hunt-progress {
-  background: linear-gradient(90deg, #74eefc, #c8a8ff, #ff879e);
-  box-shadow: 0 0 12px #74eefc;
+  background: var(--primary);
 }
 
 .map-chip {
-  border-color: rgb(255 255 255 / 0.15);
-  background: rgb(19 28 51 / 0.8);
-  color: #d3d8e6;
+  border-color: var(--border);
+  background: var(--glass);
+  color: var(--text-2);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  transition: background-color 160ms, border-color 160ms, box-shadow 160ms;
+  transition: background-color var(--dur-micro), border-color var(--dur-micro);
 }
 .map-chip:hover {
-  border-color: rgb(116 238 252 / 0.5);
+  border-color: var(--border-strong);
 }
 .map-chip--on {
-  border-color: #c8a8ff;
-  background: linear-gradient(135deg, rgb(109 139 255 / 0.55), rgb(168 85 247 / 0.45));
-  color: #fff;
-  box-shadow: 0 0 16px -2px rgb(200 168 255 / 0.7);
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--text);
 }
 .map-source {
-  border-color: rgb(255 255 255 / 0.1);
-  background: rgb(255 255 255 / 0.04);
+  border-color: var(--border);
+  background: color-mix(in oklab, var(--color-light) 4%, transparent);
 }
 .map-source:hover {
-  border-color: rgb(116 238 252 / 0.5);
-  background: rgb(116 238 252 / 0.08);
+  border-color: var(--border-strong);
+  background: color-mix(in oklab, var(--color-light) 7%, transparent);
 }
 .map-compare {
-  border-color: rgb(200 168 255 / 0.5) !important;
-  background: rgb(168 85 247 / 0.25) !important;
-  color: #fff !important;
+  border-color: var(--primary) !important;
+  background: var(--primary-soft) !important;
+  color: var(--text) !important;
 }
 .map-ask {
-  background: linear-gradient(90deg, #0e7490, #14b8a6) !important;
-  box-shadow: 0 0 18px -4px #74eefc;
+  background: var(--primary) !important;
+  color: var(--on-primary) !important;
 }
 
-.showdown-card {
-  background: linear-gradient(160deg, rgb(16 26 49 / 0.92), rgb(30 16 48 / 0.9));
-  border: 1px solid rgb(116 238 252 / 0.35);
-  box-shadow: 0 0 0 1px rgb(255 135 158 / 0.1), 0 0 40px -14px rgb(116 238 252 / 0.6);
-}
 .showdown-cta {
-  border: 1px solid #74eefc;
-  color: #e9fdff;
-  background: rgb(116 238 252 / 0.1);
-  box-shadow: 0 0 24px -6px #74eefc, inset 0 0 18px -8px #74eefc;
+  border: 0;
+  color: var(--on-primary);
+  background: var(--primary);
 }
 .showdown-cta:hover {
-  background: rgb(116 238 252 / 0.18);
+  background: var(--primary-hover);
 }
 
 .boss-hp {
-  background: linear-gradient(180deg, #ff879e, #e11d48);
-  box-shadow: 0 0 10px -2px #ff879e;
-}
-.boss-arena {
-  background: radial-gradient(500px 200px at 15% 50%, rgb(255 135 158 / 0.18), transparent 70%), linear-gradient(160deg, rgb(16 26 49 / 0.92), rgb(40 12 32 / 0.9));
-  border: 1px solid rgb(255 135 158 / 0.35);
-  box-shadow: 0 0 40px -14px #ff879e;
+  background: var(--signal-open);
 }
 .boss-face {
-  background: rgb(255 135 158 / 0.12);
-  border: 1px solid rgb(255 135 158 / 0.4);
+  background: var(--warning-soft);
+  border: 1px solid color-mix(in oklab, var(--signal-open) 50%, transparent);
 }
 .boss-face--hit {
   animation: boss-hit 0.45s ease-out;
@@ -312,7 +234,6 @@
 @keyframes boss-hit {
   30% {
     transform: scale(0.85) rotate(-8deg);
-    filter: brightness(2);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -344,7 +265,7 @@
   animation: none !important;
 }
 .high-contrast :focus-visible {
-  outline: 3px solid #ffd400 !important;
+  outline: 3px solid var(--color-accent-2) !important;
   outline-offset: 2px;
 }
 .high-contrast .arcade-card,
@@ -353,14 +274,14 @@
 .high-contrast .showdown-card,
 .high-contrast .boss-arena,
 .high-contrast .map-panel {
-  background: #000 !important;
-  border: 2px solid #fff !important;
+  background: var(--color-shade) !important;
+  border: 2px solid var(--color-ink) !important;
   box-shadow: none !important;
 }
 .high-contrast .arcade-stage,
 .high-contrast .arcade-hero {
   box-shadow: none !important;
-  background: #000 !important;
+  background: var(--color-shade) !important;
 }
 .high-contrast .arcade-hero::before,
 .high-contrast .arcade-hero::after {
@@ -369,13 +290,13 @@
 
 /* Sidebar links scroll above the footer; a soft fade shows there's more. */
 .nav-scroll {
-  mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(180deg, var(--color-shade) calc(100% - 28px), transparent);
   padding-bottom: 20px;
 }
 
 .podcast-art {
-  background: radial-gradient(circle at 30% 25%, #ff879e, #a855f7 55%, #2446d8);
-  box-shadow: 0 0 18px -4px #a855f7;
+  background: var(--primary-soft);
+  color: var(--primary-text);
 }
 
 @theme inline {
@@ -388,6 +309,7 @@
   --color-text: var(--text);
   --color-text-2: var(--text-2);
   --color-muted: var(--muted);
+  --color-field: var(--field);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
@@ -398,8 +320,8 @@
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --font-sans: "Avenir Next", Avenir, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", Georgia, "Times New Roman", serif;
+  --font-sans: "Wix Madefor Text Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Wix Madefor Display Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --color-on-primary: var(--on-primary);
   --color-nav: var(--nav);
@@ -424,15 +346,14 @@ body {
 h1,
 .font-display {
   font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  font-variation-settings: "opsz" 96;
+  font-weight: 500;
+  letter-spacing: -0.022em;
 }
 
 @media print {
   body {
-    background: white !important;
-    color: black;
+    background: var(--color-card) !important;
+    color: var(--color-well-ink);
   }
 }
 
@@ -446,120 +367,64 @@ h1,
   border-radius: 6px;
 }
 
-/* Home hero: navy with drifting cobalt/violet light (still under reduced motion). */
+/* Home hero: a slate well with a lit top edge (no orbs, no gradient). */
 .home-hero {
-  background:
-    radial-gradient(800px 380px at 0% 0%, rgb(36 70 216 / 0.55), transparent 60%),
-    radial-gradient(600px 400px at 100% 100%, rgb(124 58 237 / 0.35), transparent 60%),
-    linear-gradient(135deg, #131c33, #0b1226);
+  color: var(--text);
 }
-.hero-orb {
-  position: absolute;
-  border-radius: 999px;
-  filter: blur(40px);
-  opacity: 0.55;
-  animation: hero-drift 14s ease-in-out infinite alternate;
+.glass-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
 }
-.hero-orb-1 {
-  width: 320px;
-  height: 320px;
-  right: 18%;
-  top: -120px;
-  background: #2446d8;
-}
-.hero-orb-2 {
-  width: 260px;
-  height: 260px;
-  right: -60px;
-  bottom: -110px;
-  background: #f472b6;
-  opacity: 0.3;
-  animation-duration: 18s;
+.dark .glass-panel {
+  border-color: transparent;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+  box-shadow: var(--glass-hi), var(--shadow-lg);
 }
 .hero-margin {
   animation: hero-float 5s ease-in-out infinite;
 }
-@keyframes hero-drift {
-  to {
-    transform: translate(-60px, 40px) scale(1.15);
-  }
-}
 @keyframes hero-float {
   50% {
-    transform: translateY(-10px) rotate(-2deg);
+    transform: translateY(-6px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-orb,
   .hero-margin {
     animation: none;
   }
 }
 
-/* Arcade: dark stage with neon glow (games). */
+/* Arcade: the slate hour, with periwinkle for what's on and apricot for what's owed. */
 .arcade-stage {
-  background:
-    radial-gradient(900px 500px at 20% 0%, rgb(79 70 229 / 0.4), transparent 60%),
-    radial-gradient(700px 500px at 90% 100%, rgb(255 135 158 / 0.18), transparent 60%),
-    radial-gradient(600px 400px at 100% 0%, rgb(116 238 252 / 0.1), transparent 60%),
-    #080d20;
+  background: var(--color-paper);
 }
-/* Arcade lobby banner: a dusk horizon with a low sun and its reflection. */
 .arcade-hero {
   position: relative;
   overflow: hidden;
-  color: #f2f5ff;
-  background:
-    radial-gradient(120px 120px at 72% 58%, #ffd0a8 0%, #ff879e 35%, transparent 70%),
-    linear-gradient(180deg, #1b1446 0%, #4a1f63 38%, #b8476f 56%, #10183a 57%, #080d20 100%);
-  border: 1px solid rgb(116 238 252 / 0.3);
-  box-shadow: 0 0 50px -18px rgb(255 135 158 / 0.7);
+  color: var(--color-ink);
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-rule);
+  box-shadow: var(--glass-hi), var(--shadow-lg);
 }
-.arcade-hero::before {
-  /* reflection on the water */
-  content: "";
-  position: absolute;
-  inset: 57% 0 0;
-  background: repeating-linear-gradient(180deg, transparent 0 6px, rgb(255 135 158 / 0.18) 6px 8px);
-  mask-image: radial-gradient(160px 90% at 72% 0%, #000, transparent 75%);
-}
+.arcade-hero::before,
 .arcade-hero::after {
-  /* far shore with tiny city lights */
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(57% - 14px);
-  height: 14px;
-  background:
-    radial-gradient(1.5px 1.5px at 8% 40%, #74eefc, transparent),
-    radial-gradient(1.5px 1.5px at 14% 60%, #c8a8ff, transparent),
-    radial-gradient(1.5px 1.5px at 86% 30%, #74eefc, transparent),
-    radial-gradient(1.5px 1.5px at 92% 55%, #ff879e, transparent),
-    linear-gradient(90deg, #0d1230 0 22%, transparent 22% 78%, #0d1230 78%);
-  clip-path: polygon(0 100%, 0 30%, 6% 10%, 12% 35%, 18% 0, 22% 40%, 22% 100%, 78% 100%, 78% 20%, 84% 0, 90% 25%, 96% 5%, 100% 30%, 100% 100%);
+  content: none;
 }
 .arcade-card {
-  background:
-    radial-gradient(400px 220px at 85% 10%, rgb(116 238 252 / 0.22), transparent 70%),
-    linear-gradient(135deg, #16224a, #101a31 60%, #080d20);
-  border: 1px solid rgb(116 238 252 / 0.22);
-  box-shadow: 0 20px 50px -24px rgb(8 13 32 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.08);
-  transition: transform 180ms, box-shadow 180ms, border-color 180ms;
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-rule);
+  box-shadow: var(--glass-hi), var(--shadow-lg);
+  transition: transform var(--dur-short) var(--ease-out), border-color var(--dur-short);
 }
 .arcade-card:not(:disabled):hover {
-  border-color: rgb(116 238 252 / 0.6);
-  box-shadow: 0 0 34px -10px rgb(116 238 252 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.1);
+  border-color: color-mix(in oklab, var(--color-accent) 55%, transparent);
+  transform: translateY(-2px);
 }
-.arcade-card:nth-child(3n + 2) {
-  background:
-    radial-gradient(400px 220px at 85% 10%, rgb(200 168 255 / 0.28), transparent 70%),
-    linear-gradient(135deg, #2a1f4a, #101a31 60%, #080d20);
-}
-.arcade-card:nth-child(3n) {
-  background:
-    radial-gradient(400px 220px at 85% 10%, rgb(255 135 158 / 0.24), transparent 70%),
-    linear-gradient(135deg, #3a1a3a, #101a31 60%, #080d20);
+.arcade-card:not(:disabled):active {
+  transform: translateY(0);
 }
 
 .arcade-shake {
@@ -574,7 +439,8 @@ h1,
   }
 }
 .xp-fill {
-  transition: width 0.8s cubic-bezier(0.2, 0.75, 0.25, 1);
+  transform-origin: left;
+  transition: transform 0.8s var(--ease-out);
 }
 @media (prefers-reduced-motion: reduce) {
   .arcade-shake {
@@ -582,31 +448,20 @@ h1,
   }
 }
 
-/* Knowledge map: deep-space backdrop with soft nebula glows (same in light and dark). */
+/* Knowledge map: the slate at its deepest, so the glowing nodes carry it. */
 .knowledge-map {
-  background:
-    radial-gradient(1200px 600px at 15% 10%, rgb(36 70 216 / 0.35), transparent 60%),
-    radial-gradient(900px 500px at 85% 80%, rgb(173 193 255 / 0.18), transparent 60%),
-    radial-gradient(600px 400px at 60% 30%, rgb(244 114 182 / 0.12), transparent 60%),
-    #0b1226;
+  background: var(--color-shade);
 }
 .knowledge-map::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: radial-gradient(1px 1px at 20% 30%, rgb(255 255 255 / 0.5), transparent), radial-gradient(1px 1px at 70% 60%, rgb(255 255 255 / 0.4), transparent),
-    radial-gradient(1px 1px at 40% 80%, rgb(255 255 255 / 0.35), transparent), radial-gradient(1px 1px at 85% 20%, rgb(255 255 255 / 0.45), transparent);
-  background-size: 300px 300px;
-  opacity: 0.6;
+  content: none;
 }
 
 /* Rich note editor (Tiptap). */
 .rich-editor mark {
-  background: color-mix(in srgb, #f2c26b 55%, transparent);
+  background: color-mix(in oklab, var(--signal-open) 45%, transparent);
   color: inherit;
   border-radius: 3px;
-  padding: 0 2px;
+  padding: 0 var(--space-3xs);
 }
 .rich-editor ul[data-type="taskList"] {
   list-style: none;
@@ -636,14 +491,14 @@ h1,
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgb(0 0 0 / 0.4);
+  background: color-mix(in oklab, var(--color-shade) 55%, transparent);
 }
 .cmdk {
   position: fixed;
   top: 12vh;
   left: 50%;
   z-index: 61;
-  width: min(640px, calc(100vw - 32px));
+  width: min(640px, calc(100% - 32px));
   transform: translateX(-50%);
   overflow: hidden;
   border: 1px solid var(--border);
@@ -657,7 +512,7 @@ h1,
   outline: none;
 }
 .cmdk [cmdk-group-heading] {
-  padding: 8px 10px 4px;
+  padding: var(--space-xs) var(--space-sm) var(--space-2xs);
   font-size: 11px;
   font-weight: 600;
   color: var(--muted);
@@ -665,8 +520,8 @@ h1,
 .cmdk-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 10px;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
   border-radius: 10px;
   font-size: 14px;
   cursor: pointer;

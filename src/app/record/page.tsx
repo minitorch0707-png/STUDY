@@ -94,7 +94,7 @@ function LevelMeter({ level, active }: { level: number; active: boolean }) {
     <div className="flex h-10 items-end gap-1" aria-hidden>
       {Array.from({ length: 24 }, (_, i) => {
         const h = active ? Math.max(0.08, Math.min(1, level * (0.55 + 0.45 * Math.sin(i * 1.7 + level * 9)))) : 0.08;
-        return <span key={i} className={cn("w-1.5 rounded-full transition-[height] duration-100", active ? "bg-primary" : "bg-surface-3")} style={{ height: `${h * 100}%` }} />;
+        return <span key={i} className={cn("w-1.5 rounded-full", active ? "bg-primary" : "bg-surface-3")} style={{ height: `${h * 100}%` }} />;
       })}
     </div>
   );

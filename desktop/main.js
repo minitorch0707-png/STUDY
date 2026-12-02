@@ -127,7 +127,8 @@ function stopServer() {
   }
 }
 
-const bg = () => (nativeTheme.shouldUseDarkColors ? "#0d0f17" : "#f7f7fb");
+// Dusk is dark by default, so the window opens on the slate (no light flash before the page paints).
+const bg = () => "#0e1017";
 
 function createSplash() {
   splash = new BrowserWindow({ width: 420, height: 300, frame: false, resizable: false, show: false, backgroundColor: bg(), webPreferences: { sandbox: true } });

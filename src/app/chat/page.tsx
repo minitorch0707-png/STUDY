@@ -164,9 +164,9 @@ function ChatInner() {
               <Margin state="ready" size={72} />
               <h1 className="mt-3 text-3xl font-semibold tracking-tight">What can I help with?</h1>
               <p className="mt-2 text-sm text-muted">Ask anything. With “Use my courses” on, I&apos;ll look through your slides and show where each answer comes from.</p>
-              <div className="mt-6 grid w-full gap-2 sm:grid-cols-2">
+              <div className="mt-6 grid w-full gap-2">
                 {SUGGESTIONS.map((s) => (
-                  <button key={s} onClick={() => send(s, true)} className="rounded-xl border border-border bg-surface px-4 py-3 text-left text-sm hover:border-primary hover:bg-surface-2">
+                  <button key={s} onClick={() => send(s, true)} className="truncate rounded-inner border border-border bg-surface px-4 py-3 text-left text-sm transition-colors hover:border-primary hover:bg-surface-2">
                     {s}
                   </button>
                 ))}
@@ -206,7 +206,7 @@ function ChatInner() {
             void send(input);
           }}
         >
-          <div className="rounded-2xl border border-border bg-surface p-2 shadow-card focus-within:border-primary">
+          <div className="rounded-card border border-border bg-surface p-2 shadow-card">
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -219,18 +219,18 @@ function ChatInner() {
               rows={2}
               placeholder="Message LectureLab…"
               aria-label="Message"
-              className="w-full resize-none bg-transparent px-2 py-1.5 text-[15px] outline-none"
+              className="w-full resize-none rounded-inner border border-field bg-transparent px-3 py-2 text-[15px] outline-none transition-colors focus:border-primary"
             />
             <div className="flex items-center justify-between px-1">
               <button type="button" onClick={() => setUseCourses((v) => !v)} aria-pressed={useCourses} className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium", useCourses ? "border-primary/40 bg-primary-soft text-primary-text" : "border-border text-muted")}>
                 <BookOpen className="size-3.5" /> {useCourses ? "Using my courses" : "General chat"}
               </button>
               {busy ? (
-                <button type="button" onClick={() => abort.current?.abort()} className="grid size-9 place-items-center rounded-xl bg-text text-surface" aria-label="Stop">
+                <button type="button" onClick={() => abort.current?.abort()} className="grid size-8 place-items-center rounded-full bg-text text-surface" aria-label="Stop">
                   <Square className="size-3.5" />
                 </button>
               ) : (
-                <button disabled={!input.trim()} className="grid size-9 place-items-center rounded-xl bg-primary text-on-primary disabled:opacity-40" aria-label="Send">
+                <button disabled={!input.trim()} className="grid size-8 place-items-center rounded-full bg-primary text-on-primary disabled:opacity-40" aria-label="Send">
                   <ArrowUp className="size-4" />
                 </button>
               )}

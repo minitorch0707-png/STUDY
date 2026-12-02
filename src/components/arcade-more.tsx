@@ -28,8 +28,8 @@ function optionsFor(card: GameCard, deck: GameCard[]) {
 function Header({ onExit, children }: { onExit: () => void; children?: React.ReactNode }) {
   return (
     <div className="flex items-center gap-4">
-      <button onClick={onExit} className="rounded-lg px-2 py-1 text-sm text-white/60 hover:bg-white/10 hover:text-white">
-        ← Arcade
+      <button onClick={onExit} className="rounded-lg px-2 py-1 text-sm text-ink/60 hover:bg-light/10 hover:text-ink">
+        Arcade
       </button>
       {children}
     </div>
@@ -115,10 +115,10 @@ export function BossRound({ cards, deckId, onExit }: { cards: GameCard[]; deckId
     );
   if (!cur) return null;
   return (
-    <div className="arcade mx-auto max-w-3xl text-white">
+    <div className="arcade mx-auto max-w-3xl text-ink">
       <Header onExit={onExit}>
         <div className="flex-1">
-          <div className="mb-1 flex items-center justify-between text-xs font-semibold uppercase tracking-widest text-[#ff879e]">
+          <div className="mb-1 flex items-center justify-between text-xs font-semibold text-error">
             <span className="flex items-center gap-1.5">
               <Skull className="size-4" /> Exam boss
             </span>
@@ -128,17 +128,17 @@ export function BossRound({ cards, deckId, onExit }: { cards: GameCard[]; deckId
           </div>
           <div className="flex gap-1" aria-label={`Boss has ${hp} of ${BOSS_HP} HP`}>
             {Array.from({ length: BOSS_HP }, (_, i) => (
-              <div key={i} className={cn("h-3 flex-1 rounded-sm transition-all duration-300", i < hp ? "boss-hp" : "bg-white/10")} />
+              <div key={i} className={cn("h-3 flex-1 rounded-sm transition duration-300", i < hp ? "boss-hp" : "bg-light/10")} />
             ))}
           </div>
         </div>
       </Header>
       <div className={cn("boss-arena mt-6 flex items-center gap-5 rounded-3xl p-6", hit && "boss-arena--hit")}>
         <div className={cn("boss-face grid size-20 shrink-0 place-items-center rounded-2xl text-4xl", hit && "boss-face--hit")} aria-hidden>
-          👾
+          <Skull className="size-9 text-accent-2" aria-hidden />
         </div>
         <div className="min-w-0">
-          {cur.tries > 0 && <div className="text-xs font-semibold uppercase tracking-widest text-[#ffd479]">Rematch</div>}
+          {cur.tries > 0 && <div className="text-xs font-semibold text-accent-2">Rematch</div>}
           <div className="font-display text-2xl leading-tight sm:text-3xl">{strip(cur.card.front)}</div>
         </div>
       </div>
@@ -151,20 +151,20 @@ export function BossRound({ cards, deckId, onExit }: { cards: GameCard[]; deckId
               onClick={() => pick(o)}
               disabled={!!picked}
               className={cn(
-                "flex items-start gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition-all",
-                state === "idle" && "border-white/15 bg-white/5 hover:-translate-y-0.5 hover:border-[#ff879e]/70",
-                state === "right" && "border-[#4ade80] bg-[#4ade80]/15",
-                state === "wrong" && "border-[#ff879e] bg-[#ff879e]/15",
-                state === "dim" && "border-white/10 opacity-50",
+                "flex items-start gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition",
+                state === "idle" && "border-light/15 bg-light/5 hover:-translate-y-0.5 hover:border-error/70",
+                state === "right" && "border-accent bg-accent/15",
+                state === "wrong" && "border-error bg-error/15",
+                state === "dim" && "border-light/10 opacity-50",
               )}
             >
-              <span className="grid size-6 shrink-0 place-items-center rounded-md bg-white/10 text-xs font-bold">{n + 1}</span>
+              <span className="grid size-6 shrink-0 place-items-center rounded-md bg-light/10 text-xs font-bold">{n + 1}</span>
               {strip(o.back)}
             </button>
           );
         })}
       </div>
-      <p className="mt-4 text-center text-xs text-white/50">No timer · keys 1–4 · a miss comes back as a rematch</p>
+      <p className="mt-4 text-center text-xs text-ink/50">No timer. Press 1 to 4. A miss comes back as a rematch.</p>
     </div>
   );
 }
@@ -241,33 +241,33 @@ export function ConfidenceCheck({ cards, deckId, onExit }: { cards: GameCard[]; 
   }
   if (!card) return null;
   return (
-    <div className="arcade mx-auto max-w-3xl text-white">
+    <div className="arcade mx-auto max-w-3xl text-ink">
       <Header onExit={onExit}>
-        <span className="rounded-full border border-white/20 px-3 py-1 text-sm">
+        <span className="rounded-full border border-light/20 px-3 py-1 text-sm">
           {i + 1} of {deck.length}
         </span>
       </Header>
       <div className="hunt-card mt-6 rounded-3xl p-6 sm:p-8">
-        <div className="text-xs font-semibold uppercase tracking-widest text-[#74eefc]">{card.deck}</div>
+        <div className="text-xs font-semibold text-accent">{card.deck}</div>
         <div className="font-display mt-2 text-3xl leading-tight">{strip(card.front)}</div>
         <div className="mt-5 grid gap-2 sm:grid-cols-2">
           {options.map((o, n) => (
             <button
               key={o.id}
               onClick={() => setChoice(o)}
-              className={cn("flex items-start gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition-all", choice?.id === o.id ? "border-[#c8a8ff] bg-[#c8a8ff]/15" : "border-white/15 bg-white/5 hover:border-[#74eefc]/60")}
+              className={cn("flex items-start gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition", choice?.id === o.id ? "border-accent-hi bg-accent-hi/15" : "border-light/15 bg-light/5 hover:border-accent/60")}
             >
-              <span className="grid size-6 shrink-0 place-items-center rounded-md bg-white/10 text-xs font-bold">{n + 1}</span>
+              <span className="grid size-6 shrink-0 place-items-center rounded-md bg-light/10 text-xs font-bold">{n + 1}</span>
               {strip(o.back)}
             </button>
           ))}
         </div>
         {choice && (
           <div className="mt-6">
-            <div className="text-sm text-white/75">How sure are you?</div>
+            <div className="text-sm text-ink/75">How sure are you?</div>
             <div className="mt-2 flex flex-wrap gap-2">
               {CONF.map((c) => (
-                <Button key={c.id} variant={c.id === "sure" ? "primary" : "secondary"} onClick={() => rate(c.id)} className={c.id === "sure" ? "" : "!border-white/15 !bg-white/5 !text-white hover:!bg-white/10"}>
+                <Button key={c.id} variant={c.id === "sure" ? "primary" : "secondary"} onClick={() => rate(c.id)} className={c.id === "sure" ? "" : "!border-light/15 !bg-light/5 !text-ink hover:!bg-light/10"}>
                   {c.label} <span className="ml-1 text-xs opacity-60">({c.key.toUpperCase()})</span>
                 </Button>
               ))}
@@ -275,7 +275,7 @@ export function ConfidenceCheck({ cards, deckId, onExit }: { cards: GameCard[]; 
           </div>
         )}
       </div>
-      <p className="mt-4 text-center text-xs text-white/50">Pick an answer (1–4), then how sure you are. Being honest scores best.</p>
+      <p className="mt-4 text-center text-xs text-ink/50">Pick an answer (1 to 4), then how sure you are. Being honest scores best.</p>
     </div>
   );
 }
@@ -331,22 +331,22 @@ export function TimelineShuffle({ onExit }: { onExit: () => void }) {
   if (!data) return <Skeleton className="mx-auto h-80 max-w-2xl" />;
   if (!data.round)
     return (
-      <div className="arcade mx-auto max-w-lg py-16 text-center text-white">
+      <div className="arcade mx-auto max-w-lg py-16 text-center text-ink">
         <div className="font-display text-3xl">Not enough topics yet</div>
-        <p className="mt-2 text-white/70">Timeline Shuffle needs a course with at least 4 topics. Upload a few lectures and it&apos;s ready.</p>
+        <p className="mt-2 text-ink/70">Timeline Shuffle needs a course with at least 4 topics. Upload a few lectures and it&apos;s ready.</p>
         <Button className="mt-6" onClick={onExit}>
           Back to arcade
         </Button>
       </div>
     );
   return (
-    <div className="arcade mx-auto max-w-2xl text-white">
+    <div className="arcade mx-auto max-w-2xl text-ink">
       <Header onExit={onExit} />
       <div className="hunt-card mt-6 rounded-3xl p-6 sm:p-8">
         <div className="flex items-start gap-4">
           <Margin state={checked ? (checked.right === order.length ? "streak" : "confused") : "thinking"} size={56} className="hidden shrink-0 sm:block" />
           <div>
-            <div className="text-xs font-semibold uppercase tracking-widest text-[#74eefc]">{data.round.course}</div>
+            <div className="text-xs font-semibold text-accent">{data.round.course}</div>
             <div className="mt-1 text-xl font-semibold">Put these in the order your course covers them.</div>
           </div>
         </div>
@@ -359,20 +359,20 @@ export function TimelineShuffle({ onExit }: { onExit: () => void }) {
                 tabIndex={0}
                 onFocus={() => setFocus(k)}
                 className={cn(
-                  "flex items-center gap-3 rounded-2xl border px-4 py-3 outline-none transition-all",
-                  focus === k && !checked ? "border-[#74eefc] bg-[#74eefc]/10" : "border-white/15 bg-white/5",
-                  checked && (ok ? "border-[#4ade80] bg-[#4ade80]/10" : "border-[#ff879e] bg-[#ff879e]/10"),
+                  "flex items-center gap-3 rounded-2xl border px-4 py-3 outline-none transition",
+                  focus === k && !checked ? "border-accent bg-accent/10" : "border-light/15 bg-light/5",
+                  checked && (ok ? "border-accent bg-accent/10" : "border-error bg-error/10"),
                 )}
               >
-                <span className="grid size-7 place-items-center rounded-lg bg-white/10 text-sm font-bold">{k + 1}</span>
+                <span className="grid size-7 place-items-center rounded-lg bg-light/10 text-sm font-bold">{k + 1}</span>
                 <span className="flex-1">{x.title}</span>
-                {checked && !ok && <span className="text-xs text-white/60">should be #{correct.findIndex((c) => c.id === x.id) + 1}</span>}
+                {checked && !ok && <span className="text-xs text-ink/60">should be #{correct.findIndex((c) => c.id === x.id) + 1}</span>}
                 {!checked && (
                   <span className="flex gap-1">
-                    <button onClick={() => move(k, -1)} disabled={k === 0} aria-label={`Move ${x.title} up`} className="rounded-md p-1 hover:bg-white/10 disabled:opacity-30">
+                    <button onClick={() => move(k, -1)} disabled={k === 0} aria-label={`Move ${x.title} up`} className="rounded-md p-1 hover:bg-light/10 disabled:opacity-30">
                       <ArrowUp className="size-4" />
                     </button>
-                    <button onClick={() => move(k, 1)} disabled={k === order.length - 1} aria-label={`Move ${x.title} down`} className="rounded-md p-1 hover:bg-white/10 disabled:opacity-30">
+                    <button onClick={() => move(k, 1)} disabled={k === order.length - 1} aria-label={`Move ${x.title} down`} className="rounded-md p-1 hover:bg-light/10 disabled:opacity-30">
                       <ArrowDown className="size-4" />
                     </button>
                   </span>
@@ -382,7 +382,7 @@ export function TimelineShuffle({ onExit }: { onExit: () => void }) {
           })}
         </ol>
         <div className="mt-5 flex items-center justify-between">
-          <span className="text-sm text-white/70">{checked ? `${checked.right}/${order.length} in the right place${checked.best ? " · new best!" : ""}` : "Arrow keys move the highlighted topic"}</span>
+          <span className="text-sm text-ink/70">{checked ? `${checked.right}/${order.length} in the right place${checked.best ? " · new best!" : ""}` : "Arrow keys move the highlighted topic"}</span>
           {checked ? (
             <Button
               onClick={() => {
@@ -390,7 +390,7 @@ export function TimelineShuffle({ onExit }: { onExit: () => void }) {
                 setRun((r) => r + 1);
               }}
             >
-              Another course →
+              Another course
             </Button>
           ) : (
             <Button onClick={() => void check()}>Check order</Button>
@@ -458,9 +458,9 @@ export function TwoTruths({ cards, deckId, onExit }: { cards: GameCard[]; deckId
 
   if (rounds.length < 2)
     return (
-      <div className="arcade mx-auto max-w-lg py-16 text-center text-white">
+      <div className="arcade mx-auto max-w-lg py-16 text-center text-ink">
         <div className="font-display text-3xl">Needs a few more cards</div>
-        <p className="mt-2 text-white/70">Two Truths and a Trap needs at least 6 flashcards.</p>
+        <p className="mt-2 text-ink/70">Two Truths and a Trap needs at least 6 flashcards.</p>
         <Button className="mt-6" onClick={onExit}>
           Back to arcade
         </Button>
@@ -487,15 +487,15 @@ export function TwoTruths({ cards, deckId, onExit }: { cards: GameCard[]; deckId
     );
   const trap = round.claims.findIndex((c) => c.trap);
   return (
-    <div className="arcade mx-auto max-w-3xl text-white">
+    <div className="arcade mx-auto max-w-3xl text-ink">
       <Header onExit={onExit}>
-        <span className="rounded-full border border-white/20 px-3 py-1 text-sm">
+        <span className="rounded-full border border-light/20 px-3 py-1 text-sm">
           {k + 1} of {rounds.length}
         </span>
         <span className="font-display ml-auto text-2xl tabular-nums">{score}</span>
       </Header>
       <div className="hunt-card mt-6 rounded-3xl p-6 sm:p-8">
-        <div className="text-xs font-semibold uppercase tracking-widest text-[#ff879e]">Two truths and a trap</div>
+        <div className="text-xs font-semibold text-error">Two truths and a trap</div>
         <div className="mt-1 text-xl font-semibold">Which statement gets it wrong?</div>
         <div className="mt-5 space-y-3">
           {round.claims.map((c, n) => {
@@ -506,22 +506,22 @@ export function TwoTruths({ cards, deckId, onExit }: { cards: GameCard[]; deckId
                 onClick={() => pick(n)}
                 disabled={picked !== null}
                 className={cn(
-                  "block w-full rounded-2xl border px-4 py-3 text-left transition-all",
-                  state === "idle" && "border-white/15 bg-white/5 hover:-translate-y-0.5 hover:border-[#ff879e]/70",
-                  state === "trap" && "border-[#ff879e] bg-[#ff879e]/15",
-                  state === "wrong" && "border-white/30 bg-white/10",
-                  state === "ok" && "border-[#4ade80]/50 bg-[#4ade80]/10",
+                  "block w-full rounded-2xl border px-4 py-3 text-left transition",
+                  state === "idle" && "border-light/15 bg-light/5 hover:-translate-y-0.5 hover:border-error/70",
+                  state === "trap" && "border-error bg-error/15",
+                  state === "wrong" && "border-light/30 bg-light/10",
+                  state === "ok" && "border-accent/50 bg-accent/10",
                 )}
               >
                 <div className="flex gap-3">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-md bg-white/10 text-xs font-bold">{n + 1}</span>
+                  <span className="grid size-6 shrink-0 place-items-center rounded-md bg-light/10 text-xs font-bold">{n + 1}</span>
                   <span>
-                    <b>{strip(c.card.front)}</b> <span className="text-white/60">→</span> {c.shown}
+                    <b>{strip(c.card.front)}</b> <span className="text-ink/60">→</span> {c.shown}
                   </span>
                 </div>
                 {picked !== null && n === trap && (
-                  <div className="mt-2 pl-9 text-sm text-white/80">
-                    The trap. It really means: <b className="text-[#4ade80]">{strip(c.card.back)}</b>
+                  <div className="mt-2 pl-9 text-sm text-ink/80">
+                    The trap. It really means: <b className="text-accent">{strip(c.card.back)}</b>
                   </div>
                 )}
               </button>
@@ -530,12 +530,12 @@ export function TwoTruths({ cards, deckId, onExit }: { cards: GameCard[]; deckId
         </div>
         {picked !== null && (
           <div className="mt-5 flex items-center justify-between">
-            <span className="text-sm text-white/75">{picked === trap ? "You spotted it." : "Not that one: the pink one swapped meanings."}</span>
+            <span className="text-sm text-ink/75">{picked === trap ? "You spotted it." : "Not that one: the pink one swapped meanings."}</span>
             <Button onClick={() => void next()}>{k + 1 < rounds.length ? "Next →" : "Finish"}</Button>
           </div>
         )}
       </div>
-      <p className="mt-4 text-center text-xs text-white/50">Keys 1–3 · Enter for the next one · no timer</p>
+      <p className="mt-4 text-center text-xs text-ink/50">Press 1 to 3, then Enter for the next one. No timer.</p>
     </div>
   );
 }

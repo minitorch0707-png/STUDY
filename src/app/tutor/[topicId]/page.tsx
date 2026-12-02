@@ -124,7 +124,7 @@ function SourcePreview({ source, onClose }: { source: SourceRef | null; onClose:
             <img src={`/api/documents/${source!.documentId}/file`} alt={sec.title ?? source!.documentName} className="mt-3 max-h-[60vh] w-full rounded-xl border border-border object-contain" />
           ) : isSlide ? (
             <div className="mt-3 aspect-video w-full overflow-hidden rounded-xl border border-border bg-surface-2 p-6 sm:p-8">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-muted">{sec.label}</div>
+              <div className="text-[11px] font-semibold text-muted">{sec.label}</div>
               {sec.title && <h3 className="font-display mt-2 text-2xl leading-tight">{sec.title}</h3>}
               <div className="mt-3 max-h-[70%] overflow-y-auto text-sm">
                 <Markdown text={sec.content || "_(no text on this slide)_"} />
@@ -337,7 +337,7 @@ function Resources({ topicId, topicTitle }: { topicId: string; topicTitle: strin
     <Card>
       <CardHeader
         title="Learn more elsewhere"
-        subtitle="Real external resources — not from your course"
+        subtitle="Real external resources, not from your course"
         icon={<ExternalLink className="size-4" />}
         action={
           started && (
@@ -719,7 +719,7 @@ function TutorInner() {
 
   const rate = async (genId: string, rating: 1 | -1) => {
     await api(`/api/generations/${genId}`, { method: "PATCH", json: { rating } });
-    toast(rating === 1 ? "Thanks — marked as helpful" : "Thanks — we'll use this to improve");
+    toast(rating === 1 ? "Thanks, marked as helpful" : "Thanks, we'll use this to improve");
   };
 
   // ---------------------------------------------------------------- Margin
@@ -981,7 +981,7 @@ function TutorInner() {
                         if (input.trim()) send({ message: input.trim() });
                       }
                     }}
-                    placeholder={socratic ? "Share your thinking — your tutor will guide you…" : "Ask anything about this topic…"}
+                    placeholder={socratic ? "Share your thinking, your tutor will guide you…" : "Ask anything about this topic…"}
                     className="resize-y pr-14"
                     aria-describedby="ll-draft-hint"
                   />
@@ -1007,7 +1007,7 @@ function TutorInner() {
                   className="size-4 accent-[var(--primary)]"
                 />
                 <span>
-                  <b>Socratic mode</b> — guide me to the answer with questions instead of telling me
+                  <b>Socratic mode</b>, guide me to the answer with questions instead of telling me
                 </span>
               </label>
             </div>
@@ -1074,7 +1074,7 @@ function SourceRow({ text, sources, onOpen, inline }: { text: string; sources: S
             onOpen(s);
           }}
           className="text-primary-text underline underline-offset-2 hover:no-underline"
-          title={`${s.documentName}${s.sectionTitle ? ` — ${s.sectionTitle}` : ""}`}
+          title={`${s.documentName}${s.sectionTitle ? `: ${s.sectionTitle}` : ""}`}
         >
           View lecture {shortLabel(s)}
         </a>

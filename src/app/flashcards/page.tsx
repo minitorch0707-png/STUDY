@@ -48,7 +48,7 @@ function GenerateForm({ initialTopic, onDone }: { initialTopic?: string | null; 
         setErr(null);
         try {
           await api(`/api/topics/${topicId}/flashcards`, { method: "POST", json: { count } });
-          toast("Generating flashcards — they'll appear in a moment");
+          toast("Generating flashcards, they'll appear in a moment");
           onDone();
         } catch (e) {
           setErr((e as Error).message);

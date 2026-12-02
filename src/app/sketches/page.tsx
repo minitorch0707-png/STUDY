@@ -45,7 +45,7 @@ export default function SketchesPage() {
             <Card key={s.id} className="group overflow-hidden">
               <Link href={`/sketches/${s.id}`} className="block">
                 <div
-                  className="sketch-thumb grid aspect-[4/3] place-items-center overflow-hidden border-b border-border bg-[#fffdf8] p-3 [&_svg]:h-full [&_svg]:w-full"
+                  className="sketch-thumb grid aspect-[4/3] place-items-center overflow-hidden border-b border-border bg-card p-3 [&_svg]:h-full [&_svg]:w-full"
                   dangerouslySetInnerHTML={s.thumbnail ? { __html: s.thumbnail } : undefined}
                 >
                   {s.thumbnail ? undefined : <span className="text-sm text-muted">Empty</span>}

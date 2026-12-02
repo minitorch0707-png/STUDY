@@ -81,18 +81,18 @@ export function applyLook(look: string) {
   try {
     localStorage.setItem("ll-look", look);
   } catch {}
-  let t: Theme = "system";
+  let t: Theme = "dark";
   try {
-    t = (localStorage.getItem("ll-theme") as Theme) || "system";
+    t = (localStorage.getItem("ll-theme") as Theme) || "dark";
   } catch {}
   applyTheme(t);
 }
 
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>("system");
+  const [theme, setTheme] = useState<Theme>("dark");
   useEffect(() => {
     try {
-      setTheme((localStorage.getItem("ll-theme") as Theme) || "system");
+      setTheme((localStorage.getItem("ll-theme") as Theme) || "dark");
     } catch {}
   }, []);
   const update = (t: Theme) => {
@@ -113,7 +113,7 @@ export function ThemeToggle({ compact, onNav }: { compact?: boolean; onNav?: boo
     { id: "system", icon: Monitor, label: "System" },
   ];
   return (
-    <div className={cn("flex rounded-xl p-1", onNav ? "bg-white/5" : "bg-surface-2")} role="radiogroup" aria-label="Colour theme">
+    <div className={cn("flex rounded-xl p-1", onNav ? "bg-light/5" : "bg-surface-2")} role="radiogroup" aria-label="Colour theme">
       {opts.map((o) => (
         <button
           key={o.id}
@@ -123,8 +123,8 @@ export function ThemeToggle({ compact, onNav }: { compact?: boolean; onNav?: boo
           aria-label={o.label}
           onClick={() => setTheme(o.id)}
           className={cn(
-            "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition-colors",
-            onNav ? (theme === o.id ? "bg-white/15 text-nav-text" : "text-nav-muted hover:text-nav-text") : theme === o.id ? "bg-surface text-text shadow-card" : "text-muted hover:text-text",
+            "flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors",
+            onNav ? (theme === o.id ? "bg-light/15 text-nav-text" : "text-nav-muted hover:text-nav-text") : theme === o.id ? "bg-surface text-text shadow-card" : "text-muted hover:text-text",
             compact ? "px-2" : "px-3",
           )}
         >
@@ -141,8 +141,8 @@ function AIStatus() {
   const ok = data?.reachable && data.chatModel.installed;
   const label = !data ? "Checking local AI…" : ok ? "Local AI workspace" : data.reachable ? "AI model not installed" : "Local AI offline";
   return (
-    <Link href="/settings#models" className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs text-nav-muted transition-colors hover:bg-white/5 hover:text-nav-text" title={ok ? `Model: ${data!.chatModel.name}` : undefined}>
-      <span className={cn("inline-block size-2 rounded-full", ok ? "bg-[#5fd39d]" : data ? "bg-[#f2c26b]" : "bg-nav-muted")} aria-hidden />
+    <Link href="/settings#models" className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs text-nav-muted transition-colors hover:bg-light/5 hover:text-nav-text" title={ok ? `Model: ${data!.chatModel.name}` : undefined}>
+      <span className={cn("inline-block size-2 rounded-full", ok ? "bg-accent" : data ? "bg-accent-2" : "bg-nav-muted")} aria-hidden />
       <span className="truncate">{label}</span>
       {data && data.queue > 0 && <span className="ml-auto">{data.queue} queued</span>}
     </Link>
@@ -153,7 +153,7 @@ function ProCard() {
   const { data } = useApi<{ enabled: boolean; pro: boolean; proName: string; price: string }>("/api/license");
   if (!data?.enabled || data.pro) return null;
   return (
-    <button onClick={() => openUpgrade()} className="w-full rounded-xl border border-white/10 bg-white/5 p-3 text-left text-nav-text transition-colors hover:bg-white/10">
+    <button onClick={() => openUpgrade()} className="w-full rounded-xl border border-light/10 bg-light/5 p-3 text-left text-nav-text transition-colors hover:bg-light/10">
       <div className="flex items-center gap-1.5 text-sm font-semibold">
         <Sparkles className="size-4" /> {data.proName}
       </div>
@@ -180,7 +180,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex items-center gap-3 rounded-xl px-3 py-[7px] text-[14.5px] transition-colors",
-                    active ? "bg-nav-2 font-medium text-nav-text ring-1 ring-white/5" : "text-nav-text/85 hover:bg-white/5 hover:text-nav-text",
+                    active ? "bg-nav-2 font-medium text-nav-text ring-1 ring-light/5" : "text-nav-text/85 hover:bg-light/5 hover:text-nav-text",
                   )}
                 >
                   <Icon name={n.icon} />
@@ -202,11 +202,11 @@ function SearchButton() {
   return (
     <button
       onClick={() => window.dispatchEvent(new Event("ll-open-search"))}
-      className="flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left text-[13px] text-nav-muted transition-colors hover:bg-white/10 hover:text-nav-text"
+      className="flex w-full items-center gap-2.5 rounded-xl border border-light/10 bg-light/5 px-3 py-2 text-left text-[13px] text-nav-muted transition-colors hover:bg-light/10 hover:text-nav-text"
     >
       <Search className="size-4" aria-hidden />
       <span className="flex-1">Search</span>
-      <kbd className="rounded border border-white/15 px-1.5 text-[11px]">{mac ? "⌘K" : "Ctrl K"}</kbd>
+      <kbd className="rounded border border-light/15 px-1.5 text-[11px]">{mac ? "⌘K" : "Ctrl K"}</kbd>
     </button>
   );
 }
@@ -216,14 +216,14 @@ function Logo() {
     <Link href="/" className="flex items-center gap-2.5 px-2" aria-label="LectureLab home">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/mark.svg" alt="" className="size-9 rounded-[9px]" />
-      <span className="text-[19px] font-bold tracking-tight text-nav-text">LectureLab</span>
+      <span className="font-display text-[19px] text-nav-text">LectureLab</span>
     </Link>
   );
 }
 
 function SidebarFooter({ mobile }: { mobile?: boolean }) {
   return (
-    <div className="mt-2 space-y-2 border-t border-white/10 pt-3">
+    <div className="mt-2 space-y-2 border-t border-light/10 pt-3">
       <XpBadge />
       <ProCard />
       <ActivityEntry />
@@ -312,18 +312,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {!focus && (
         <div className="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between bg-nav px-4 lg:hidden print:hidden">
           <Logo />
-          <button ref={menuButton} onClick={() => setOpen(true)} className="rounded-lg p-2 text-nav-text hover:bg-white/10" aria-label="Open menu" aria-expanded={open}>
+          <button ref={menuButton} onClick={() => setOpen(true)} className="rounded-lg p-2 text-nav-text hover:bg-light/10" aria-label="Open menu" aria-expanded={open}>
             <Menu className="size-5" />
           </button>
         </div>
       )}
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
+          <div className="absolute inset-0 bg-shade/40" onClick={() => setOpen(false)} />
           <div ref={drawer} className="absolute inset-y-0 left-0 flex w-72 flex-col bg-nav px-4 py-5 shadow-pop">
             <div className="flex items-center justify-between">
               <Logo />
-              <button data-close onClick={() => setOpen(false)} className="rounded-lg p-2 text-nav-text hover:bg-white/10" aria-label="Close menu">
+              <button data-close onClick={() => setOpen(false)} className="rounded-lg p-2 text-nav-text hover:bg-light/10" aria-label="Close menu">
                 <X className="size-5" />
               </button>
             </div>

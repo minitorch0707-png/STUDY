@@ -60,19 +60,19 @@ export default function RewardsPage() {
 
       <Card className="rewards-hero relative overflow-hidden">
         <div className="flex flex-wrap items-center gap-6">
-          <div className="rewards-level grid size-24 shrink-0 place-items-center rounded-3xl text-5xl font-extrabold text-white">{data.level}</div>
+          <div className="rewards-level grid size-24 shrink-0 place-items-center rounded-3xl text-5xl font-extrabold text-ink">{data.level}</div>
           <div className="min-w-[220px] flex-1">
-            <div className="text-sm font-semibold uppercase tracking-widest text-primary-text">Level {data.level}</div>
+            <div className="text-sm font-semibold text-primary-text">Level {data.level}</div>
             <div className="font-display mt-1 text-3xl">{data.total.toLocaleString()} XP</div>
-            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
-              <div className="xp-fill h-full rounded-full bg-gradient-to-r from-[#7c93d9] via-[#adc1ff] to-white" style={{ width: `${pct}%` }} />
+            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-shade/10 dark:bg-light/10">
+              <div className="xp-fill h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
             </div>
             <div className="mt-1.5 text-sm text-muted">
               {data.need - data.into} XP to level {data.level + 1}
               {next && (
                 <>
                   {" "}
-                  · next unlock: <span className="font-semibold text-text">{next.name}</span> at level {next.level}
+                  · next reward: <span className="font-semibold text-text">{next.name}</span> at level {next.level}
                 </>
               )}
             </div>
@@ -96,11 +96,11 @@ export default function RewardsPage() {
                 key={l.id}
                 disabled={!open}
                 onClick={() => equip(l.id)}
-                className={cn("look-tile rounded-2xl border p-3 text-left transition-all", look === l.id ? "border-primary ring-2 ring-primary/40" : "border-border hover:-translate-y-0.5", !open && "cursor-not-allowed opacity-60")}
+                className={cn("look-tile rounded-2xl border p-3 text-left transition", look === l.id ? "border-primary ring-2 ring-primary/40" : "border-border hover:-translate-y-0.5", !open && "cursor-not-allowed opacity-60")}
               >
                 <div className="relative h-24 rounded-xl" style={{ background: l.swatch }}>
                   {!open && (
-                    <div className="absolute inset-0 grid place-items-center rounded-xl bg-black/45 text-white">
+                    <div className="absolute inset-0 grid place-items-center rounded-xl bg-shade/45 text-ink">
                       <Lock className="size-6" />
                     </div>
                   )}
@@ -116,7 +116,7 @@ export default function RewardsPage() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold">Unlocks</h2>
+        <h2 className="mb-3 text-lg font-semibold">Rewards by level</h2>
         <div className="grid gap-3 md:grid-cols-2">
           {data.rewards.map((r) => (
             <Card key={r.id} className={cn("flex items-center gap-4", !r.unlocked && "opacity-70")}>

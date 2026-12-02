@@ -34,7 +34,7 @@ export function OcclusionView({ occ, revealed, className }: { occ: Occlusion; re
         const target = i === occ.target;
         if (target && revealed) return <div key={i} className="absolute rounded border-[3px] border-success" style={pos(b)} aria-label="The hidden label" />;
         return (
-          <div key={i} className={cn("absolute grid place-items-center rounded text-sm font-bold", target ? "bg-[#E8590C] text-white shadow-pop" : "bg-primary/85")} style={pos(b)}>
+          <div key={i} className={cn("absolute grid place-items-center rounded text-sm font-bold", target ? "bg-accent-2 text-accent-ink shadow-pop" : "bg-primary/85")} style={pos(b)}>
             {target ? "?" : null}
           </div>
         );

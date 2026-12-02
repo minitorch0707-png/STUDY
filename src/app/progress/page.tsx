@@ -50,7 +50,7 @@ export default function ProgressPage() {
     <div className="animate-rise">
       <PageHeader
         title="Progress"
-        subtitle="Everything here comes from your real answers — nothing is estimated by AI."
+        subtitle="Everything here comes from your real answers, nothing is estimated by AI."
         actions={
           <Select value={course} onChange={(e) => setCourse(e.target.value)} className="w-56" aria-label="Filter by course">
             <option value="">All courses</option>

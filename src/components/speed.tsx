@@ -78,7 +78,7 @@ export function QuickRepliesToggle() {
         className="size-4 accent-[var(--primary)]"
       />
       <span>
-        <b>Quick replies</b> — short answers that arrive fast. Turn off for longer, detailed explanations.
+        <b>Quick replies</b>, short answers that arrive fast. Turn off for longer, detailed explanations.
       </span>
     </label>
   );

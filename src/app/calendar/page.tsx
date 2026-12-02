@@ -96,7 +96,7 @@ export default function CalendarPage() {
               const e = pending.find((p) => p.course_id === cid)!;
               return (
                 <Link key={cid} href={`/courses/${cid}?tab=dates`} className="rounded-lg bg-surface px-2.5 py-1 font-medium text-primary-text hover:underline">
-                  Check {e.course_title} →
+                  Check {e.course_title}
                 </Link>
               );
             })}
@@ -149,7 +149,7 @@ export default function CalendarPage() {
         <Skeleton className="h-96" />
       ) : view === "month" ? (
         <Card className="overflow-hidden">
-          <div className="grid grid-cols-7 border-b border-border bg-surface-2 text-center text-xs font-semibold uppercase tracking-wide text-muted">
+          <div className="grid grid-cols-7 border-b border-border bg-surface-2 text-center text-xs font-semibold text-muted">
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
               <div key={d} className="py-2">
                 {d}
@@ -204,7 +204,7 @@ export default function CalendarPage() {
                     return (
                       <button key={e.id} onClick={() => setPicked(e)} className="flex w-full items-center gap-4 px-5 py-3 text-left hover:bg-surface-2">
                         <div className="w-12 text-center">
-                          <div className="text-[11px] uppercase text-muted">{formatDate(e.date, { month: "short" })}</div>
+                          <div className="text-[11px] text-muted">{formatDate(e.date, { month: "short" })}</div>
                           <div className="text-lg font-semibold leading-none">{formatDate(e.date, { day: "numeric" })}</div>
                         </div>
                         <div className="min-w-0 flex-1">

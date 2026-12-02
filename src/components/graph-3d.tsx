@@ -44,7 +44,7 @@ export default function Graph3D(
       pts.push(r * Math.sin(p) * Math.cos(t), r * Math.sin(p) * Math.sin(t), r * Math.cos(p));
     }
     starGeo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xadc1ff, size: 2.2, sizeAttenuation: true, transparent: true, opacity: 0.8 }));
+    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xcaced4, size: 2.2, sizeAttenuation: true, transparent: true, opacity: 0.8 }));
     fg.scene().add(stars);
     return () => {
       fg.postProcessingComposer().removePass(bloom);
@@ -94,7 +94,7 @@ export default function Graph3D(
     <ForceGraph3D
       ref={ref as never}
       {...(rest as object)}
-      backgroundColor="#05091a"
+      backgroundColor="#020309"
       nodeLabel={(n: object) => `${(n as Node).label}`}
       showNavInfo={false}
       nodeThreeObject={(n: object) => {
@@ -122,13 +122,13 @@ export default function Graph3D(
         }
         return group;
       }}
-      linkColor={(l: object) => ((l as { crossCourse?: boolean }).crossCourse ? "#c8a8ff" : (l as { kind: string }).kind === "related" ? "rgba(173,193,255,0.55)" : "rgba(124,147,217,0.22)")}
+      linkColor={(l: object) => ((l as { crossCourse?: boolean }).crossCourse ? "#c882c2" : (l as { kind: string }).kind === "related" ? "rgba(160,176,244,0.55)" : "rgba(106,121,199,0.22)")}
       linkWidth={(l: object) => ((l as { crossCourse?: boolean }).crossCourse ? 1.4 : (l as { kind: string }).kind === "related" ? 0.8 : 0.25)}
       linkOpacity={0.6}
       linkDirectionalParticles={(l: object) => (reduceMotion ? 0 : (l as { crossCourse?: boolean }).crossCourse ? 2 : 0)}
       linkDirectionalParticleWidth={(l: object) => ((l as { kind: string }).kind === "related" ? 1.6 : 0.8)}
       linkDirectionalParticleSpeed={0.006}
-      linkDirectionalParticleColor={() => "#e0e8ff"}
+      linkDirectionalParticleColor={() => "#d9e0fb"}
       onEngineStop={() => {
         if (!framed.current) {
           framed.current = true;

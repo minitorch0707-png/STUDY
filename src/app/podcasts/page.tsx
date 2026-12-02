@@ -133,7 +133,7 @@ export default function PodcastsPage() {
         subtitle="Two hosts talk you through your own course material, chapter by chapter. Play it here or download it for the bus."
         actions={
           <Link href="/recaps" className="text-sm font-medium text-primary-text hover:underline">
-            Short topic recaps →
+            Short topic recaps
           </Link>
         }
       />
@@ -151,7 +151,7 @@ export default function PodcastsPage() {
             return (
               <Card key={e.id} className="overflow-hidden">
                 <div className="flex flex-wrap items-center gap-3 px-5 py-4">
-                  <div className="podcast-art grid size-12 shrink-0 place-items-center rounded-xl text-white">
+                  <div className="podcast-art grid size-12 shrink-0 place-items-center rounded-xl text-ink">
                     <Mic2 className="size-5" />
                   </div>
                   <div className="min-w-0 flex-1">

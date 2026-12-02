@@ -74,7 +74,7 @@ function Viewer() {
 
       {doc.ext === "image" && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={fileUrl} alt={doc.display_name} className="mb-5 max-h-[60vh] w-auto rounded-2xl border border-border bg-white object-contain shadow-card" />
+        <img src={fileUrl} alt={doc.display_name} className="mb-5 max-h-[60vh] w-auto rounded-2xl border border-border bg-card object-contain shadow-card" />
       )}
       {doc.warnings.length > 0 && (
         <InfoNote tone="warning" icon={<AlertTriangle className="size-4" />} className="mb-5">
@@ -118,7 +118,7 @@ function Viewer() {
               {s.has_text ? (
                 s.content ? <Markdown text={s.content} /> : <p className="text-sm text-muted">Title only.</p>
               ) : (
-                <p className="text-sm italic text-muted">No readable text on this {unitName(doc.ext, 1)} — it may be an image, diagram or scan.</p>
+                <p className="text-sm italic text-muted">No readable text on this {unitName(doc.ext, 1)}, it may be an image, diagram or scan.</p>
               )}
               {s.notes && (
                 <div className="mt-4 rounded-xl bg-surface-2 px-4 py-3 text-sm">
@@ -147,7 +147,7 @@ function Viewer() {
         </div>
         {showPdf && (
           <div className="sticky top-6 hidden h-[calc(100vh-3rem)] overflow-hidden rounded-2xl border border-border lg:block">
-            <iframe key={active} title="Original PDF" src={`${fileUrl}#page=${active}`} className="size-full bg-white" />
+            <iframe key={active} title="Original PDF" src={`${fileUrl}#page=${active}`} className="size-full bg-card" />
           </div>
         )}
       </div>

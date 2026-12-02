@@ -67,7 +67,7 @@ export function Markdown({ text, sources = [], onCite, verify, diagrams = true }
             if (href === "#hl") return <mark className="rounded-[3px] bg-[color-mix(in_srgb,#f2c26b_55%,transparent)] px-0.5 text-inherit">{children}</mark>;
             if (href === "#uncertain")
               return (
-                <span className="uncertain ml-1 inline-flex -translate-y-px items-center rounded-md border border-dashed border-warning/60 px-1.5 text-[11px] font-medium text-warning" title="No course source is cited for this — double-check it.">
+                <span className="uncertain ml-1 inline-flex -translate-y-px items-center rounded-md border border-dashed border-warning/60 px-1.5 text-[11px] font-medium text-warning" title="No course source is cited for this, double-check it.">
                   <span aria-hidden>?</span>
                   <span className="sr-only">Unverified: no course source cited</span>
                 </span>
@@ -85,7 +85,7 @@ export function Markdown({ text, sources = [], onCite, verify, diagrams = true }
                 <button
                   type="button"
                   onClick={() => onCite?.(s)}
-                  title={`${s.documentName} · ${s.sectionLabel}${s.sectionTitle ? ` — ${s.sectionTitle}` : ""}`}
+                  title={`${s.documentName} · ${s.sectionLabel}${s.sectionTitle ? `: ${s.sectionTitle}` : ""}`}
                   className="mx-0.5 inline-flex -translate-y-px items-center rounded-md bg-primary-soft px-1.5 py-px align-baseline text-[11px] font-semibold text-primary-text no-underline hover:brightness-95"
                 >
                   {s.sectionLabel.replace("Slide ", "Sl. ").replace("Page ", "p. ")}
@@ -146,7 +146,7 @@ export function SourceList({ sources, onOpen }: { sources: SourceRef[]; onOpen?:
           <div className="min-w-0">
             <div className="truncate text-[13px] font-medium">
               {s.sectionLabel}
-              {s.sectionTitle ? ` — ${s.sectionTitle}` : ""}
+              {s.sectionTitle ? `: ${s.sectionTitle}` : ""}
             </div>
             <div className="flex items-center gap-1 truncate text-xs text-muted">
               <FileText className="size-3 shrink-0" />

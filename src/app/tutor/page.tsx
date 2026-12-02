@@ -74,7 +74,7 @@ export default function TutorHome() {
           {suggestion && (
             <Link href={`/tutor/${suggestion.id}`} className="group mb-5 block">
               <Card className="flex items-center gap-4 bg-gradient-to-r from-primary-soft to-surface p-5 transition-shadow group-hover:shadow-pop">
-                <div className="grid size-11 place-items-center rounded-2xl bg-primary text-white">
+                <div className="grid size-11 place-items-center rounded-2xl bg-primary text-ink">
                   <Sparkles className="size-5" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -100,7 +100,7 @@ export default function TutorHome() {
             <div className="grid gap-3 sm:grid-cols-2">
               {data.topics.map((t) => (
                 <Link key={t.id} href={`/tutor/${t.id}`} className="group">
-                  <Card className="h-full p-4 transition-all group-hover:-translate-y-0.5 group-hover:shadow-pop">
+                  <Card className="h-full p-4 transition group-hover:-translate-y-0.5 group-hover:shadow-pop">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="text-sm font-semibold leading-snug group-hover:text-primary-text">{t.title}</h3>
                       {t.importance === 3 && <Badge tone="primary">Core</Badge>}

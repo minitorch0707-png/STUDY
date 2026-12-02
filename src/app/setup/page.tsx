@@ -142,7 +142,7 @@ export default function SetupPage() {
           {running ? "Setting up… you can leave this open" : totalGB > 0.05 ? `Set everything up (${totalGB.toFixed(1)} GB download)` : "Finish setup"}
         </Button>
         {!data.engine.supported && !data.ai.reachable && <p className="mt-3 text-center text-xs text-danger">Automatic setup isn&apos;t available on this system. Install Ollama from ollama.com, then reopen this page.</p>}
-        {totalGB > 0.05 && <p className="mt-3 text-center text-xs text-muted">A one-time {totalGB.toFixed(1)} GB download: about {Math.max(2, Math.round(totalGB * 4))}–{Math.max(5, Math.round(totalGB * 10))} minutes on typical home internet.</p>}
+        {totalGB > 0.05 && <p className="mt-3 text-center text-xs text-muted">A one-time {totalGB.toFixed(1)} GB download: about {Math.max(2, Math.round(totalGB * 4))} to {Math.max(5, Math.round(totalGB * 10))} minutes on typical home internet.</p>}
       </Card>
 
       <div className="mt-6 grid gap-3 text-xs text-muted sm:grid-cols-3">

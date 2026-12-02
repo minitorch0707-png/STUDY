@@ -17,8 +17,8 @@ function loadMermaid(dark: boolean) {
       theme: "base",
       fontFamily: "Avenir Next, Avenir, system-ui, sans-serif",
       themeVariables: dark
-        ? { primaryColor: "#26365f", primaryTextColor: "#f5f6fa", primaryBorderColor: "#adc1ff", lineColor: "#adc1ff", background: "#1c2844", mainBkg: "#26365f", textColor: "#f5f6fa" }
-        : { primaryColor: "#e9eeff", primaryTextColor: "#182039", primaryBorderColor: "#2446d8", lineColor: "#2446d8", background: "#fffdf8", mainBkg: "#e9eeff", textColor: "#182039" },
+        ? { primaryColor: "#272c44", primaryTextColor: "#f4f1ed", primaryBorderColor: "#a0b0f4", lineColor: "#a0b0f4", background: "#151820", mainBkg: "#272c44", textColor: "#f4f1ed" }
+        : { primaryColor: "#d9e0fb", primaryTextColor: "#151820", primaryBorderColor: "#3e4999", lineColor: "#3e4999", background: "#fffdfb", mainBkg: "#d9e0fb", textColor: "#151820" },
     });
     return mermaid;
   });

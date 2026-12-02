@@ -79,7 +79,7 @@ function UploadStages({ d, onChange }: { d: Doc; onChange: () => void }) {
           return (
             <li key={label} className="flex items-center gap-1" aria-current={active ? "step" : undefined}>
               {i > 0 && <span className={cn("mx-1 h-px w-5", done || active ? "bg-primary" : "bg-border")} aria-hidden />}
-              <span className={cn("grid size-4 place-items-center rounded-full text-[9px] font-bold", done ? "bg-success text-white" : active ? "bg-primary text-on-primary" : "bg-surface-3 text-muted")}>
+              <span className={cn("grid size-4 place-items-center rounded-full text-[9px] font-bold", done ? "bg-success text-ink" : active ? "bg-primary text-on-primary" : "bg-surface-3 text-muted")}>
                 {done ? <Check className="size-3" /> : active ? <Loader2 className="size-2.5 animate-spin" /> : i + 1}
               </span>
               <span className={cn(done ? "text-text" : active ? "font-semibold text-primary-text" : "text-muted")}>{label}</span>
@@ -92,7 +92,7 @@ function UploadStages({ d, onChange }: { d: Doc; onChange: () => void }) {
         <span className="flex items-center gap-3">
           {d.section_count > 0 && (
             <Link href={`/documents/${d.id}`} className="font-medium text-primary-text hover:underline">
-              Read the text now →
+              Read the text now
             </Link>
           )}
           <button
@@ -149,7 +149,7 @@ function DocRow({ d, onChange }: { d: Doc; onChange: () => void }) {
   return (
     <li className="px-4 py-3.5 sm:px-5">
       <div className="flex items-center gap-3">
-        <div className={cn("grid size-10 shrink-0 place-items-center rounded-xl text-[10px] font-bold uppercase", formatBadge(d.ext, d.original_name).className)}>
+        <div className={cn("grid size-10 shrink-0 place-items-center rounded-xl text-[11px] font-bold ", formatBadge(d.ext, d.original_name).className)}>
           {formatBadge(d.ext, d.original_name).label}
         </div>
         <div className="min-w-0 flex-1">
@@ -221,7 +221,7 @@ function DocRow({ d, onChange }: { d: Doc; onChange: () => void }) {
             <Badge tone="danger">Failed</Badge>
           ) : (
             <Link href={`/study/${d.id}`} className="inline-flex items-center gap-1 rounded-lg bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-text hover:bg-primary hover:text-on-primary">
-              Study this →
+              Study this
             </Link>
           )}
         </div>
@@ -263,7 +263,7 @@ function DocRow({ d, onChange }: { d: Doc; onChange: () => void }) {
               const res = await fetch(`/api/documents/${d.id}`, { method: "PUT", body: fd });
               const data = await res.json();
               if (!data.ok) toast(data.error ?? "Replace failed", "error");
-              else toast("File replaced — reprocessing");
+              else toast("File replaced, reprocessing");
               onChange();
             }}
           />
@@ -274,7 +274,7 @@ function DocRow({ d, onChange }: { d: Doc; onChange: () => void }) {
       {busy && <UploadStages d={d} onChange={onChange} />}
       {busy && d.section_count > 0 && (
         <Link href={`/study/${d.id}`} className="mt-1.5 inline-block text-xs font-medium text-primary-text hover:underline">
-          Start studying this lecture now →
+          Start studying this lecture now
         </Link>
       )}
       {(showWarn || d.status === "failed") && d.warnings.length > 0 && (
@@ -304,7 +304,7 @@ function Materials({ data, reload }: { data: CourseData; reload: () => void }) {
           onUploaded={(r) => {
             const dup = r.filter((x) => x.duplicate).length;
             const ok = r.filter((x) => x.ok && !x.duplicate).length;
-            if (ok) toast(`${ok} file${ok > 1 ? "s" : ""} uploaded — processing now`);
+            if (ok) toast(`${ok} file${ok > 1 ? "s" : ""} uploaded, processing now`);
             if (dup) toast(`${dup} file${dup > 1 ? "s were" : " was"} already in this course, so it wasn't processed again`);
             reload();
           }}
@@ -455,11 +455,11 @@ function Dates({ data, reload }: { data: CourseData; reload: () => void }) {
           ))}
           {check.unplaced.length > 0 && (
             <div className="mt-3">
-              <div className="text-xs font-semibold uppercase tracking-wide text-muted">Needs a date from you</div>
+              <div className="text-xs font-semibold text-muted">Needs a date from you</div>
               <ul className="mt-1 space-y-1.5">
                 {check.unplaced.map((u) => (
                   <li key={u.title + u.raw_date} className="rounded-lg bg-surface-2 px-3 py-2">
-                    <b>{u.title}</b> · “{u.raw_date}” <span className="text-muted">— {u.why}</span>
+                    <b>{u.title}</b> · “{u.raw_date}” <span className="text-muted">({u.why})</span>
                     <div className="mt-0.5 text-xs italic text-muted">“{u.evidence.slice(0, 140)}”</div>
                   </li>
                 ))}
@@ -471,7 +471,7 @@ function Dates({ data, reload }: { data: CourseData; reload: () => void }) {
       {pending.length > 0 && (
         <Card className="border-warning/30">
           <div className="border-b border-border px-5 py-3">
-            <div className="text-sm font-semibold">Found in your syllabus — please check</div>
+            <div className="text-sm font-semibold">Found in your syllabus, please check</div>
             <p className="text-xs text-muted">These were detected automatically. Confirm the ones that are right before they&apos;re used for planning.</p>
           </div>
           <ul className="divide-y divide-border" data-animate>
@@ -485,7 +485,7 @@ function Dates({ data, reload }: { data: CourseData; reload: () => void }) {
                   </div>
                   <div className="text-xs text-muted">
                     {formatDate(e.date, { weekday: "short", year: "numeric", month: "short", day: "numeric" })}
-                    {e.source_text && <span className="ml-1 italic">— “{e.source_text.slice(0, 120)}”</span>}
+                    {e.source_text && <span className="ml-1 italic">(“{e.source_text.slice(0, 120)}”)</span>}
                     {e.source_document_id && (
                       <Link href={`/documents/${e.source_document_id}${e.source_section_idx != null ? `?s=${e.source_section_idx}` : ""}`} className="ml-1.5 font-medium not-italic text-primary-text hover:underline">
                         See in syllabus
@@ -533,7 +533,7 @@ function Dates({ data, reload }: { data: CourseData; reload: () => void }) {
             {confirmed.map((e) => (
               <li key={e.id} className="flex items-center gap-3 px-5 py-3">
                 <div className="w-14 text-center">
-                  <div className="text-[11px] uppercase text-muted">{formatDate(e.date, { month: "short" })}</div>
+                  <div className="text-[11px] text-muted">{formatDate(e.date, { month: "short" })}</div>
                   <div className="text-lg font-semibold leading-none">{formatDate(e.date, { day: "numeric" })}</div>
                 </div>
                 <div className="min-w-0 flex-1">
@@ -619,26 +619,28 @@ export default function CoursePage() {
 
   return (
     <div className="animate-rise">
-      <div className={`relative mb-6 overflow-hidden rounded-2xl bg-gradient-to-br ${col.gradient} p-6 text-white shadow-card sm:p-7`}>
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.3),transparent_45%)]" />
+      <div className="relative mb-6 overflow-hidden rounded-card border border-border bg-surface p-6 shadow-card sm:p-7">
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <Link href="/courses" className="text-[13px] text-white/80 hover:text-white">
-              My Courses
+            <Link href="/courses" className="text-[13px] text-muted hover:text-text">
+              My courses
             </Link>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{data.course.title}</h1>
-            <p className="mt-1 text-sm text-white/85">{[data.course.code, data.course.professor, data.course.semester].filter(Boolean).join(" · ")}</p>
+            <h1 className="mt-1 flex items-center gap-3 text-[30px] leading-tight sm:text-[36px]">
+              <span className={`size-3 shrink-0 rounded-full ${col.dot}`} aria-hidden />
+              {data.course.title}
+            </h1>
+            <p className="mt-1 text-sm text-muted">{[data.course.code, data.course.professor, data.course.semester].filter(Boolean).join(", ")}</p>
           </div>
-          <div className="flex gap-2">
-            <Button variant="secondary" size="sm" onClick={() => setEditing(true)} className="border-white/30 bg-white/15 text-white hover:bg-white/25" icon={<Pencil className="size-3.5" />}>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setEditing(true)} icon={<Pencil className="size-3.5" />}>
               Edit
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => setExporting(true)} className="border-white/30 bg-white/15 text-white hover:bg-white/25">
+            <Button variant="secondary" size="sm" onClick={() => setExporting(true)}>
               Export
             </Button>
             <ExportCourse courseId={id} open={exporting} onClose={() => setExporting(false)} />
             {data.topics.length > 0 && (
-              <ButtonLink href={`/exams/new?course=${id}`} size="sm" variant="secondary" className="border-transparent bg-white text-slate-900 hover:bg-white/90" icon={<ClipboardCheck className="size-3.5" />}>
+              <ButtonLink href={`/exams/new?course=${id}`} size="sm" icon={<ClipboardCheck className="size-3.5" />}>
                 Practice exam
               </ButtonLink>
             )}

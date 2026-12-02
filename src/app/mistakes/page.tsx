@@ -153,7 +153,7 @@ function MistakeCard({ m, onChange }: { m: Mistake; onChange: () => void }) {
 
       {showAnswer && mode !== "redo" && (
         <div className="mt-3 rounded-xl border border-border bg-surface-2 p-4 text-sm">
-          <div className="text-xs font-semibold uppercase tracking-wide text-muted">Right answer</div>
+          <div className="text-xs font-semibold text-muted">Right answer</div>
           <div className="mt-1 whitespace-pre-line font-medium">{m.correct_answer}</div>
           {m.explanation && <p className="mt-2 text-text-2">{m.explanation}</p>}
           {mode === "result" && (
@@ -206,7 +206,7 @@ export default function MistakesPage() {
             action={
               tab === "open" ? (
                 <Link href="/play" className="text-sm font-medium text-primary-text hover:underline">
-                  Play a quick round in the Arcade →
+                  Play a quick round in the Arcade
                 </Link>
               ) : undefined
             }

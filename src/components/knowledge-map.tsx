@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import ForceGraph2D, { type ForceGraphMethods as FG2D } from "react-force-graph-2d";
 import dynamic from "next/dynamic";
-import { FileText, MessageSquare, Minus, Plus, RotateCcw, Scale, Search, X } from "lucide-react";
+import { FileText, MessageSquare, Minus, Plus, RotateCcw, Scale, Search, X, ChevronRight } from "lucide-react";
 import { Button, Input, Select, cn } from "./ui";
 import { useApi } from "@/lib/client";
 
@@ -37,8 +37,9 @@ export interface MapLink {
   crossCourse?: boolean;
 }
 
-const STATUS_COLOR: Record<string, string> = { strong: "#4ADE80", developing: "#FBBF24", weak: "#F87171", insufficient: "#ADC1FF", not_started: "#7C93D9" };
-const TYPE_COLOR: Record<NodeType, string> = { course: "#ADC1FF", topic: "#7C93D9", document: "#94A3B8", recording: "#F472B6", note: "#FDE68A", deck: "#C4B5FD" };
+// Canvas and WebGL need literal colours: these are the Dusk tokens (periwinkle done, apricot open, coral weak).
+const STATUS_COLOR: Record<string, string> = { strong: "#a0b0f4", developing: "#f4ba87", weak: "#f47c70", insufficient: "#caced4", not_started: "#999fa9" };
+const TYPE_COLOR: Record<NodeType, string> = { course: "#b9c7ff", topic: "#6a79c7", document: "#999fa9", recording: "#c882c2", note: "#f4ba87", deck: "#d9e0fb" };
 const TYPE_LABEL: Record<NodeType, string> = { course: "Course", topic: "Topic", document: "File", recording: "Lecture recording", note: "Note", deck: "Flashcards" };
 const colorOf = (n: MapNode) => (n.type === "topic" ? STATUS_COLOR[n.status ?? "not_started"] : TYPE_COLOR[n.type]);
 const idOf = (x: string | MapNode) => (typeof x === "string" ? x : x.id);
@@ -193,12 +194,12 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
     backgroundColor: "rgba(0,0,0,0)",
     nodeId: "id",
     nodeLabel: (n: MapNode) => `${n.label} · ${TYPE_LABEL[n.type]}`,
-    linkColor: (l: MapLink) => (focus && !(idOf(l.source) === focus.id || idOf(l.target) === focus.id) ? "rgba(173,193,255,0.05)" : l.crossCourse ? "#c4a7ff" : l.kind === "related" ? "rgba(173,193,255,0.55)" : "rgba(173,193,255,0.2)"),
+    linkColor: (l: MapLink) => (focus && !(idOf(l.source) === focus.id || idOf(l.target) === focus.id) ? "rgba(160,176,244,0.05)" : l.crossCourse ? "#c882c2" : l.kind === "related" ? "rgba(173,193,255,0.55)" : "rgba(173,193,255,0.2)"),
     linkWidth: (l: MapLink) => (l.crossCourse ? 2.3 : l.kind === "related" ? 1.6 : 0.8),
     linkDirectionalParticles: (l: MapLink) => (reduce ? 0 : l.crossCourse ? 2 : 0),
     linkDirectionalParticleSpeed: 0.005,
     linkDirectionalParticleWidth: 2.4,
-    linkDirectionalParticleColor: () => "#ADC1FF",
+    linkDirectionalParticleColor: () => "#b9c7ff",
     onNodeHover: (n: MapNode | null) => setHover(n),
     onNodeClick: (n: MapNode) => goTo(n),
     onBackgroundClick: () => setSelected(null),
@@ -206,10 +207,10 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
   };
 
   return (
-    <div className="knowledge-map relative overflow-hidden rounded-3xl border border-white/10 shadow-pop">
+    <div className="knowledge-map relative overflow-hidden rounded-3xl border border-light/10 shadow-pop">
       {/* Toolbar */}
       <div className="absolute inset-x-3 top-3 z-10 flex flex-wrap items-center gap-2">
-        <Select value={courseId} onChange={(e) => onCourse(e.target.value)} className="!h-9 !w-auto max-w-[220px] !border-white/15 !bg-[#131c33]/80 !text-[#f5f6fa] backdrop-blur" aria-label="Course">
+        <Select value={courseId} onChange={(e) => onCourse(e.target.value)} className="!h-9 !w-auto max-w-[220px] !border-light/15 !bg-paper/80 !text-ink backdrop-blur" aria-label="Course">
           <option value="">Everything</option>
           {courses.map((c) => (
             <option key={c.id} value={c.id}>
@@ -218,7 +219,7 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
           ))}
         </Select>
         <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[#a9b1c6]" aria-hidden />
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-2" aria-hidden />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -229,7 +230,7 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
               }
             }}
             placeholder="Find in your map…"
-            className="!h-9 !w-56 !border-white/15 !bg-[#131c33]/80 !pl-8 !text-[#f5f6fa] placeholder:!text-[#a9b1c6] backdrop-blur"
+            className="!h-9 !w-56 !border-light/15 !bg-paper/80 !pl-8 !text-ink placeholder:!text-ink-2 backdrop-blur"
             aria-label="Find in your map"
           />
         </div>
@@ -250,15 +251,15 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
         <button onClick={() => setShowFiles((v) => !v)} aria-pressed={showFiles} className={cn("map-chip h-9 rounded-full border px-3.5 text-sm", showFiles && "map-chip--on")}>
           Files &amp; notes
         </button>
-        <div className="ml-auto flex rounded-full border border-white/15 bg-[#131c33]/80 p-0.5 backdrop-blur" role="group" aria-label="View">
+        <div className="ml-auto flex rounded-full border border-light/15 bg-paper/80 p-0.5 backdrop-blur" role="group" aria-label="View">
           {[false, true].map((three) => (
-            <button key={String(three)} onClick={() => setMode(three)} aria-pressed={threeD === three} className={cn("h-8 rounded-full px-3.5 text-sm text-[#d3d8e6]", threeD === three && "map-chip--on !text-white")}>
+            <button key={String(three)} onClick={() => setMode(three)} aria-pressed={threeD === three} className={cn("h-8 rounded-full px-3.5 text-sm text-ink-2", threeD === three && "map-chip--on !text-ink")}>
               {three ? "3D" : "2D"}
             </button>
           ))}
         </div>
       </div>
-      <div className="pointer-events-none absolute left-3 top-[3.75rem] z-10 rounded-lg bg-[#131c33]/70 px-2.5 py-1 text-xs text-[#d3d8e6] backdrop-blur">
+      <div className="pointer-events-none absolute left-3 top-[3.75rem] z-10 rounded-lg bg-paper/70 px-2.5 py-1 text-xs text-ink-2 backdrop-blur">
         {indexing ? "Connections still indexing" : `${topicCount} topic${topicCount === 1 ? "" : "s"} · ${filter === "all" ? "everything" : filter === "across" ? "linked across courses" : filter === "connected" ? "with a link" : "with no links yet"}`}
         {courseId ? " · this course" : ""}
         {threeD ? " · drag to orbit, scroll to zoom" : " · drag to pan, scroll to zoom"}
@@ -307,7 +308,7 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
       </div>
 
       {/* Legend */}
-      <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-wrap gap-x-3 gap-y-1 rounded-xl bg-[#131c33]/70 px-3 py-2 text-[11px] text-[#d3d8e6] backdrop-blur">
+      <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-wrap gap-x-3 gap-y-1 rounded-xl bg-paper/70 px-3 py-2 text-[11px] text-ink-2 backdrop-blur">
         {(
           [
             ["Strong", STATUS_COLOR.strong],
@@ -326,25 +327,25 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
           </span>
         ))}
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-px w-4 border-t border-dashed border-[#adc1ff]" /> Related ideas
+          <span className="h-px w-4 border-t border-dashed border-accent" /> Related ideas
         </span>
       </div>
 
       {/* Details */}
       {selected && (
-        <div className="map-panel absolute bottom-3 right-3 top-16 z-10 flex w-80 animate-rise flex-col rounded-2xl border border-[#adc1ff]/25 bg-[#0b1226]/75 p-4 text-[#f5f6fa] shadow-[0_0_40px_rgba(36,70,216,.35)] backdrop-blur-xl">
+        <div className="map-panel absolute bottom-3 right-3 top-16 z-10 flex w-80 animate-rise flex-col rounded-2xl border border-accent/25 bg-paper/75 p-4 text-ink shadow-pop backdrop-blur-xl">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: colorOf(selected) }}>
+              <div className="text-[11px] font-semibold " style={{ color: colorOf(selected) }}>
                 {TYPE_LABEL[selected.type]}
               </div>
               <div className="mt-0.5 font-semibold leading-snug">{selected.label}</div>
             </div>
-            <button onClick={() => setSelected(null)} className="rounded-md p-1 text-[#a9b1c6] hover:text-white" aria-label="Close details">
+            <button onClick={() => setSelected(null)} className="rounded-md p-1 text-ink-2 hover:text-ink" aria-label="Close details">
               <X className="size-4" />
             </button>
           </div>
-          {selected.detail && <p className="mt-2 line-clamp-3 text-xs text-[#d3d8e6]">{selected.detail}</p>}
+          {selected.detail && <p className="mt-2 line-clamp-3 text-xs text-ink-2">{selected.detail}</p>}
           {selected.type === "topic" ? (
             <TopicActions topic={selected} related={[...(neighbours.get(selected.id) ?? [])].map((id) => graph.nodes.find((x) => x.id === id)!).filter((x) => x && x.type === "topic")} />
           ) : (
@@ -359,17 +360,17 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
               if (!items.length) return null;
               return (
                 <div key={t}>
-                  <div className="mb-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#a9b1c6]">
+                  <div className="mb-1 text-[11px] font-semibold text-ink-2">
                     {t === "topic" ? (selected.type === "topic" ? "Related topics" : "Topics") : t === "document" ? "Files" : t === "recording" ? "Recordings" : t === "note" ? "Notes" : t === "deck" ? "Flashcards" : "Course"}
                   </div>
                   <ul className="space-y-0.5">
                     {items.map((x) => (
                       <li key={x.id} className="flex items-center gap-1">
-                        <button onClick={() => goTo(x)} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-white/10">
+                        <button onClick={() => goTo(x)} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-light/10">
                           <span className="size-2 shrink-0 rounded-full" style={{ background: colorOf(x), boxShadow: `0 0 8px ${colorOf(x)}` }} />
                           <span className="truncate">{x.label}</span>
                         </button>
-                        <button onClick={() => router.push(x.href)} className="shrink-0 rounded-md px-2 py-1 text-[11px] text-[#adc1ff] hover:bg-white/10" aria-label={`Open ${x.label}`}>
+                        <button onClick={() => router.push(x.href)} className="shrink-0 rounded-md px-2 py-1 text-[11px] text-accent hover:bg-light/10" aria-label={`Open ${x.label}`}>
                           Open
                         </button>
                       </li>
@@ -410,19 +411,19 @@ function TopicActions({ topic, related }: { topic: MapNode; related: MapNode[] }
   return (
     <div className="mt-3 space-y-3">
       <div>
-        <div className="mb-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#a9b1c6]">Sources</div>
+        <div className="mb-1 text-[11px] font-semibold text-ink-2">Sources</div>
         {!data ? (
-          <div className="h-10 animate-pulse rounded-lg bg-white/5" />
+          <div className="h-10 animate-pulse rounded-lg bg-light/5" />
         ) : data.sources.length === 0 ? (
-          <p className="text-xs text-[#a9b1c6]">No linked slides yet.</p>
+          <p className="text-xs text-ink-2">No linked slides yet.</p>
         ) : (
           <ul className="space-y-1">
             {data.sources.slice(0, 4).map((s) => (
               <li key={s.href}>
                 <a href={s.href} className="map-source flex items-center gap-2 rounded-lg border px-2.5 py-2 text-[13px]" title={s.excerpt}>
-                  <FileText className="size-3.5 shrink-0 text-[#74eefc]" />
+                  <FileText className="size-3.5 shrink-0 text-accent" />
                   <span className="min-w-0 flex-1 truncate">{s.where}</span>
-                  <span className="text-[#a9b1c6]">›</span>
+                  <ChevronRight className="size-3.5 shrink-0 text-ink-2" aria-hidden />
                 </a>
               </li>
             ))}
@@ -435,9 +436,9 @@ function TopicActions({ topic, related }: { topic: MapNode; related: MapNode[] }
         </Button>
       )}
       {comparing && pair && (
-        <div className="rounded-xl border border-[#c8a8ff]/30 bg-[#c8a8ff]/5 p-2.5 text-xs">
+        <div className="rounded-xl border border-accent-hi/30 bg-accent-hi/5 p-2.5 text-xs">
           {related.length > 1 && (
-            <select value={pair.id} onChange={(e) => setOther(e.target.value)} className="mb-2 w-full rounded-md border border-white/15 bg-[#131c33] px-2 py-1 text-[#f5f6fa]" aria-label="Compare with">
+            <select value={pair.id} onChange={(e) => setOther(e.target.value)} className="mb-2 w-full rounded-md border border-light/15 bg-paper px-2 py-1 text-ink" aria-label="Compare with">
               {related.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.label}
@@ -453,17 +454,17 @@ function TopicActions({ topic, related }: { topic: MapNode; related: MapNode[] }
               <div key={(t as MapNode).id} className="min-w-0">
                 <div className="truncate font-semibold">{(t as MapNode).label}</div>
                 {s ? (
-                  <a href={(s as Source).href} className="mt-1 block text-[#d3d8e6] hover:text-white">
-                    <span className="text-[#74eefc]">{(s as Source).where}</span>
+                  <a href={(s as Source).href} className="mt-1 block text-ink-2 hover:text-ink">
+                    <span className="text-accent">{(s as Source).where}</span>
                     <span className="mt-0.5 line-clamp-4 block">{(s as Source).excerpt}</span>
                   </a>
                 ) : (
-                  <span className="text-[#a9b1c6]">No source yet</span>
+                  <span className="text-ink-2">No source yet</span>
                 )}
               </div>
             ))}
           </div>
-          <p className="mt-2 text-[11px] text-[#a9b1c6]">Suggested connection: similar wording in your material. Check both sources.</p>
+          <p className="mt-2 text-[11px] text-ink-2">Suggested connection: similar wording in your material. Check both sources.</p>
           <Button size="sm" className="mt-2 w-full" onClick={() => tutor(`Compare "${topic.label}" with "${pair.label}". Using my sources, where do they agree, where do they differ, and how strong is the evidence for the connection?`, pair.courseId)}>
             Ask Tutor to compare
           </Button>

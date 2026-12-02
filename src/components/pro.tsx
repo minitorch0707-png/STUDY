@@ -66,7 +66,7 @@ export function LicenseForm({ info, onChange }: { info: LicenseInfo; onChange: (
         setErr(null);
         try {
           onChange(await api<LicenseInfo>("/api/license", { method: "POST", json: { key } }));
-          toast(`${info.proName} unlocked — thank you! 🎉`);
+          toast(`${info.proName} unlocked, thank you!`);
           setKey("");
         } catch (e) {
           setErr((e as Error).message);
@@ -78,7 +78,7 @@ export function LicenseForm({ info, onChange }: { info: LicenseInfo; onChange: (
       <div className="flex gap-2">
         <Input value={key} onChange={(e) => setKey(e.target.value)} placeholder="Paste your licence key" aria-label="Licence key" autoComplete="off" />
         <Button type="submit" loading={busy} disabled={key.trim().length < 8} icon={<KeyRound className="size-4" />}>
-          Unlock
+          Activate
         </Button>
       </div>
       {err && <ErrorNote>{err}</ErrorNote>}
@@ -115,8 +115,8 @@ export function UpgradeDialog() {
           </li>
         </ul>
         {data.buyUrl && (
-          <a href={data.buyUrl} target="_blank" rel="noopener noreferrer" className="flex h-12 w-full items-center justify-center rounded-xl bg-primary text-[15px] font-medium text-white shadow-card hover:bg-primary-hover">
-            Get {data.proName} — {data.price}
+          <a href={data.buyUrl} target="_blank" rel="noopener noreferrer" className="flex h-12 w-full items-center justify-center rounded-xl bg-primary text-[15px] font-medium text-ink shadow-card hover:bg-primary-hover">
+            Get {data.proName}: {data.price}
           </a>
         )}
         <div>

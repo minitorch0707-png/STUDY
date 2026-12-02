@@ -95,7 +95,7 @@ function PlanForm({ events, initialExam, onDone }: { events: CalEvent[]; initial
           >
             {exams.map((e) => (
               <option key={e.id} value={e.id}>
-                {e.course_title} — {e.title} ({formatDate(e.date)})
+                {e.course_title}: {e.title} ({formatDate(e.date)})
               </option>
             ))}
             <option value="">Another date…</option>
@@ -289,7 +289,7 @@ function PlannerInner() {
                   {upcoming.map((e) => (
                     <li key={e.id} className="flex gap-3 rounded-xl p-2 hover:bg-surface-2">
                       <div className="w-11 shrink-0 text-center">
-                        <div className="text-[10px] uppercase text-muted">{formatDate(e.date, { month: "short" })}</div>
+                        <div className="text-[11px] text-muted">{formatDate(e.date, { month: "short" })}</div>
                         <div className="text-base font-semibold leading-tight">{formatDate(e.date, { day: "numeric" })}</div>
                       </div>
                       <div className="min-w-0">
@@ -307,7 +307,7 @@ function PlannerInner() {
               )}
             </div>
           </Card>
-          <InfoNote className="text-xs">Plans are a guide built from your quiz and flashcard results so far. They can&apos;t guarantee a grade — rebuild your plan as your results change.</InfoNote>
+          <InfoNote className="text-xs">Plans are a guide built from your quiz and flashcard results so far. They can&apos;t guarantee a grade, rebuild your plan as your results change.</InfoNote>
         </aside>
       </div>
 

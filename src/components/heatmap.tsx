@@ -52,8 +52,8 @@ export function StudyHeatmap({ days, streak }: { days: { date: string; count: nu
           weekStart={1}
           colorScheme={dark ? "dark" : "light"}
           theme={{
-            light: ["var(--surface-3)", "#C9D3F5", "#8FA4EE", "#4F6BE0", "#2446D8"],
-            dark: ["var(--surface-3)", "#33447A", "#4D63AE", "#7D93E0", "#ADC1FF"],
+            light: ["var(--surface-3)", "#d9e0fb", "#b9c7ff", "#6a79c7", "#3e4999"],
+            dark: ["var(--surface-3)", "#272c44", "#3e4999", "#6a79c7", "#a0b0f4"],
           }}
           labels={{ totalCount: "{{count}} study actions in the last 6 months", legend: { less: "Less", more: "More" } }}
         />

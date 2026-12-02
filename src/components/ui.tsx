@@ -14,21 +14,21 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "soft";
 type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-on-primary hover:bg-primary-hover shadow-card",
-  secondary: "bg-surface text-text border border-border hover:bg-surface-2 shadow-card",
+  primary: "bg-primary text-on-primary hover:bg-primary-hover shadow-[inset_0_1px_0_color-mix(in_oklab,var(--color-light)_35%,transparent)]",
+  secondary: "bg-surface text-text border border-border hover:bg-surface-2 hover:border-border-strong",
   ghost: "text-text-2 hover:bg-surface-2 hover:text-text",
   danger: "bg-danger text-on-primary hover:opacity-90",
-  soft: "bg-primary-soft text-primary-text hover:brightness-95 dark:hover:brightness-125",
+  soft: "bg-primary-soft text-primary-text hover:bg-primary-soft/80",
 };
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-3 text-[13px] gap-1.5 rounded-lg",
-  md: "h-10 px-4 text-sm gap-2 rounded-xl",
-  lg: "h-12 px-5 text-[15px] gap-2 rounded-xl",
+  sm: "h-8 px-3.5 text-[13px] gap-1.5 rounded-full",
+  md: "h-10 px-5 text-sm gap-2 rounded-full",
+  lg: "h-12 px-6 text-[15px] gap-2 rounded-full",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", extra?: string) {
   return cn(
-    "inline-flex items-center justify-center font-medium whitespace-nowrap transition-colors duration-150 disabled:opacity-50 disabled:pointer-events-none select-none",
+    "inline-flex items-center justify-center font-semibold whitespace-nowrap transition-[color,background-color,border-color,transform] duration-150 active:translate-y-px disabled:opacity-50 disabled:pointer-events-none select-none",
     variants[variant],
     sizes[size],
     extra,
@@ -57,7 +57,7 @@ export function ButtonLink({ href, variant = "primary", size = "md", className, 
 
 export function Card({ className, children, ...rest }: ComponentProps<"div">) {
   return (
-    <div className={cn("rounded-2xl border border-border bg-surface shadow-card", className)} {...rest}>
+    <div className={cn("rounded-card border border-border bg-surface shadow-card", className)} {...rest}>
       {children}
     </div>
   );
@@ -90,7 +90,7 @@ export function Badge({ tone = "neutral", className, children }: { tone?: Tone; 
   return <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-medium whitespace-nowrap", tones[tone], className)}>{children}</span>;
 }
 
-const field = "w-full rounded-xl border border-border bg-surface px-3 text-sm text-text placeholder:text-muted/70 transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+const field = "w-full rounded-inner border border-field bg-surface px-3 text-sm text-text placeholder:text-muted/80 transition-colors hover:border-text-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-60";
 export const Input = forwardRef<HTMLInputElement, ComponentProps<"input">>(function Input({ className, ...rest }, ref) {
   return <input ref={ref} className={cn(field, "h-10", className)} {...rest} />;
 });
@@ -125,7 +125,7 @@ export function ProgressBar({ value, tone = "primary", className, label }: { val
   const pct = Math.max(0, Math.min(100, value * 100));
   return (
     <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-surface-3", className)} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
-      <div className={cn("h-full rounded-full transition-[width] duration-500", color)} style={{ width: `${pct}%` }} />
+      <div className={cn("h-full w-full origin-left rounded-full transition-transform duration-500", color)} style={{ transform: `scaleX(${pct / 100})` }} />
     </div>
   );
 }
@@ -162,9 +162,9 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: React
   return (
     <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        {eyebrow && <div className="mb-1.5 text-[13px] text-muted">{eyebrow}</div>}
-        <h1 className="text-[34px] leading-[1.05] sm:text-[44px]">{title}</h1>
-        {subtitle && <p className="mt-1.5 text-[15px] text-muted">{subtitle}</p>}
+        {/* eyebrow: kept as a prop for callers, no longer drawn (Dusk opens with the heading) */}
+        <h1 className="text-[32px] leading-[1.06] sm:text-[40px]" data-eyebrow={typeof eyebrow === "string" ? eyebrow : undefined}>{title}</h1>
+        {subtitle && <p className="mt-2 max-w-2xl text-[15.5px] text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -190,12 +190,12 @@ export function InfoNote({ children, tone = "neutral", className, icon }: { chil
 }
 
 export function Kbd({ children }: { children: ReactNode }) {
-  return <kbd className="inline-flex min-w-5 items-center justify-center rounded-md border border-border-strong bg-surface px-1.5 font-mono text-[11px] text-muted shadow-card">{children}</kbd>;
+  return <kbd className="inline-flex min-w-5 items-center justify-center rounded-md border border-border-strong bg-surface px-1.5 text-[11px] text-muted">{children}</kbd>;
 }
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="tablist" className="flex gap-1 overflow-x-auto rounded-xl bg-surface-2 p-1">
+    <div role="tablist" className="flex gap-5 overflow-x-auto border-b border-border">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -203,10 +203,11 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
           aria-selected={value === t.id}
           onClick={() => onChange(t.id)}
           className={cn(
-            "flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-[13px] font-medium transition-colors",
-            value === t.id ? "bg-surface text-text shadow-card" : "text-muted hover:text-text",
+            "-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 py-2.5 text-[14px] font-medium transition-colors",
+            value === t.id ? "border-primary text-text" : "border-transparent text-muted hover:text-text",
           )}
         >
+          <span className={cn("size-1.5 rounded-full", value === t.id ? "bg-primary" : "bg-transparent")} aria-hidden />
           {t.label}
           {t.count !== undefined && <span className="text-[11px] text-muted">{t.count}</span>}
         </button>

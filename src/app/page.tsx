@@ -8,7 +8,6 @@ import { Badge, ButtonLink, Card, CardHeader, ProgressBar, Skeleton, cn } from "
 import { CourseDot, type Mastery } from "@/components/learning";
 import { api, daysUntil, formatDate, useApi } from "@/lib/client";
 import { Margin } from "@/components/margin";
-import { Emoji } from "@/components/celebrate";
 import { DailyQuests } from "@/components/xp";
 
 interface Dashboard {
@@ -27,7 +26,7 @@ interface Dashboard {
 function GettingStarted({ o }: { o: Dashboard["onboarding"] }) {
   const steps = [
     { done: o.courses > 0, title: "Create a course", body: "One for each class you're taking.", href: "/courses?new=1", cta: "Create course" },
-    { done: o.documents > 0, title: "Add your lecture files", body: "Slides, PDFs, Word docs, notes or photos — old or new formats.", href: o.courseId ? `/courses/${o.courseId}` : "/courses", cta: "Upload files" },
+    { done: o.documents > 0, title: "Add your lecture files", body: "Slides, PDFs, Word docs, notes or photos, old or new formats.", href: o.courseId ? `/courses/${o.courseId}` : "/courses", cta: "Upload files" },
     { done: o.lessons > 0, title: "Learn a topic with the AI tutor", body: "It teaches from your slides and cites them.", href: o.topicId ? `/tutor/${o.topicId}` : "/tutor", cta: "Open tutor" },
     { done: o.quizzes > 0, title: "Take a practice quiz", body: "Find out what you really know.", href: o.courseId ? `/exams/new?course=${o.courseId}` : "/exams/new", cta: "Make a quiz" },
     { done: o.reviews > 0, title: "Review flashcards", body: "Five minutes a day beats cramming.", href: "/flashcards", cta: "Flashcards" },
@@ -37,7 +36,7 @@ function GettingStarted({ o }: { o: Dashboard["onboarding"] }) {
   const next = steps.findIndex((s) => !s.done);
   return (
     <Card className="mb-4 overflow-hidden">
-      <div className="flex flex-col gap-1 border-b border-border bg-gradient-to-r from-primary-soft to-transparent px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-1 border-b border-border bg-surface-2/50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-[15px] font-semibold">Getting started</h2>
           <p className="text-[13px] text-muted">Five quick steps to your first study session.</p>
@@ -50,7 +49,7 @@ function GettingStarted({ o }: { o: Dashboard["onboarding"] }) {
       <ol className="divide-y divide-border">
         {steps.map((s, i) => (
           <li key={s.title} className={cn("flex items-center gap-4 px-5 py-3", i === next && "bg-surface-2/60")}>
-            <div className={cn("grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold", s.done ? "bg-success text-white" : i === next ? "bg-primary text-on-primary" : "bg-surface-3 text-muted")}>
+            <div className={cn("grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold", s.done ? "bg-success text-ink" : i === next ? "bg-primary text-on-primary" : "bg-surface-3 text-muted")}>
               {s.done ? <CheckCircle2 className="size-4" /> : i + 1}
             </div>
             <div className="min-w-0 flex-1">
@@ -86,66 +85,77 @@ function HomeHero({ data, nextExam }: { data?: Dashboard; nextExam?: Dashboard["
           ? { href: `/courses/${onboarding.courseId}`, label: onboarding.documents ? "Open your course" : "Add course files" }
           : null;
   const days = nextExam ? daysUntil(nextExam.date) : null;
-  const stats = data
+  // Today's run as a ruled list: the figures sit in rows, never in tiles.
+  const rows = data
     ? [
-        { emoji: "star" as const, value: `Lv ${data.xp.level}`, label: `${data.xp.into}/${data.xp.need} XP` },
-        { emoji: "fire" as const, value: `${data.streak}`, label: data.streak === 1 ? "day streak" : "day streak" },
-        { emoji: "cards" as const, value: `${data.flashcards.due}`, label: "cards due" },
-        nextExam && days !== null ? { emoji: "alarm" as const, value: days <= 0 ? "Today" : `${days}d`, label: `to ${nextExam.title}` } : { emoji: "brain" as const, value: `${data.vault.topics}`, label: "topics in your vault" },
+        { label: `Level ${data.xp.level}`, detail: "XP toward the next level", value: `${data.xp.into}`, unit: ` / ${data.xp.need}`, open: false },
+        { label: "Study streak", detail: data.streak === 1 ? "1 day in a row" : `${data.streak} days in a row`, value: `${data.streak}`, unit: data.streak === 1 ? " day" : " days", open: false },
+        { label: "Flashcards", detail: data.flashcards.due ? "due for review now" : "nothing due right now", value: `${data.flashcards.due}`, unit: " due", open: data.flashcards.due > 0 },
+        nextExam && days !== null
+          ? { label: nextExam.title, detail: nextExam.course_title, value: days <= 0 ? "Today" : `${days}`, unit: days <= 0 ? "" : days === 1 ? " day" : " days", open: true }
+          : { label: "Your vault", detail: "topics across your courses", value: `${data.vault.topics}`, unit: " topics", open: false },
       ]
     : [];
   return (
-    <section className="home-hero relative mb-6 overflow-hidden rounded-[28px] p-6 text-white shadow-pop sm:p-9">
-      <div className="hero-orb hero-orb-1" aria-hidden />
-      <div className="hero-orb hero-orb-2" aria-hidden />
-      <div className="relative grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
-        <div>
-          <p className="text-sm text-white/60">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
-          <h1 className="mt-2 text-[40px] leading-[1.02] text-white sm:text-[56px]">{r ? "Pick up where you left off." : `${greeting()}.`}</h1>
+    <section className="home-hero relative mb-8 pt-2 sm:pt-4">
+      <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-center">
+        <div className="min-w-0">
+          <p className="text-sm text-muted">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
+          <h1 className="mt-2 text-[40px] leading-[1.04] sm:text-[52px]">{r ? "Pick up where you left off." : `${greeting()}.`}</h1>
           {r ? (
-            <p className="mt-3 max-w-xl text-[15px] text-white/75">
-              <b className="text-white">{r.topic_title}</b> · {r.course_title}
-              {r.last_status === "interrupted" ? " · your last answer was interrupted" : ""}
+            <p className="mt-3 max-w-xl text-[16px] text-text-2">
+              {r.topic_title}, {r.course_title}
+              {r.last_status === "interrupted" ? ". Your last answer was interrupted." : ""}
             </p>
           ) : onboarding && (
-            <p className="mt-3 max-w-xl text-[15px] text-white/75">
+            <p className="mt-3 max-w-xl text-[16px] text-text-2">
               {onboarding.topicId ? "Your course material is ready to study." : "Add your slides to build lessons, flashcards and a map of your topics."}
             </p>
           )}
           <form
-            className="mt-6 flex max-w-xl items-center gap-2 rounded-2xl border border-white/15 bg-white/10 p-1.5 pl-4 backdrop-blur focus-within:border-white/40"
+            className="mt-6 flex max-w-xl items-center gap-2 rounded-full border border-field bg-surface p-1.5 pl-5 focus-within:border-primary"
             onSubmit={(e) => {
               e.preventDefault();
               const q = new FormData(e.currentTarget).get("q")?.toString().trim();
               window.location.href = q ? `/chat?q=${encodeURIComponent(q)}` : "/chat";
             }}
           >
-            <input name="q" placeholder="Ask anything about your courses…" aria-label="Ask anything" className="min-w-0 flex-1 bg-transparent text-[15px] text-white outline-none placeholder:text-white/50" />
-            <button className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#131c33] hover:bg-white/90">Ask</button>
+            <input name="q" placeholder="Ask anything about your courses" aria-label="Ask anything" className="min-w-0 flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-muted" />
+            <button className="h-10 rounded-full bg-primary px-5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:translate-y-px">Ask</button>
           </form>
           {next && (
-            <ButtonLink href={next.href} size="sm" variant="secondary" className="mt-3 !border-white/20 !bg-transparent !text-white hover:!bg-white/10">
-              {next.label} →
+            <ButtonLink href={next.href} size="sm" variant="ghost" className="mt-3">
+              {next.label}
             </ButtonLink>
           )}
         </div>
-        <div className="hidden lg:block">
-          <Margin state="ready" size={150} className="hero-margin drop-shadow-[0_20px_40px_rgba(0,0,0,.45)]" />
-        </div>
-      </div>
-      {data && (
-        <div className="relative mt-7 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {stats.map((s) => (
-            <div key={s.label} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[.06] px-4 py-3 backdrop-blur">
-              <Emoji name={s.emoji} size={30} />
-              <div className="min-w-0">
-                <div className="font-display text-2xl leading-none">{s.value}</div>
-                <div className="mt-1 truncate text-xs text-white/60">{s.label}</div>
+        {data && (
+          <div className="glass-panel min-w-0 rounded-card p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="font-display text-[17px]">Today</div>
+                <div className="text-[13px] text-muted">{data.xp.today ? `${data.xp.today} XP earned so far` : "Nothing studied yet today"}</div>
               </div>
+              <Margin state="ready" size={52} className="hero-margin" />
             </div>
-          ))}
-        </div>
-      )}
+            <ul className="mt-3 divide-y divide-border">
+              {rows.map((row) => (
+                <li key={row.label} className="flex items-center gap-3 py-3">
+                  <span className={cn("grid size-8 shrink-0 place-items-center rounded-full text-[13px] font-semibold", row.open ? "bg-warning-soft text-warning" : "bg-surface-2 text-text-2")}>{row.label.charAt(0)}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[14.5px] font-medium">{row.label}</div>
+                    <div className="truncate text-[12.5px] text-muted">{row.detail}</div>
+                  </div>
+                  <div className="shrink-0 text-right text-[15px] tabular-nums">
+                    {row.value}
+                    <span className="text-muted">{row.unit}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
@@ -299,7 +309,7 @@ function DashboardInner() {
           <div className="mb-2 flex items-baseline justify-between">
             <h2 className="text-[15px] font-semibold">Today&apos;s quests</h2>
             <Link href="/rewards" className="text-sm text-primary-text hover:underline">
-              Rewards →
+              Rewards
             </Link>
           </div>
           <DailyQuests />

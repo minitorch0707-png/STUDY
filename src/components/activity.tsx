@@ -61,7 +61,7 @@ export function ActivityEntry() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-xs text-nav-muted transition-colors hover:bg-white/5 hover:text-nav-text"
+        className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-xs text-nav-muted transition-colors hover:bg-light/5 hover:text-nav-text"
         aria-haspopup="dialog"
       >
         <Activity className="size-3.5" aria-hidden />
@@ -179,7 +179,7 @@ export function ActivityPanel() {
               </div>
             )}
           </div>
-          <p className="text-xs leading-relaxed text-muted">Only counts and timings are recorded on this device — never your questions, answers, course names or files.</p>
+          <p className="text-xs leading-relaxed text-muted">Only counts and timings are recorded on this device, never your questions, answers, course names or files.</p>
         </>
       )}
     </div>
@@ -196,7 +196,7 @@ function DailyChart({ daily }: { daily: ActivityReport["daily"] }) {
         {daily.map((d) => (
           <div key={d.day} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${label(d.day, true)}: ${d.tokens === null ? "unavailable" : d.tokens.toLocaleString()}`}>
             <div className={cn("w-full max-w-7 rounded-t-md", d.tokens ? "bg-primary" : "bg-surface-3")} style={{ height: d.tokens ? `${Math.max(4, (d.tokens / max) * 100)}%` : "3px" }} />
-            {(daily.length <= 7 || Number(d.day.slice(8)) % 5 === 0) && <span className="text-[10px] text-muted">{label(d.day)}</span>}
+            {(daily.length <= 7 || Number(d.day.slice(8)) % 5 === 0) && <span className="text-[11px] text-muted">{label(d.day)}</span>}
           </div>
         ))}
       </div>

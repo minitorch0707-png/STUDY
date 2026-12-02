@@ -69,7 +69,7 @@ function QuestionInput({ q, value, onChange, locked }: { q: Q; value: unknown; o
                 revealed && !right && !wrong && "border-border opacity-70",
               )}
             >
-              <span className={cn("grid size-7 shrink-0 place-items-center rounded-lg text-xs font-semibold", chosen ? "bg-primary text-white" : "bg-surface-2")}>{String.fromCharCode(65 + i)}</span>
+              <span className={cn("grid size-7 shrink-0 place-items-center rounded-lg text-xs font-semibold", chosen ? "bg-primary text-ink" : "bg-surface-2")}>{String.fromCharCode(65 + i)}</span>
               <span className="flex-1">{o}</span>
               {right && <CheckCircle2 className="size-5 text-success" />}
               {wrong && <XCircle className="size-5 text-danger" />}
@@ -282,7 +282,7 @@ function Results({ data, onRetake, retaking }: { data: AttemptData; onRetake: ()
     <div className="space-y-5">
       <Card className="grid gap-6 p-6 sm:grid-cols-[auto_1fr] sm:items-center">
         <div className="relative mx-auto size-36">
-          <svg viewBox="0 0 120 120" className="size-full -rotate-90">
+          <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden>
             <circle cx="60" cy="60" r="52" fill="none" stroke="var(--surface-3)" strokeWidth="10" />
             <circle cx="60" cy="60" r="52" fill="none" stroke={pct >= 70 ? "var(--success)" : pct >= 50 ? "var(--warning)" : "var(--danger)"} strokeWidth="10" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - pct / 100)} className="transition-[stroke-dashoffset] duration-1000" />
           </svg>
@@ -299,7 +299,7 @@ function Results({ data, onRetake, retaking }: { data: AttemptData; onRetake: ()
           {pct >= 80 && <Celebrate label="High score" badge={pct === 100 ? "hundred" : "trophy"} size={44} />}
           <h2 className="text-lg font-semibold">{pct >= 85 ? "Excellent work!" : pct >= 70 ? "Good result" : pct >= 50 ? "Getting there" : "Let's work on this"}</h2>
           <p className="mt-1 text-sm text-muted">
-            {wrong ? `${wrong} question${wrong > 1 ? "s" : ""} to review. Retake them with fresh questions on the same ideas.` : "You got everything right — try a harder exam next."}
+            {wrong ? `${wrong} question${wrong > 1 ? "s" : ""} to review. Retake them with fresh questions on the same ideas.` : "You got everything right, try a harder exam next."}
           </p>
           <div className="mt-4 space-y-2.5">
             {byTopic.map((t) => (
@@ -399,7 +399,7 @@ export default function AttemptPage() {
         <Link href="/exams" className="inline-flex items-center gap-1 text-[13px] text-muted hover:text-text">
           <ArrowLeft className="size-3.5" /> {data.quiz.title}
         </Link>
-        {!finished && cfg.timeLimitMinutes && <Timer_ startedAt={data.attempt.started_at} minutes={cfg.timeLimitMinutes} onExpire={() => { toast("Time's up — submitting your exam", "error"); submit(); }} />}
+        {!finished && cfg.timeLimitMinutes && <Timer_ startedAt={data.attempt.started_at} minutes={cfg.timeLimitMinutes} onExpire={() => { toast("Time's up, submitting your exam", "error"); submit(); }} />}
       </div>
 
       {data.attempt.status === "grading" && (
@@ -518,7 +518,7 @@ export default function AttemptPage() {
       </Card>
       {!finished && (
         <p className="mt-3 text-center text-xs text-muted">
-          {answeredCount}/{data.questions.length} answered · answers save automatically · use ← → to move{q.type === "mcq" ? ", 1–4 to choose" : ""}
+          {answeredCount} of {data.questions.length} answered. Answers save as you go. Arrow keys move between questions{q.type === "mcq" ? ", 1 to 4 choose" : ""}.
         </p>
       )}
     </div>

@@ -1,0 +1,31 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "dusk",
+  "axes": "dark/grotesk-sans/cool",
+  "nav": "kept sidebar",
+  "footer": "none",
+  "hero": "none (app)",
+  "imagery": "product only",
+  "photos": [],
+  "entry": "home",
+  "signature": "today as a ruled list",
+  "sections": [
+   "home",
+   "courses",
+   "course",
+   "chat",
+   "tutor",
+   "podcasts",
+   "grades",
+   "arcade",
+   "map"
+  ],
+  "waived": [],
+  "prompt": "a local AI study app for university students",
+  "date": "2026-12-02"
+ }
+]
