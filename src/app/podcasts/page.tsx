@@ -8,6 +8,7 @@ import { CourseDot } from "@/components/learning";
 import { useToast } from "@/components/overlay";
 import { api, formatDate, useApi } from "@/lib/client";
 import { play } from "@/lib/listen";
+import { hostVoices } from "@/lib/voices";
 
 /**
  * Podcast Studio: a ~5-minute, two-host episode in chapters, made from your
@@ -36,7 +37,6 @@ interface Episode {
   course_code: string | null;
   course_color: string;
 }
-const VOICE = { A: "af_heart", B: "am_michael" } as const;
 const minutes = (cs: Chapter[]) => Math.max(1, Math.round(cs.flatMap((c) => c.lines).reduce((a, l) => a + l.text.split(/\s+/).length, 0) / 150));
 
 function playEpisode(e: Episode, from = 0) {
@@ -44,7 +44,7 @@ function playEpisode(e: Episode, from = 0) {
   if (!ready.length) return;
   play(
     e.title,
-    ready.flatMap(({ c, i }) => [{ text: `Chapter ${i + 1}. ${c.title}.`, voice: VOICE.A }, ...c.lines.map((l) => ({ text: l.text, voice: VOICE[l.host] }))]),
+    ready.flatMap(({ c, i }) => [{ text: `Chapter ${i + 1}. ${c.title}.`, voice: hostVoices().A }, ...c.lines.map((l) => ({ text: l.text, voice: hostVoices()[l.host] }))]),
   );
 }
 
@@ -125,7 +125,6 @@ function NewEpisode({ onCreated }: { onCreated: () => void }) {
 export default function PodcastsPage() {
   const toast = useToast();
   const { data, reload } = useApi<{ podcasts: Episode[] }>("/api/podcasts", { poll: (d) => (d?.podcasts.some((p) => p.status === "writing") ? 3000 : false) });
-  const { data: settings } = useApi<{ voiceProvider?: string }>("/api/settings");
   return (
     <div className="animate-rise space-y-6">
       <PageHeader
@@ -138,17 +137,6 @@ export default function PodcastsPage() {
           </Link>
         }
       />
-      {settings && settings.voiceProvider !== "elevenlabs" && (
-        <Card className="flex flex-wrap items-center gap-3 border-primary/30 bg-primary-soft/40 p-4 text-sm">
-          <Headphones className="size-5 text-primary-text" />
-          <span className="flex-1">
-            <b>Want studio-quality voices?</b> Turn on ElevenLabs premium voices (about 18¢ per episode) or download Apple&apos;s Premium voices for free.
-          </span>
-          <Link href="/settings" className="font-medium text-primary-text hover:underline">
-            Voice settings →
-          </Link>
-        </Card>
-      )}
       <NewEpisode onCreated={reload} />
       {!data ? (
         <Skeleton className="h-40" />

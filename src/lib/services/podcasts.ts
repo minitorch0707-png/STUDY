@@ -15,7 +15,7 @@ import { getTopic, topicSectionIds } from "./topics";
  *    stopped instead of starting over.
  *  - Lines carry source markers; markers that don't match a real source are
  *    removed, and lines that claim facts with no source are flagged.
- * Voices come from Settings (ElevenLabs premium, or the free local voice).
+ * Voices: the free Kokoro voices on this computer (Settings → Listen voices).
  */
 export interface PodLine {
   host: "A" | "B";
@@ -38,7 +38,7 @@ const lineSchema = z.object({
     .max(22),
 });
 
-const HOSTS = `Two hosts: A ("Maya") explains clearly and confidently; B ("Leo") is curious, asks the questions a student would, pushes back, and adds vivid real-world examples.`;
+const HOSTS = `Two hosts: A ("Maya") explains clearly and confidently; B ("Sam") is curious, asks the questions a student would, pushes back, and adds vivid real-world examples.`;
 
 export function listPodcasts() {
   return (db().prepare("SELECT p.*, c.title course_title, c.code course_code, c.color course_color FROM podcasts p JOIN courses c ON c.id = p.course_id ORDER BY p.created_at DESC").all() as (Record<string, unknown> & { chapters: string })[]).map(
@@ -150,7 +150,7 @@ export function podcastTranscript(p: { title: string; chapters: PodChapter[] }) 
   const out = [`${p.title}`, ""];
   p.chapters.forEach((c, i) => {
     out.push(`## Chapter ${i + 1}: ${c.title}`, "");
-    for (const l of c.lines) out.push(`${l.host === "A" ? "Maya" : "Leo"}: ${l.text}${l.sources.length ? `  [${l.sources.map((n) => c.sources[n - 1] ? `${c.sources[n - 1].documentName}, ${c.sources[n - 1].sectionLabel}` : "").filter(Boolean).join("; ")}]` : ""}`);
+    for (const l of c.lines) out.push(`${l.host === "A" ? "Maya" : "Sam"}: ${l.text}${l.sources.length ? `  [${l.sources.map((n) => c.sources[n - 1] ? `${c.sources[n - 1].documentName}, ${c.sources[n - 1].sectionLabel}` : "").filter(Boolean).join("; ")}]` : ""}`);
     out.push("");
   });
   return out.join("\n");

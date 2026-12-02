@@ -14,9 +14,12 @@ import { DATA_DIR } from "@/lib/db";
 export const TTS_MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
 /** Voices offered in the app (shipped with the desktop build; see next.config.ts). */
 export const VOICES = [
-  { id: "af_heart", label: "Heart (US)", gender: "female" },
-  { id: "am_michael", label: "Michael (US)", gender: "male" },
+  { id: "af_heart", label: "Heart (US) · best", gender: "female" },
+  { id: "af_bella", label: "Bella (US) · very natural", gender: "female" },
+  { id: "af_nicole", label: "Nicole (US) · calm", gender: "female" },
   { id: "bf_emma", label: "Emma (UK)", gender: "female" },
+  { id: "am_fenrir", label: "Fenrir (US)", gender: "male" },
+  { id: "am_michael", label: "Michael (US)", gender: "male" },
   { id: "bm_george", label: "George (UK)", gender: "male" },
 ] as const;
 export type VoiceId = (typeof VOICES)[number]["id"];

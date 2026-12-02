@@ -1,5 +1,6 @@
 "use client";
 
+import { hostVoices } from "@/lib/voices";
 import { useEffect, useState } from "react";
 import { Headphones, Pause, Play, Podcast, SkipBack, SkipForward, X } from "lucide-react";
 import { Button, ProgressBar, cn } from "./ui";
@@ -15,6 +16,9 @@ import { listenTo, pauseListening, play, resumeListening, setSpeed, setVoice, sk
  */
 const VOICES = [
   { id: "af_heart", label: "Heart (US)" },
+  { id: "af_bella", label: "Bella (US)" },
+  { id: "af_nicole", label: "Nicole (US)" },
+  { id: "am_fenrir", label: "Fenrir (US)" },
   { id: "am_michael", label: "Michael (US)" },
   { id: "bf_emma", label: "Emma (UK)" },
   { id: "bm_george", label: "George (UK)" },
@@ -50,7 +54,7 @@ export function RecapButton({ topicId, title, disabled }: { topicId: string; tit
         setBusy(true);
         try {
           const r = await api<{ lines: { host: "A" | "B"; text: string }[] }>(`/api/topics/${topicId}/recap`, { method: "POST" });
-          void play(`Audio recap · ${title}`, r.lines.map((l) => ({ text: l.text, voice: l.host === "A" ? "af_heart" : "am_michael" })));
+          void play(`Audio recap · ${title}`, r.lines.map((l) => ({ text: l.text, voice: hostVoices()[l.host] })));
         } catch (e) {
           toast((e as Error).message, "error");
         } finally {

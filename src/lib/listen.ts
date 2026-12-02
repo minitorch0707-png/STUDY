@@ -76,7 +76,6 @@ function clearClips() {
 async function naturalReady(): Promise<boolean> {
   try {
     const st = await fetch("/api/tts/model").then((r) => r.json());
-    if (st.premium) return true; // ElevenLabs voices: nothing to download
     if (st.installed && st.phase !== "error") return true;
     if (st.phase !== "downloading") void fetch("/api/tts/model", { method: "POST" }).catch(() => {});
     watchDownload();
@@ -140,7 +139,8 @@ function voicesLoaded(): Promise<void> {
 function systemVoiceFor(voice: string) {
   const list = systemVoices();
   if (!list.length) return null;
-  const male = /michael|george|am_|bm_/.test(voice);
+  // The second host (Bella, or any male voice) gets a different built-in voice from the first.
+  const male = /am_|bm_|af_bella|af_nicole/.test(voice);
   // Best quality first: macOS "Premium"/"Enhanced" voices, then Microsoft "Natural"/Google voices.
   const quality = (v: SpeechSynthesisVoice) => (/premium/i.test(v.name) ? 4 : /enhanced|neural|natural/i.test(v.name) ? 3 : /siri|google/i.test(v.name) ? 2 : /compact|eloquence|novelty|bad news|bells|whisper|zarvox|trinoids|albert|jester|organ|bubbles|cellos|boing|wobble|superstar|junior|ralph|kathy|fred/i.test(v.name) ? -5 : 0);
   const isMale = (v: SpeechSynthesisVoice) => /daniel|alex|evan|nathan|tom|aaron|rishi|oliver|arthur|david|guy|mark|james|male|reed|eddy/i.test(v.name);

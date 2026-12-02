@@ -30,7 +30,8 @@ jobs:
         run: npx electron-builder --mac --arm64 --dir --publish never
       - name: Start the app's own server with the app's own Node.js
         run: |
-          APP=$(ls -d desktop/dist/mac-arm64/LectureLab.app)
+          APP="$(cd desktop/dist/mac-arm64 && pwd)/LectureLab.app"
+          ls "$APP/Contents/Resources" "$APP/Contents/Resources/node"
           R="$APP/Contents/Resources"
           mkdir -p "$HOME/Library/Application Support/LectureLab Test"
           (cd "$R/server" && LECTURELAB_DATA_DIR="$HOME/Library/Application Support/LectureLab Test" PORT=3999 HOSTNAME=127.0.0.1 "$R/node/node" server.js > "$RUNNER_TEMP/server.log" 2>&1 &)
@@ -44,7 +45,7 @@ jobs:
             echo "$S" | grep -q '"phase":"error"' && break
             sleep 5
           done
-          for V in af_heart af_bella am_fenrir; do
+          for V in af_heart af_bella af_nicole am_fenrir bf_emma; do
             CODE=$(curl -s -o "$RUNNER_TEMP/$V.wav" -w "%{http_code}" -X POST http://127.0.0.1:3999/api/tts -H 'content-type: application/json' -d "{\"text\":\"Mens rea is the guilty mind. It has to happen at the same time as the guilty act.\",\"voice\":\"$V\"}")
             echo "$V -> HTTP $CODE, $(wc -c < "$RUNNER_TEMP/$V.wav") bytes"
             head -c 300 "$RUNNER_TEMP/$V.wav" | strings | head -3

@@ -11,6 +11,8 @@ import { LicenseForm, useLicense } from "@/components/pro";
 import { Copy, LifeBuoy, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { Modal, useToast } from "@/components/overlay";
+import { DEFAULT_HOSTS, VOICE_OPTIONS, hostVoices, setHostVoices } from "@/lib/voices";
+import { play } from "@/lib/listen";
 import { api, formatBytes, readStream, useApi } from "@/lib/client";
 
 interface Settings {
@@ -28,11 +30,6 @@ interface Settings {
   youtubeApiKeySet: boolean;
   describeImages: boolean;
   autoNotes: boolean;
-  voiceProvider?: "local" | "elevenlabs";
-  elevenlabsKeySet?: boolean;
-  elevenlabsVoiceA?: string;
-  elevenlabsVoiceB?: string;
-  elevenlabsQuality?: "fast" | "best";
 }
 interface Overview {
   status: { provider: string; reachable: boolean; version?: string; error?: string; chatModel: { name: string; installed: boolean }; embeddingModel: { name: string; installed: boolean }; visionModel: { name: string; installed: boolean } | null };
@@ -564,7 +561,7 @@ export default function SettingsPage() {
           <ContrastSetting />
           <MarginSetting />
           <SoundSetting />
-          {settings && <VoiceSetting settings={settings} save={save} />}
+          <VoiceSetting />
         </section>
 
         <section id="models">
@@ -818,123 +815,56 @@ function LibraryTools() {
   );
 }
 
-interface ElevenVoice {
-  id: string;
-  name: string;
-  gender: string;
-  accent: string;
-  style: string;
-  preview: string | null;
-}
-
-/** Listen voices: the free one on this computer, or ElevenLabs premium voices (your key). */
-function VoiceSetting({ settings, save }: { settings: Settings; save: (p: Record<string, unknown>) => Promise<void> }) {
-  const toast = useToast();
-  const [key, setKey] = useState("");
-  const [voices, setVoices] = useState<ElevenVoice[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const premium = settings.voiceProvider === "elevenlabs";
-  const loadVoices = async (k?: string) => {
-    setBusy(true);
-    try {
-      const r = await api<{ voices: ElevenVoice[] }>("/api/tts/voices", { method: "POST", json: { key: k } });
-      setVoices(r.voices);
-      return r.voices;
-    } catch (e) {
-      toast((e as Error).message, "error");
-      return null;
-    } finally {
-      setBusy(false);
-    }
+/** Free voices for Listen, recaps and podcasts (Kokoro, on this computer). */
+function VoiceSetting() {
+  const [hosts, setHosts] = useState(DEFAULT_HOSTS);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setHosts(hostVoices());
+  }, []);
+  const pick = (k: "A" | "B", id: string) => {
+    const next = { ...hosts, [k]: id };
+    setHosts(next);
+    setHostVoices(next);
   };
-  const label = (v: ElevenVoice) => `${v.name}${v.gender || v.accent ? ` (${[v.gender, v.accent].filter(Boolean).join(", ")})` : ""}${v.style ? ` · ${v.style}` : ""}`;
+  const sample = (id: string) =>
+    play(
+      "Voice sample",
+      [{ text: "Hi! This is how I sound reading your lectures. Mens rea means the guilty mind.", voice: id }],
+    );
   return (
     <Card className="mt-3 space-y-4 p-5">
       <div>
         <div className="text-sm font-medium">Listen voices</div>
-        <div className="text-xs text-muted">Used for Listen, audio recaps and podcasts.</div>
+        <div className="text-xs text-muted">Free natural voices that run on this computer (Kokoro). Used for recaps and podcasts. Nothing is sent online.</div>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         {(
           [
-            ["local", "Free voice on this computer", "Works offline. Nothing leaves your computer."],
-            ["elevenlabs", "ElevenLabs premium voices", "Studio-quality, needs internet and your ElevenLabs key. About 18¢ per 5-minute recap on the fast model."],
+            ["A", "Host 1 (Maya)"],
+            ["B", "Host 2 (Sam)"],
           ] as const
-        ).map(([id, t, d]) => (
-          <button
-            key={id}
-            onClick={() => (id === "elevenlabs" && !settings.elevenlabsKeySet ? toast("Paste your ElevenLabs key below first.") : save({ voiceProvider: id }))}
-            className={cn("rounded-xl border p-3 text-left text-sm", (settings.voiceProvider ?? "local") === id ? "border-primary bg-primary-soft" : "border-border hover:bg-surface-2")}
-            aria-pressed={(settings.voiceProvider ?? "local") === id}
-          >
-            <div className="font-medium">{t}</div>
-            <div className="text-xs text-muted">{d}</div>
-          </button>
-        ))}
-      </div>
-      <div className="rounded-xl bg-surface-2 p-3 text-xs text-text-2">
-        <b>Tip for the free voice on a Mac:</b> download Apple&apos;s high-quality voices once and LectureLab uses them automatically. System Settings → Accessibility → Spoken Content → System voice → Manage Voices… → English → tick <b>Ava (Premium)</b> and <b>Evan (Enhanced)</b>.
-      </div>
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={settings.elevenlabsKeySet ? "ElevenLabs key saved ✓ (paste a new one to replace)" : "Paste your ElevenLabs API key"} className="!w-auto min-w-[260px] flex-1" aria-label="ElevenLabs API key" />
-          <Button
-            variant="secondary"
-            size="sm"
-            loading={busy}
-            disabled={!key.trim() && !settings.elevenlabsKeySet}
-            onClick={async () => {
-              const v = await loadVoices(key.trim() || undefined);
-              if (v && key.trim()) {
-                await save({ elevenlabsKey: key.trim(), voiceProvider: "elevenlabs", elevenlabsVoiceA: settings.elevenlabsVoiceA || v[0]?.id || "", elevenlabsVoiceB: settings.elevenlabsVoiceB || v[1]?.id || "" });
-                setKey("");
-              }
-            }}
-          >
-            {settings.elevenlabsKeySet && !key ? "Show my voices" : "Check & save key"}
-          </Button>
-        </div>
-        <p className="text-xs text-muted">Get a key at elevenlabs.io → Profile → API keys. With premium voices on, only the sentence being read is sent to ElevenLabs (never your files or notes). If credits run out, the free voice takes over.</p>
-      </div>
-      {voices && (
-        <div className="grid gap-3 sm:grid-cols-3">
-          {(
-            [
-              ["elevenlabsVoiceA", "Host A (and Listen)"],
-              ["elevenlabsVoiceB", "Host B"],
-            ] as const
-          ).map(([k, l]) => (
-            <label key={k} className="text-xs">
-              <span className="mb-1 block font-medium text-text-2">{l}</span>
-              <Select value={(settings[k] as string) || ""} onChange={(e) => save({ [k]: e.target.value })} aria-label={l}>
-                {voices.map((v) => (
+        ).map(([k, l]) => (
+          <label key={k} className="text-xs">
+            <span className="mb-1 block font-medium text-text-2">{l}</span>
+            <div className="flex gap-2">
+              <Select value={hosts[k]} onChange={(e) => pick(k, e.target.value)} aria-label={l}>
+                {VOICE_OPTIONS.map((v) => (
                   <option key={v.id} value={v.id}>
-                    {label(v)}
+                    {v.label}
                   </option>
                 ))}
               </Select>
-            </label>
-          ))}
-          <label className="text-xs">
-            <span className="mb-1 block font-medium text-text-2">Quality</span>
-            <Select value={settings.elevenlabsQuality ?? "fast"} onChange={(e) => save({ elevenlabsQuality: e.target.value })} aria-label="Voice quality">
-              <option value="fast">Fast (cheaper, quick to start)</option>
-              <option value="best">Best (most natural, costs more)</option>
-            </Select>
-          </label>
-          {voices.length > 0 && (
-            <div className="flex flex-wrap gap-2 sm:col-span-3">
-              {voices.slice(0, 8).map((v) =>
-                v.preview ? (
-                  <button key={v.id} onClick={() => void new Audio(v.preview!).play()} className="rounded-full border border-border px-3 py-1 text-xs hover:bg-surface-2">
-                    ▶ {v.name}
-                  </button>
-                ) : null,
-              )}
+              <Button variant="secondary" size="sm" onClick={() => sample(hosts[k])}>
+                ▶ Try
+              </Button>
             </div>
-          )}
-        </div>
-      )}
+          </label>
+        ))}
+      </div>
+      <div className="rounded-xl bg-surface-2 p-3 text-xs text-text-2">
+        If the natural voice can&apos;t start, LectureLab reads with your computer&apos;s own voice. <b>On a Mac, make that one sound much better for free:</b> System Settings → Accessibility → Spoken Content → System voice → Manage Voices… → English → tick <b>Ava (Premium)</b> and <b>Evan (Enhanced)</b>.
+      </div>
     </Card>
   );
 }

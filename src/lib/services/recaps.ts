@@ -12,7 +12,7 @@ export interface RecapLine {
   host: "A" | "B";
   text: string;
 }
-export const HOST_VOICE: Record<"A" | "B", VoiceId> = { A: "af_heart", B: "am_michael" };
+export const HOST_VOICE: Record<"A" | "B", VoiceId> = { A: "af_heart", B: "af_bella" };
 
 export const lessonHash = (content: string) => crypto.createHash("sha256").update(content).digest("hex").slice(0, 16);
 

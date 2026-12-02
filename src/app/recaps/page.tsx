@@ -7,6 +7,7 @@ import { CourseDot } from "@/components/learning";
 import { useToast } from "@/components/overlay";
 import { api, useApi } from "@/lib/client";
 import { play } from "@/lib/listen";
+import { hostVoices } from "@/lib/voices";
 
 /**
  * Recap Library: every saved audio recap, by course. Play one, play a whole
@@ -25,8 +26,7 @@ interface Recap {
   course_code: string | null;
   course_color: string;
 }
-const VOICE = { A: "af_heart", B: "am_michael" } as const;
-const toLines = (r: Recap) => r.lines.map((l) => ({ text: l.text, voice: VOICE[l.host] }));
+const toLines = (r: Recap) => r.lines.map((l) => ({ text: l.text, voice: hostVoices()[l.host] }));
 
 export default function RecapsPage() {
   const toast = useToast();
@@ -80,7 +80,7 @@ export default function RecapsPage() {
                     onClick={() =>
                       play(
                         `${list[0].course_code || list[0].course_title} · recap series`,
-                        list.flatMap((r, i) => [{ text: `Chapter ${i + 1}: ${r.title}.`, voice: VOICE.A }, ...toLines(r)]),
+                        list.flatMap((r, i) => [{ text: `Chapter ${i + 1}: ${r.title}.`, voice: hostVoices().A }, ...toLines(r)]),
                       )
                     }
                   >
