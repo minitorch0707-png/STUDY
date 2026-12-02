@@ -9,7 +9,7 @@
 // Everything runs locally; the only network calls are downloads, update
 // checks, and (for Pro) checking a licence key with the store.
 
-const { app, BrowserWindow, Menu, dialog, nativeTheme, session, shell, systemPreferences } = require("electron");
+const { app, BrowserWindow, Menu, dialog, session, shell, systemPreferences } = require("electron");
 const { spawn, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const net = require("node:net");
