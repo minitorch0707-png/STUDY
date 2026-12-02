@@ -76,7 +76,7 @@ function clearClips() {
 async function naturalReady(): Promise<boolean> {
   try {
     const st = await fetch("/api/tts/model").then((r) => r.json());
-    if (st.installed && st.phase !== "error") return true;
+    if ((st.installed || st.phase === "ready") && st.phase !== "error") return true;
     if (st.phase !== "downloading") void fetch("/api/tts/model", { method: "POST" }).catch(() => {});
     watchDownload();
     return false;
@@ -91,7 +91,7 @@ function watchDownload() {
   const tick = async () => {
     try {
       const s = await fetch("/api/tts/model").then((r) => r.json());
-      if (s.installed || s.phase === "error") {
+      if (s.installed || s.phase === "ready" || s.phase === "error") {
         watching = false;
         set({ setupProgress: 1, note: s.phase === "error" ? "Using your computer's voice. The natural voice couldn't be set up (details in Settings → Diagnostics)." : state.engine === "system" && state.title ? "The natural voice is ready; it'll be used from the next recap." : null });
         return;
@@ -110,7 +110,7 @@ async function waitForNatural(i: number, my: number) {
   for (;;) {
     if (my !== session) return;
     const s = await fetch("/api/tts/model").then((r) => r.json()).catch(() => ({}));
-    if (s.installed) break;
+    if (s.installed || s.phase === "ready") break;
     if (s.phase === "error") return set({ phase: "error", error: s.error ?? "The voice couldn't be set up." });
     set({ setupProgress: s.progress ?? 0 });
     await new Promise((r) => setTimeout(r, 800));

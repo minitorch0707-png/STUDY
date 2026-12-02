@@ -35,17 +35,31 @@ const g = globalThis as unknown as {
 const install = (g.__llTtsInstall ??= { phase: "idle", progress: 0, error: null });
 const cache = (g.__llTtsCache ??= new Map());
 
+/**
+ * Is the voice model on disk? Searches the whole voice folder, because the
+ * cache layout differs between systems (on a Mac the data folder path has a
+ * space, "Application Support", and the files end up in a different subfolder).
+ */
 function modelFilesPresent() {
-  const dir = path.join(modelDir(), ...TTS_MODEL.split("/"), "onnx");
-  try {
-    return fs.readdirSync(dir).some((f) => f.endsWith(".onnx"));
-  } catch {
+  const walk = (dir: string, depth: number): boolean => {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return false;
+    }
+    for (const e of entries) {
+      if (e.isFile() && e.name.endsWith(".onnx") && fs.statSync(path.join(dir, e.name)).size > 1_000_000) return true;
+      if (e.isDirectory() && depth < 8 && walk(path.join(dir, e.name), depth + 1)) return true;
+    }
     return false;
-  }
+  };
+  return walk(modelDir(), 0);
 }
 
 export function ttsStatus() {
-  const installed = modelFilesPresent();
+  // Loaded and working counts as installed, whatever the folder layout.
+  const installed = install.phase === "ready" || modelFilesPresent();
   return { model: TTS_MODEL, installed, phase: installed && install.phase !== "downloading" ? "ready" : install.phase, progress: installed ? 1 : install.progress, error: install.error, sizeMB: 89, voices: VOICES };
 }
 

@@ -51,6 +51,18 @@ jobs:
             head -c 300 "$RUNNER_TEMP/$V.wav" | strings | head -3
           done
           test "$(wc -c < "$RUNNER_TEMP/af_heart.wav")" -gt 20000
+      - name: Restart the app and check the voice is still there
+        run: |
+          echo "Voice files on disk:"; find "$HOME/Library/Application Support" -name "*.onnx" -size +1M 2>/dev/null
+          pkill -f "server.js" || true; sleep 2
+          APP="$(cd desktop/dist/mac-arm64 && pwd)/LectureLab.app"; R="$APP/Contents/Resources"
+          (cd "$R/server" && LECTURELAB_DATA_DIR="$HOME/Library/Application Support/LectureLab Test" PORT=3999 HOSTNAME=127.0.0.1 "$R/node/node" server.js >> "$RUNNER_TEMP/server.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3999/api/tts/model >/dev/null && break; sleep 2; done
+          S=$(curl -s http://127.0.0.1:3999/api/tts/model); echo "$S" | head -c 160; echo
+          echo "$S" | grep -q '"installed":true'
+          CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:3999/api/tts -H 'content-type: application/json' -d '{"text":"Back after a restart.","voice":"af_heart"}')
+          echo "after restart -> HTTP $CODE"; test "$CODE" = "200"
+
       - name: Server log
         if: always()
         run: tail -n 120 "$RUNNER_TEMP/server.log" || true
