@@ -26,7 +26,6 @@ export function validateUpload(filename: string, buf: Buffer): { ok: true; ext: 
     gslides: "only a Google Slides shortcut, not the slides themselves. In Google Slides choose File → Download → Microsoft PowerPoint (.pptx), then upload that",
     gdoc: "only a Google Docs shortcut. In Google Docs choose File → Download → Microsoft Word (.docx), then upload that",
     gsheet: "only a Google Sheets shortcut. In Google Sheets choose File → Download → CSV, then upload that",
-    zip: "a zip file. Unzip it first, then upload the files inside",
     xlsx: "a spreadsheet. Save or export it as CSV, then upload that",
     xls: "a spreadsheet. Save or export it as CSV, then upload that",
     mp4: "a video. LectureLab reads slides and documents, not video yet",

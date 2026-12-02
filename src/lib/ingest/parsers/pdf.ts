@@ -143,7 +143,7 @@ export async function parsePdf(buf: Buffer): Promise<ParsedDocument> {
   const noText = sections.filter((s) => !s.hasText);
   if (noText.length === sections.length && sections.length > 0) {
     warnings.push(
-      "This PDF has no readable text layer — it looks scanned or image-only. LectureLab can't read it yet. Try exporting the original slides as PDF, or run OCR on it first.",
+      "This PDF is scanned (pictures of text). LectureLab reads scans with its free image reader: Settings → AI Models → install “gemma3:4b” → Use as vision model, then choose Re-analyse on this file.",
     );
   } else if (noText.length) {
     warnings.push(

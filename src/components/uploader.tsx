@@ -27,7 +27,7 @@ export function Uploader({ courseId, onUploaded, compact }: { courseId: string; 
     const errs: string[] = [];
     // The server checks file types (and explains how to convert unusual ones); here we only catch huge files early.
     const ok = files.filter((f) => {
-      if (f.size > MAX) {
+      if (f.size > (/\.zip$/i.test(f.name) ? 1024 * 1024 * 1024 : MAX)) {
         errs.push(`${f.name}: larger than 250 MB — try exporting it as PDF`);
         return false;
       }

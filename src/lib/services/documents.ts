@@ -258,7 +258,7 @@ export async function processDocument(id: string) {
     }
     if (!parsed.sections.some((s) => s.hasText)) {
       db().prepare("UPDATE documents SET warnings = ? WHERE id = ?").run(JSON.stringify(warnings), id);
-      setStatus(id, "failed", "No readable text found in this file.", 1);
+      setStatus(id, "failed", doc.ext === "pdf" || doc.ext === "image" ? "This is a scan or photo. Install the free image reader (Settings → AI Models → gemma3:4b → Use as vision model), then choose Re-analyse." : "No readable text found in this file.", 1);
       return;
     }
 
@@ -267,6 +267,8 @@ export async function processDocument(id: string) {
     const syllabus = doc.kind === "syllabus" || looksLikeSyllabus(fullText);
     const visions = syllabus ? new Map<number, string>() : await describeImages(parsed.sections, warnings);
 
+    // The file may have been deleted while it was being read: stop quietly.
+    if (!getDocument(id)) return;
     const insertSection = db().prepare(
       "INSERT INTO sections (id, document_id, idx, label, title, content, notes, has_text, image_count, image_descriptions) VALUES (?,?,?,?,?,?,?,?,?,?)",
     );
@@ -335,6 +337,7 @@ export async function processDocument(id: string) {
     setStatus(id, "ready", null, 1);
     touchCourse(doc.course_id);
   } catch (e) {
+    if (!getDocument(id)) return; // deleted while processing: nothing to report
     console.error("ingest failed", e);
     logEvent("error", "ingest", `${doc.ext} file (${doc.size} bytes) failed: ${(e as Error).message}\n${((e as Error).stack ?? "").split("\n").slice(1, 4).join("\n")}`);
     db().prepare("UPDATE documents SET warnings = ? WHERE id = ?").run(JSON.stringify(warnings), id);
