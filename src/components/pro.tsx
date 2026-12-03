@@ -18,6 +18,8 @@ export interface LicenseInfo {
   proName: string;
   features: string[];
   freeCourseLimit: number;
+  offlineGraceDays: number;
+  oneTime: boolean;
 }
 
 export function useLicense() {
@@ -86,6 +88,17 @@ export function LicenseForm({ info, onChange }: { info: LicenseInfo; onChange: (
   );
 }
 
+/** The plain terms, shown wherever Pro is offered or activated. */
+export function ProTerms({ info }: { info: LicenseInfo }) {
+  return (
+    <ul className="space-y-1 text-xs text-muted">
+      <li>{info.price} once. No subscription.</li>
+      <li>Activating your key needs an internet connection. After that, Pro keeps working offline for up to {info.offlineGraceDays} days at a time; connect once within {info.offlineGraceDays} days to keep it active.</li>
+      <li>Your courses always stay readable and exportable, with or without Pro. Your files and AI stay on your computer.</li>
+    </ul>
+  );
+}
+
 /** Global "Unlock Pro" dialog, opened whenever a Pro-only action is attempted. */
 export function UpgradeDialog() {
   const [open, setOpen] = useState(false);
@@ -115,8 +128,8 @@ export function UpgradeDialog() {
           </li>
         </ul>
         {data.buyUrl && (
-          <a href={data.buyUrl} target="_blank" rel="noopener noreferrer" className="flex h-12 w-full items-center justify-center rounded-xl bg-primary text-[15px] font-medium text-ink shadow-card hover:bg-primary-hover">
-            Get {data.proName}: {data.price}
+          <a href={data.buyUrl} target="_blank" rel="noopener noreferrer" className="flex h-12 w-full items-center justify-center rounded-full bg-primary text-[15px] font-semibold text-on-primary hover:bg-primary-hover">
+            Get {data.proName}: {data.price} once
           </a>
         )}
         <div>
@@ -129,7 +142,7 @@ export function UpgradeDialog() {
             }}
           />
         </div>
-        <p className="text-xs text-muted">Everything still runs privately on your own computer. The key is checked with the store once, then works offline.</p>
+        <ProTerms info={data} />
       </div>
     </Modal>
   );

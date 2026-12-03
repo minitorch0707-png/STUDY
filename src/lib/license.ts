@@ -110,18 +110,20 @@ export function licenseInfo() {
     proName: PRODUCT.proName,
     features: Object.values(PLAN.proFeatures),
     freeCourseLimit: PLAN.freeCourseLimit,
+    offlineGraceDays: PRODUCT.offlineGraceDays,
+    oneTime: true,
   };
 }
 
 export async function activateLicense(rawKey: string) {
   const key = rawKey.trim();
-  if (!licensingEnabled()) throw new LicenseError("Licences aren't set up in this build — everything is already unlocked.");
+  if (!licensingEnabled()) throw new LicenseError("Licences aren't set up in this build, so everything is already unlocked.");
   if (key.length < 8 || key.length > 200) throw new LicenseError("That doesn't look like a licence key.");
   let r: CheckResult;
   try {
     r = provider() === "lemonsqueezy" ? await lemonActivate(key) : await gumroadVerify(key, true);
   } catch (e) {
-    throw new LicenseError(`Couldn't reach the licence server — check your internet connection. (${(e as Error).message})`);
+    throw new LicenseError(`Pro needs an internet connection to activate. Connect and try again. (${(e as Error).message})`);
   }
   if (!r.ok) {
     logEvent("warn", "license", `Activation refused: ${r.message}`);

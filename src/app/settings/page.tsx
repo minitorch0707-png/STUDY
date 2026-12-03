@@ -7,7 +7,7 @@ import { ThemeToggle } from "@/components/shell";
 import { Margin, useMarginVisible } from "@/components/margin";
 import { FasterModelOffer } from "@/components/speed";
 import { playSound, setSoundsEnabled, soundsEnabled } from "@/lib/sounds";
-import { LicenseForm, useLicense } from "@/components/pro";
+import { LicenseForm, ProTerms, useLicense } from "@/components/pro";
 import { Copy, LifeBuoy, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { Modal, useToast } from "@/components/overlay";
@@ -461,10 +461,10 @@ function ProSection() {
         {!data.pro && (
           <>
             <p className="text-sm text-text-2">
-              The free plan includes everything for {data.freeCourseLimit} courses. {data.proName} ({data.price}) adds: {data.features.join(" · ")}.
+              The free plan includes everything for {data.freeCourseLimit} courses. {data.proName} ({data.price}, once) adds: {data.features.join(", ")}.
             </p>
             {data.buyUrl && (
-              <a href={data.buyUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-medium text-ink hover:bg-primary-hover">
+              <a href={data.buyUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary hover:bg-primary-hover">
                 Get {data.proName}: {data.price}
               </a>
             )}
@@ -472,6 +472,7 @@ function ProSection() {
         )}
         {data.status === "invalid" && <p className="text-sm text-danger">Your licence is no longer valid (refunded, expired or disabled). Enter a new key below.</p>}
         <LicenseForm info={data} onChange={setData} />
+        <ProTerms info={data} />
       </Card>
     </section>
   );
@@ -480,6 +481,7 @@ function ProSection() {
 function HelpSection() {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
   const { data } = useApi<{ logs: { level: string; source: string; message: string; created_at: string }[] }>("/api/diagnostics");
   const problems = data?.logs.filter((l) => l.level !== "info") ?? [];
   return (
@@ -488,7 +490,7 @@ function HelpSection() {
         <LifeBuoy className="size-4" /> Help & diagnostics
       </h2>
       <Card className="space-y-3 p-5 text-sm">
-        <p className="text-text-2">Something not working? Copy the diagnostics and paste them into a GitHub issue or message. They include your app version, computer type and recent errors, but never your files or keys.</p>
+        <p className="text-text-2">Something not working? Preview the diagnostics, then copy them into a GitHub issue or message. They include your app version, computer type and recent errors. File names, folders, your computer&apos;s name, emails and keys are removed first, and you see exactly what will be copied.</p>
         <Button
           variant="secondary"
           size="sm"
@@ -498,17 +500,40 @@ function HelpSection() {
             setBusy(true);
             try {
               const d = await api("/api/diagnostics");
-              await navigator.clipboard.writeText("LectureLab diagnostics\n```json\n" + JSON.stringify(d, null, 2) + "\n```");
-              toast("Diagnostics copied, paste them where you're asking for help");
+              setPreview("LectureLab diagnostics\n```json\n" + JSON.stringify(d, null, 2) + "\n```");
             } catch (e) {
-              toast(`Couldn't copy: ${(e as Error).message}`, "error");
+              toast(`Couldn't load diagnostics: ${(e as Error).message}`, "error");
             } finally {
               setBusy(false);
             }
           }}
         >
-          Copy diagnostics
+          Preview diagnostics
         </Button>
+        <Modal open={preview !== null} onClose={() => setPreview(null)} title="Check before you copy">
+          <p className="text-sm text-text-2">This is exactly what will be copied. Things like file names, folders, your computer&apos;s name, emails and keys show as &lt;file&gt;, &lt;path&gt;, &lt;computer&gt;, &lt;email&gt; and &lt;token&gt;.</p>
+          <pre className="mt-3 max-h-[50vh] overflow-auto rounded-inner border border-border bg-surface-2 p-3 text-[12px] leading-relaxed" tabIndex={0} aria-label="Diagnostics preview">{preview}</pre>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setPreview(null)}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              icon={<Copy className="size-3.5" />}
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(preview ?? "");
+                  toast("Diagnostics copied. Paste them where you're asking for help.");
+                  setPreview(null);
+                } catch (e) {
+                  toast(`Couldn't copy: ${(e as Error).message}`, "error");
+                }
+              }}
+            >
+              Copy
+            </Button>
+          </div>
+        </Modal>
         {problems.length > 0 && (
           <details className="text-xs">
             <summary className="cursor-pointer text-muted">Recent problems ({problems.length})</summary>

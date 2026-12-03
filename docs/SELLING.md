@@ -11,6 +11,35 @@ Free vs Pro is set in [`src/lib/product.ts`](../src/lib/product.ts):
 | | Timed exam simulations |
 | | Study planner and Exam Cram |
 
+## Status (v0.8): payments are OFF
+
+`licenseProvider` is `"none"` in `src/lib/product.ts`, so everything is unlocked
+and nobody can buy anything yet. That's deliberate: it stays off until every box
+below is ticked. Nothing here costs money up front (Lemon Squeezy takes a fee
+per sale, no monthly plan) and there are no subscriptions.
+
+**Caleb's checklist to switch on the $5 one-time Pro:**
+
+1. **Activate the Lemon Squeezy store.** In the Lemon Squeezy dashboard, finish
+   the store activation steps it asks for (identity and payout details). Until
+   the store is activated, only test-mode payments work.
+2. **Create the product in test mode:** "LectureLab Pro", a single payment of
+   $5 (not a subscription). Turn on **License keys**, activation limit **3**,
+   and no expiry.
+3. **Do one test purchase in test mode** (Lemon Squeezy's test card) and keep
+   the licence key from the receipt email.
+4. **Send Claude three things:** the store ID, the product ID and the test
+   product's checkout link (none of them are secret). Claude sets them in
+   `src/lib/product.ts` with `licenseProvider: "lemonsqueezy"`, builds the app,
+   and checks with your test key: activate, restart offline (Pro stays on),
+   deactivate, and that a refunded/disabled key turns Pro off at the next check.
+5. **Then switch the product to live mode**, put the live checkout link in
+   `buyUrl`, and release.
+
+What students are told (Settings → Pro and the upgrade window): $5 once, no
+subscription; activating needs the internet; Pro then works offline for up to
+30 days at a time; courses always stay readable and exportable without Pro.
+
 ## Option A (recommended): Lemon Squeezy
 
 Lower fees than Gumroad (about 5% + 50¢ per sale). It's a "merchant of record", so it handles worldwide sales tax for you, and it enforces "one key = up to 3 computers" automatically.
