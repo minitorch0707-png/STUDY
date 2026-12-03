@@ -4,18 +4,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import ForceGraph2D, { type ForceGraphMethods as FG2D } from "react-force-graph-2d";
 import dynamic from "next/dynamic";
-import { FileText, MessageSquare, Minus, Plus, RotateCcw, Scale, Search, X, ChevronRight } from "lucide-react";
+import { forceX, forceY } from "d3-force-3d";
+import { FileText, Layers, MessageSquare, Minus, Plus, RotateCcw, Scale, Search, X, ChevronRight } from "lucide-react";
+import { buildHierarchy, pathTo, viewGraph } from "@/lib/map-hierarchy";
 import { Button, Input, Select, cn } from "./ui";
 import { useApi } from "@/lib/client";
 
 /**
- * Knowledge map: the student's "vault" as a living graph (react-force-graph,
- * MIT). Hover lights up a node's neighbours, click opens details, related
- * topics are joined by flowing particles. 3D mode is loaded only when asked.
+ * Knowledge map: the student's "vault" as a graph (react-force-graph, MIT),
+ * shown as a hierarchy: courses at the widest view, double-click (or "Show
+ * lectures") to open a course into its lectures, open a lecture to see its
+ * concepts; a breadcrumb leads back out. The selected path glows cyan and
+ * everything else dims. Search reaches concepts inside closed lectures.
+ * 3D is loaded only when asked; 2D is the simpler, faster view.
  */
 const ForceGraph3D = dynamic(() => import("./graph-3d"), { ssr: false });
 
-type NodeType = "course" | "topic" | "document" | "recording" | "note" | "deck";
+type NodeType = "course" | "lecture" | "topic" | "document" | "recording" | "note" | "deck";
 export interface MapNode {
   id: string;
   type: NodeType;
@@ -25,6 +30,10 @@ export interface MapNode {
   size: number;
   status?: string;
   detail?: string;
+  /** Second label line for a closed course or lecture: "3 lectures, 30 concepts". */
+  sub?: string;
+  count?: number;
+  parent?: string;
   x?: number;
   y?: number;
   z?: number;
@@ -35,14 +44,38 @@ export interface MapLink {
   kind: "contains" | "uses" | "about" | "related";
   strength?: number;
   crossCourse?: boolean;
+  weight?: number;
 }
 
 // Canvas and WebGL need literal colours: these are the Dusk tokens (periwinkle done, apricot open, coral weak).
 const STATUS_COLOR: Record<string, string> = { strong: "#a0b0f4", developing: "#f4ba87", weak: "#f47c70", insufficient: "#caced4", not_started: "#999fa9" };
-const TYPE_COLOR: Record<NodeType, string> = { course: "#b9c7ff", topic: "#6a79c7", document: "#999fa9", recording: "#c882c2", note: "#f4ba87", deck: "#d9e0fb" };
-const TYPE_LABEL: Record<NodeType, string> = { course: "Course", topic: "Topic", document: "File", recording: "Lecture recording", note: "Note", deck: "Flashcards" };
+const TYPE_COLOR: Record<NodeType, string> = { course: "#b9c7ff", lecture: "#8ea0ef", topic: "#6a79c7", document: "#999fa9", recording: "#c882c2", note: "#f4ba87", deck: "#d9e0fb" };
+const TYPE_LABEL: Record<NodeType, string> = { course: "Course", lecture: "Lecture", topic: "Concept", document: "File", recording: "Lecture recording", note: "Note", deck: "Flashcards" };
+/** The selected path: cyan, the one bright thing on the map. */
+const CYAN = "#62e3ff";
+const FONT = '"Wix Madefor Text Variable", system-ui, sans-serif';
 const colorOf = (n: MapNode) => (n.type === "topic" ? STATUS_COLOR[n.status ?? "not_started"] : TYPE_COLOR[n.type]);
 const idOf = (x: string | MapNode) => (typeof x === "string" ? x : x.id);
+
+/**
+ * Remembers where nodes were drawn, so opening or closing a course keeps the
+ * rest of the map still and new lectures or concepts bloom out of their parent.
+ */
+class LayoutMemory {
+  private last: MapNode[] = [];
+  private pos = new Map<string, { x?: number; y?: number; z?: number }>();
+  place(g: { nodes: MapNode[]; links: MapLink[] }) {
+    for (const n of this.last) if (n.x !== undefined) this.pos.set(n.id, { x: n.x, y: n.y, z: n.z });
+    const spread = (id: string, k: number) => ((([...id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> (k * 3)) % 41) - 20) / 2;
+    const nodes = g.nodes.map((n) => {
+      const own = this.pos.get(n.id);
+      const from = !own && n.parent ? this.pos.get(n.parent) : undefined;
+      return { ...n, ...(own ?? (from ? { x: (from.x ?? 0) + spread(n.id, 0), y: (from.y ?? 0) + spread(n.id, 1), z: (from.z ?? 0) + spread(n.id, 2) } : {})) };
+    });
+    this.last = nodes;
+    return { nodes, links: g.links };
+  }
+}
 
 function useSize(ref: React.RefObject<HTMLDivElement | null>) {
   const [size, setSize] = useState({ w: 800, h: 600 });
@@ -92,21 +125,81 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
   const [reduce, setReduce] = useState(false);
   useEffect(() => setReduce(window.matchMedia("(prefers-reduced-motion: reduce)").matches), []);
 
-  // Copy so the graph library can add positions without touching React state.
-  // Filters: Across courses (topics joined to another course), Connected (any
-  // topic-to-topic link), Isolated (none). Courses stay visible as anchors.
+  const goTo = (n: MapNode) => {
+    setSelected(n);
+    if (!threeD && n.x !== undefined && n.y !== undefined) {
+      fg.current?.centerAt(n.x, n.y, 600);
+      fg.current?.zoom(n.type === "course" ? 1.6 : n.type === "lecture" ? 2.2 : 3, 600);
+    }
+  };
+  // Courses → lectures → concepts. What is open decides what is drawn; the data underneath never changes.
+  const hier = useMemo(() => buildHierarchy(data.nodes as never, data.links as never), [data]);
+  const [open, setOpen] = useState<{ courses: Set<string>; lectures: Set<string> }>({ courses: new Set(), lectures: new Set() });
+  const [trail, setTrail] = useState<string[]>([]);
+  const [pulse, setPulse] = useState<{ id: string; at: number } | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
+  useEffect(() => {
+    // One course on screen: open it. A small course (3 lectures or fewer) opens its lectures too.
+    const cs = data.nodes.filter((n) => n.type === "course");
+    if (cs.length === 1) {
+      const lecs = hier.lecturesOf.get(cs[0].id) ?? [];
+      const topics = lecs.reduce((a, l) => a + (hier.topicsOf.get(l)?.length ?? 0), 0);
+      const small = lecs.length <= 3 && topics <= 24;
+      setOpen({ courses: new Set([cs[0].id]), lectures: new Set(small ? lecs : []) });
+      setTrail([cs[0].id]);
+    } else {
+      setOpen({ courses: new Set(), lectures: new Set() });
+      setTrail([]);
+    }
+  }, [data, hier]);
+  // Keep positions between views, and let new children bloom out of their parent.
+  const [layout] = useState(() => new LayoutMemory());
   const graph = useMemo(() => {
     const topicLinks = data.links.filter((l) => l.kind === "related" && (filter !== "across" || l.crossCourse));
     const linked = new Set(topicLinks.flatMap((l) => [idOf(l.source), idOf(l.target)]));
-    const keep = (n: MapNode) =>
-      (showFiles || n.type === "course" || n.type === "topic") &&
-      (filter === "all" || n.type === "course" || (n.type === "topic" && (filter === "isolated" ? !linked.has(n.id) : linked.has(n.id))));
-    const nodes = data.nodes.filter(keep);
-    const ids = new Set(nodes.map((n) => n.id));
-    const links = data.links.filter((l) => ids.has(idOf(l.source)) && ids.has(idOf(l.target)) && (filter !== "across" || l.kind !== "related" || l.crossCourse));
-    return { nodes: nodes.map((n) => ({ ...n })), links: links.map((l) => ({ ...l, source: idOf(l.source), target: idOf(l.target) })) };
-  }, [data, filter, showFiles]);
-  const topicCount = graph.nodes.filter((n) => n.type === "topic").length;
+    const keepTopic = (id: string) => filter === "all" || (filter === "isolated" ? !linked.has(id) : linked.has(id));
+    const v = viewGraph(data as never, hier, open, { keepTopic, keepLink: (l) => filter !== "across" || Boolean(l.crossCourse), showFiles });
+    return layout.place({ nodes: v.nodes as MapNode[], links: v.links.map((l) => ({ ...l })) as MapLink[] });
+  }, [data, hier, open, filter, showFiles, layout]);
+  const openNode = (n: MapNode) => {
+    if (n.type === "course") {
+      setOpen((o) => ({ courses: new Set([...o.courses, n.id]), lectures: o.lectures }));
+      setTrail([n.id]);
+    } else if (n.type === "lecture") {
+      setOpen((o) => ({ courses: new Set([...o.courses, n.parent!]), lectures: new Set([...o.lectures, n.id]) }));
+      setTrail([n.parent!, n.id]);
+      setPulse({ id: n.id, at: Date.now() });
+    } else return;
+    setSelected(null);
+    setPending(n.id);
+  };
+  /** Breadcrumb: back out to everything, or to one course with its lectures closed. */
+  const backTo = (level: number) => {
+    if (level === 0) {
+      setOpen({ courses: new Set(), lectures: new Set() });
+      setTrail([]);
+      setSelected(null);
+      if (!threeD) setTimeout(() => fg.current?.zoomToFit(600, 60), 300);
+      return;
+    }
+    const course = trail[0];
+    setOpen((o) => ({ courses: o.courses, lectures: new Set([...o.lectures].filter((l) => hier.courseOfLecture.get(l) !== course)) }));
+    setTrail([course]);
+    setPending(course);
+  };
+  // Double-click (two clicks on the same node) opens it; one click selects it.
+  const lastClick = useRef<{ id: string; t: number } | null>(null);
+  const onClickNode = (n: MapNode) => {
+    const now = Date.now();
+    if (lastClick.current && lastClick.current.id === n.id && now - lastClick.current.t < 400 && (n.type === "course" || n.type === "lecture")) {
+      lastClick.current = null;
+      openNode(n);
+      return;
+    }
+    lastClick.current = { id: n.id, t: now };
+    goTo(n);
+  };
+  const conceptCount = data.nodes.filter((n) => n.type === "topic").length;
   const indexing = !data.links.some((l) => l.kind === "related") && data.nodes.some((n) => n.type === "topic");
   const neighbours = useMemo(() => {
     const m = new Map<string, Set<string>>();
@@ -121,14 +214,68 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
     return m;
   }, [graph]);
   const focus = hover ?? selected;
-  const lit = useCallback((id: string) => !focus || id === focus.id || neighbours.get(focus.id)?.has(id), [focus, neighbours]);
-  const matches = useMemo(() => (query.trim() ? new Set(graph.nodes.filter((n) => n.label.toLowerCase().includes(query.toLowerCase())).map((n) => n.id)) : null), [query, graph]);
+  const lit = useCallback((id: string) => !focus || id === focus.id || Boolean(neighbours.get(focus.id)?.has(id)), [focus, neighbours]);
+  // Search looks through every concept, open or not; a closed lecture or course holding a hit lights up too.
+  const hits = useMemo(() => (query.trim() ? data.nodes.filter((n) => (n.type === "topic" || n.type === "course") && n.label.toLowerCase().includes(query.toLowerCase())).map((n) => n.id) : null), [query, data]);
+  const matches = useMemo(() => {
+    if (!hits) return null;
+    const m = new Set(hits);
+    for (const id of hits) {
+      const p = pathTo(id, hier);
+      if (p.lecture) m.add(p.lecture);
+      if (p.course) m.add(p.course);
+    }
+    return m;
+  }, [hits, hier]);
+  const findHit = () => {
+    const id = hits?.[0];
+    if (!id) return;
+    const p = pathTo(id, hier);
+    setOpen((o) => ({ courses: new Set([...o.courses, ...(p.course ? [p.course] : [])]), lectures: new Set([...o.lectures, ...(p.lecture ? [p.lecture] : [])]) }));
+    setTrail([p.course, p.lecture].filter(Boolean) as string[]);
+    setPending(id);
+  };
+  // After opening, wait for the layout to place the node, then select it and fly there.
+  useEffect(() => {
+    if (!pending) return;
+    const t = setTimeout(() => {
+      const n = graph.nodes.find((x) => x.id === pending);
+      if (n) goTo(n);
+      setPending(null);
+    }, 700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending, graph]);
 
+  // Breathing room: courses push each other far apart, lectures less, concepts gather close to their lecture.
   useEffect(() => {
     if (threeD) return;
-    const t = setTimeout(() => fg.current?.zoomToFit(600, 60), 900);
-    return () => clearTimeout(t);
+    const g = fg.current as unknown as { d3Force: (n: string, f?: unknown) => { strength?: (f: unknown) => void; distance?: (f: unknown) => void } | undefined; d3ReheatSimulation: () => void } | undefined;
+    if (!g) return;
+    g.d3Force("charge")?.strength?.((n: MapNode) => (n.type === "course" ? -420 : n.type === "lecture" ? -160 : -36));
+    const topicLink = (l: MapLink) => typeof l.source === "object" && (l.source as MapNode).type === "topic";
+    g.d3Force("link")?.distance?.((l: MapLink) => (l.kind === "related" ? (topicLink(l) ? 70 : 150) : (l.source as MapNode)?.type === "course" ? 90 : 40));
+    // Links between whole courses or lectures pull gently; containment holds firm.
+    g.d3Force("link")?.strength?.((l: MapLink) => (l.kind === "related" ? (topicLink(l) ? 0.25 : 0.04) : 0.6));
+    // A soft pull to the middle keeps unconnected courses on screen instead of drifting off.
+    g.d3Force("x", forceX(0).strength(0.07));
+    g.d3Force("y", forceY(0).strength(0.07));
+    g.d3ReheatSimulation();
   }, [graph, threeD]);
+  // Frame everything once the layout settles (unless we're flying to something).
+  const fitNext = useRef(true);
+  useEffect(() => {
+    fitNext.current = !pending;
+  }, [graph, pending]);
+  // One brief pulse down an opened lecture's links (2D; 3D handles its own).
+  useEffect(() => {
+    if (!pulse || threeD || reduce) return;
+    const t = setTimeout(() => {
+      const g = fg.current as unknown as { emitParticle?: (l: MapLink) => void } | undefined;
+      for (const l of graph.links) if (idOf(l.source) === pulse.id || idOf(l.target) === pulse.id) g?.emitParticle?.(l);
+    }, 450);
+    return () => clearTimeout(t);
+  }, [pulse, graph, threeD, reduce]);
 
   function zoomBy(f: number) {
     const g = fg.current;
@@ -144,47 +291,54 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
     return () => window.removeEventListener("keydown", onKey);
   }, [threeD]);
 
-  const goTo = (n: MapNode) => {
-    setSelected(n);
-    if (!threeD && n.x !== undefined && n.y !== undefined) {
-      fg.current?.centerAt(n.x, n.y, 600);
-      fg.current?.zoom(3, 600);
-    }
-  };
 
   const drawNode = useCallback(
     (node: MapNode, ctx: CanvasRenderingContext2D, scale: number) => {
       const r = Math.sqrt(node.size) * 2.2;
       const on = lit(node.id) && (!matches || matches.has(node.id));
-      const col = colorOf(node);
-      ctx.globalAlpha = on ? 1 : 0.12;
+      const isFocus = focus?.id === node.id;
+      const col = isFocus ? CYAN : colorOf(node);
+      ctx.globalAlpha = on ? 1 : 0.14;
+      // Glow marks what is active, not everything.
       ctx.shadowColor = col;
-      ctx.shadowBlur = (node.type === "course" ? 18 : focus?.id === node.id ? 16 : 6) * (graph.nodes.length > 150 ? 0.5 : 1);
+      ctx.shadowBlur = isFocus ? 22 : node.type === "course" ? 12 : node.type === "lecture" ? 6 : 0;
       ctx.beginPath();
       ctx.arc(node.x!, node.y!, r, 0, Math.PI * 2);
       ctx.fillStyle = col;
       ctx.fill();
       ctx.shadowBlur = 0;
-      if (node.type === "course") {
-        ctx.lineWidth = 2 / scale;
-        ctx.strokeStyle = "rgba(255,255,255,.85)";
+      if (node.type === "course" || node.type === "lecture") {
+        ctx.lineWidth = 1.5 / scale;
+        ctx.strokeStyle = isFocus ? CYAN : "rgba(244,241,237,.7)";
         ctx.beginPath();
-        ctx.arc(node.x!, node.y!, r + 4, 0, Math.PI * 2);
+        ctx.arc(node.x!, node.y!, r + (node.type === "course" ? 4 : 2.5), 0, Math.PI * 2);
         ctx.stroke();
       }
-      const showLabel = node.type === "course" || (node.type === "topic" && scale > 1.7) || scale > 3.4 || focus?.id === node.id || (matches?.has(node.id) ?? false);
+      const many = graph.nodes.length > 80;
+      const showLabel = node.type === "course" || node.type === "lecture" || (node.type === "topic" && (!many || scale > 1.6)) || scale > 3 || isFocus || (matches?.has(node.id) ?? false);
       if (showLabel && on) {
-        const fs = Math.max(10, (node.type === "course" ? 15 : 12)) / scale;
-        ctx.font = `${node.type === "course" ? 700 : 500} ${fs}px "Avenir Next", system-ui, sans-serif`;
+        const big = node.type === "course";
+        const fs = Math.max(9, big ? 14 : node.type === "lecture" ? 12.5 : 11.5) / scale;
+        ctx.font = `${big ? 600 : 500} ${fs}px ${FONT}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
-        ctx.fillStyle = "rgba(245,246,250,.92)";
         const text = node.label.length > 34 ? node.label.slice(0, 32) + "…" : node.label;
-        ctx.fillText(text, node.x!, node.y! + r + 3 / scale);
+        const y = node.y! + r + (big ? 7 : 4) / scale;
+        // A soft plate behind the text keeps labels readable over links.
+        const wText = ctx.measureText(text).width;
+        ctx.fillStyle = "rgba(2,3,9,.62)";
+        ctx.fillRect(node.x! - wText / 2 - 3 / scale, y - 1 / scale, wText + 6 / scale, fs + 2 / scale);
+        ctx.fillStyle = "rgba(244,241,237,.95)";
+        ctx.fillText(text, node.x!, y);
+        if (node.sub) {
+          ctx.font = `400 ${fs * 0.82}px ${FONT}`;
+          ctx.fillStyle = "rgba(202,206,212,.85)";
+          ctx.fillText(node.sub, node.x!, y + fs * 1.15);
+        }
       }
       ctx.globalAlpha = 1;
     },
-    [lit, matches, focus],
+    [lit, matches, focus, graph],
   );
 
   const common = {
@@ -193,17 +347,25 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
     height: h,
     backgroundColor: "rgba(0,0,0,0)",
     nodeId: "id",
-    nodeLabel: (n: MapNode) => `${n.label} · ${TYPE_LABEL[n.type]}`,
-    linkColor: (l: MapLink) => (focus && !(idOf(l.source) === focus.id || idOf(l.target) === focus.id) ? "rgba(160,176,244,0.05)" : l.crossCourse ? "#c882c2" : l.kind === "related" ? "rgba(173,193,255,0.55)" : "rgba(173,193,255,0.2)"),
-    linkWidth: (l: MapLink) => (l.crossCourse ? 2.3 : l.kind === "related" ? 1.6 : 0.8),
-    linkDirectionalParticles: (l: MapLink) => (reduce ? 0 : l.crossCourse ? 2 : 0),
-    linkDirectionalParticleSpeed: 0.005,
-    linkDirectionalParticleWidth: 2.4,
-    linkDirectionalParticleColor: () => "#b9c7ff",
+    nodeLabel: (n: MapNode) => `${n.label}${n.sub ? `, ${n.sub}` : ""} (${TYPE_LABEL[n.type]}${n.type === "course" || n.type === "lecture" ? ", double-click to open" : ""})`,
+    // The selected path is cyan; everything else is dim and cool; links unrelated to the focus fade right back.
+    linkColor: (l: MapLink) =>
+      focus ? (idOf(l.source) === focus.id || idOf(l.target) === focus.id ? CYAN : "rgba(120,135,190,0.06)") : l.crossCourse ? "rgba(200,130,194,0.55)" : l.kind === "related" ? "rgba(160,176,244,0.32)" : "rgba(160,176,244,0.16)",
+    linkWidth: (l: MapLink) => (focus && (idOf(l.source) === focus.id || idOf(l.target) === focus.id) ? 2.2 : l.kind === "related" ? Math.min(3.2, 0.9 + Math.log2((l.weight ?? 1) + 1) * 0.8) : 0.7),
+    linkDirectionalParticles: 0,
+    linkDirectionalParticleSpeed: 0.012,
+    linkDirectionalParticleWidth: 3,
+    linkDirectionalParticleColor: () => CYAN,
     onNodeHover: (n: MapNode | null) => setHover(n),
-    onNodeClick: (n: MapNode) => goTo(n),
+    onNodeClick: (n: MapNode) => onClickNode(n),
     onBackgroundClick: () => setSelected(null),
-    cooldownTicks: reduce ? 60 : 200,
+    cooldownTicks: reduce ? 60 : 160,
+    onEngineStop: () => {
+      if (!threeD && fitNext.current) {
+        fitNext.current = false;
+        fg.current?.zoomToFit(500, 96);
+      }
+    },
   };
 
   return (
@@ -224,10 +386,7 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                const n = graph.nodes.find((x) => matches?.has(x.id));
-                if (n) goTo(n);
-              }
+              if (e.key === "Enter") findHit();
             }}
             placeholder="Find in your map…"
             className="!h-9 !w-56 !border-light/15 !bg-paper/80 !pl-8 !text-ink placeholder:!text-ink-2 backdrop-blur"
@@ -258,11 +417,25 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
             </button>
           ))}
         </div>
-      </div>
-      <div className="pointer-events-none absolute left-3 top-[3.75rem] z-10 rounded-lg bg-paper/70 px-2.5 py-1 text-xs text-ink-2 backdrop-blur">
-        {indexing ? "Connections still indexing" : `${topicCount} topic${topicCount === 1 ? "" : "s"} · ${filter === "all" ? "everything" : filter === "across" ? "linked across courses" : filter === "connected" ? "with a link" : "with no links yet"}`}
-        {courseId ? " · this course" : ""}
-        {threeD ? " · drag to orbit, scroll to zoom" : " · drag to pan, scroll to zoom"}
+        <div className="basis-full">
+        {/* Breadcrumb: where you are, and the way back out */}
+        <nav aria-label="Map level" className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-lg bg-paper/75 px-2 py-1 text-xs text-ink-2 backdrop-blur">
+          <button onClick={() => backTo(0)} className={cn("rounded px-1.5 py-0.5 hover:text-ink", !trail.length && "font-semibold text-ink")} aria-current={!trail.length ? "location" : undefined}>
+            {courseId ? "This course" : "All courses"}
+          </button>
+          {trail.map((id, i) => (
+            <span key={id} className="flex items-center gap-1">
+              <ChevronRight className="size-3 opacity-60" aria-hidden />
+              <button onClick={() => (i < trail.length - 1 ? backTo(i + 1) : undefined)} className={cn("max-w-[220px] truncate rounded px-1.5 py-0.5 hover:text-ink", i === trail.length - 1 && "font-semibold text-ink")} aria-current={i === trail.length - 1 ? "location" : undefined}>
+                {id.startsWith("c:") ? (data.nodes.find((n) => n.id === id)?.label ?? "Course") : (hier.lectureLabel.get(id) ?? "Lecture")}
+              </button>
+            </span>
+          ))}
+          <span className="ml-1 hidden opacity-70 sm:inline">
+            {indexing ? "Connections still indexing" : `${conceptCount} concept${conceptCount === 1 ? "" : "s"}`}, double-click to open{threeD ? ", drag to orbit" : ", drag to pan"}
+          </span>
+        </nav>
+        </div>
       </div>
       {!threeD && (
         <div className="absolute bottom-14 left-3 z-10 flex gap-1.5">
@@ -285,6 +458,9 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
             colorOf={colorOf as never}
             onSelect={(n: object) => setSelected(n as MapNode)}
             focusId={selected?.id ?? null}
+            litIds={focus ? [focus.id, ...(neighbours.get(focus.id) ?? [])] : null}
+            pulseId={pulse ? `${pulse.id}@${pulse.at}` : null}
+            highlight={CYAN}
             reduceMotion={reduce}
             width={w}
             height={h}
@@ -311,12 +487,12 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
       <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-wrap gap-x-3 gap-y-1 rounded-xl bg-paper/70 px-3 py-2 text-[11px] text-ink-2 backdrop-blur">
         {(
           [
+            ["Course", TYPE_COLOR.course],
+            ["Lecture", TYPE_COLOR.lecture],
             ["Strong", STATUS_COLOR.strong],
             ["Getting there", STATUS_COLOR.developing],
             ["Needs work", STATUS_COLOR.weak],
             ["Not started", STATUS_COLOR.not_started],
-            ["File", TYPE_COLOR.document],
-            ["Recording", TYPE_COLOR.recording],
             ["Note", TYPE_COLOR.note],
             ["Flashcards", TYPE_COLOR.deck],
           ] as const
@@ -346,22 +522,28 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
             </button>
           </div>
           {selected.detail && <p className="mt-2 line-clamp-3 text-xs text-ink-2">{selected.detail}</p>}
+          {(selected.type === "course" || selected.type === "lecture") && !(selected.type === "course" ? open.courses.has(selected.id) : open.lectures.has(selected.id)) && (
+            <Button size="sm" className="mt-3 w-full" onClick={() => openNode(selected)} icon={<Layers className="size-3.5" />}>
+              {selected.type === "course" ? "Show lectures" : `Show ${selected.count ?? ""} concepts`}
+            </Button>
+          )}
+          {selected.sub && <p className="mt-1 text-xs text-ink-2">{selected.sub}</p>}
           {selected.type === "topic" ? (
             <TopicActions topic={selected} related={[...(neighbours.get(selected.id) ?? [])].map((id) => graph.nodes.find((x) => x.id === id)!).filter((x) => x && x.type === "topic")} />
           ) : (
             <Button size="sm" className="mt-3 w-full" onClick={() => router.push(selected.href)}>
-              {selected.type === "deck" ? "Open flashcards" : selected.type === "course" ? "Open course" : "Open"}
+              {selected.type === "deck" ? "Open flashcards" : selected.type === "course" ? "Open course page" : selected.type === "lecture" ? "Open the slides" : "Open"}
             </Button>
           )}
           {/* What's connected: files, notes, decks, related topics; click to fly there or open */}
           <div className="mt-3 max-h-[40vh] space-y-3 overflow-y-auto pr-1">
-            {(["topic", "document", "recording", "note", "deck", "course"] as NodeType[]).map((t) => {
+            {(["lecture", "topic", "document", "recording", "note", "deck", "course"] as NodeType[]).map((t) => {
               const items = [...(neighbours.get(selected.id) ?? [])].map((id) => graph.nodes.find((x) => x.id === id)!).filter((x) => x && x.type === t);
               if (!items.length) return null;
               return (
                 <div key={t}>
                   <div className="mb-1 text-[11px] font-semibold text-ink-2">
-                    {t === "topic" ? (selected.type === "topic" ? "Related topics" : "Topics") : t === "document" ? "Files" : t === "recording" ? "Recordings" : t === "note" ? "Notes" : t === "deck" ? "Flashcards" : "Course"}
+                    {t === "lecture" ? "Lectures" : t === "topic" ? (selected.type === "topic" ? "Related concepts" : "Concepts") : t === "document" ? "Files" : t === "recording" ? "Recordings" : t === "note" ? "Notes" : t === "deck" ? "Flashcards" : "Course"}
                   </div>
                   <ul className="space-y-0.5">
                     {items.map((x) => (

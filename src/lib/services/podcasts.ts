@@ -62,7 +62,7 @@ export function listPodcasts() {
       `SELECT p.*, c.title course_title, c.code course_code, c.color course_color, d.display_name lecture_name, d.position lecture_position
          FROM podcasts p JOIN courses c ON c.id = p.course_id LEFT JOIN documents d ON d.id = p.document_id ORDER BY c.title, p.created_at DESC`,
     )
-    .all() as (Record<string, unknown> & { chapters: string; course_title: string; lecture_name: string | null; lecture_position: number | null; created_at: string })[];
+    .all() as (Record<string, unknown> & { id: string; title: string; style: string | null; chapters: string; course_title: string; lecture_name: string | null; lecture_position: number | null; created_at: string })[];
   // Lecture episodes in course order (Lecture 2 before Lecture 10), then topic episodes newest first.
   const lectures = sortLectures(rows.filter((r) => r.lecture_name).map((r) => ({ ...r, name: r.lecture_name as string, position: r.lecture_position })));
   const others = rows.filter((r) => !r.lecture_name);
