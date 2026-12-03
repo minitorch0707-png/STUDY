@@ -5,7 +5,7 @@ New versions are built automatically by GitHub (free for public repositories) an
 ## Release in 3 clicks
 
 1. Go to the repository on GitHub → **Actions** → **Release** → **Run workflow**.
-2. Type the new version number (for example `0.3.0`) and click **Run workflow**.
+2. Type the new version number (for example `0.3.0`). Leave **publish** unticked for a draft; tick it only after the checks below passed on real computers. Click **Run workflow**.
 3. Wait about 15 minutes. The Mac and Windows apps appear under **Releases**.
 
 (Developers can also push a tag: `git tag v0.3.0 && git push origin v0.3.0`.)
@@ -13,6 +13,16 @@ New versions are built automatically by GitHub (free for public repositories) an
 **If the Mac build fails or gets stuck** (GitHub sometimes runs short of Apple Silicon Macs): the Windows app is still published, and the previous complete release stays the download link. Either click **Re-run failed jobs** on the run later, or run **Actions → Release (Mac backup) → Run workflow** with the same version. It builds the Mac app on a different machine type.
 
 The download links in the README always point to the latest release, so they never need changing.
+
+## When a release is published or stays a draft
+
+It's published as the stable release **only** when **publish** is ticked **and**
+all four advertised installers are attached (Mac .dmg, Windows .exe, Chromebook
+amd64 and arm64 .deb). Otherwise it stays a draft and the run says why.
+
+Before ticking **publish**, check on a real Mac and a real Windows laptop:
+fresh install, Quick start to a first quiz, quit and reopen with Wi-Fi off (the
+quiz and your courses still work), and an existing course still opens.
 
 ## How updates reach students
 

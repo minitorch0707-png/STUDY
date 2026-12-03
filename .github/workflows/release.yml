@@ -13,6 +13,10 @@ on:
       version:
         description: "Version to release, e.g. 0.3.0"
         required: true
+      publish:
+        description: "Publish as the stable release when every installer is attached (otherwise it stays a draft)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -190,14 +194,19 @@ jobs:
         run: |
           TAG="v${{ needs.prepare.outputs.version }}"
           NAMES=$(gh release view "$TAG" -R "${{ github.repository }}" --json assets --jq '[.assets[].name] | join(" ")')
-          HAS_MAC=$(echo "$NAMES" | grep -c "LectureLab-Mac.dmg" || true)
-          HAS_WIN=$(echo "$NAMES" | grep -c "LectureLab-Windows-Setup.exe" || true)
-          if [ "$HAS_MAC" = "0" ] && [ "$HAS_WIN" = "0" ]; then echo "No installers were built — not publishing."; exit 1; fi
-          if [ "$HAS_MAC" != "0" ] && [ "$HAS_WIN" != "0" ]; then
-            gh release edit "$TAG" -R "${{ github.repository }}" --draft=false --latest
-          else
-            # Only one platform built. Publish it, but keep the previous complete release as
-            # "latest" so neither download link breaks. Re-run the failed job to finish.
-            gh release edit "$TAG" -R "${{ github.repository }}" --draft=false --latest=false
-            echo "::warning::Only one installer was built. Use 'Re-run failed jobs' to add the other; the release becomes 'latest' then."
+          # Every installer the download page and README advertise must be attached.
+          MISSING=""
+          for A in LectureLab-Mac.dmg LectureLab-Windows-Setup.exe LectureLab-Chromebook-amd64.deb LectureLab-Chromebook-arm64.deb; do
+            echo " $NAMES " | grep -q " $A " || MISSING="$MISSING $A"
+          done
+          if [ -n "$MISSING" ]; then
+            echo "::warning::Left as a DRAFT. Missing installers:$MISSING. Re-run the failed jobs, then publish."
+            exit 0
           fi
+          # A tag push or a run without "publish" ticked stays a draft: the owner publishes
+          # after checking it on real computers (fresh install, first quiz, offline restart).
+          if [ "${{ github.event.inputs.publish }}" != "true" ]; then
+            echo "::notice::All installers attached. Left as a DRAFT because 'publish' wasn't ticked."
+            exit 0
+          fi
+          gh release edit "$TAG" -R "${{ github.repository }}" --draft=false --latest
