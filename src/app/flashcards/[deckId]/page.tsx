@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { ArrowLeft, Check, Download, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, Download, Pencil, Plus, Sparkles, Trash2, X, RefreshCw } from "lucide-react";
 import { Badge, Button, ButtonLink, buttonClass, Card, EmptyState, ErrorNote, Field, Skeleton, Textarea } from "@/components/ui";
 import { useToast } from "@/components/overlay";
 import { ImageCardsButton, OcclusionView, parseOcclusion } from "@/components/image-cards";
@@ -19,9 +19,13 @@ interface CardRow {
   due_at: string;
   reps: number;
   lapses: number;
+  source_label?: string | null;
+  source_document?: string | null;
+  source_document_id?: string | null;
+  source_section_idx?: number | null;
 }
 interface DeckData {
-  deck: { id: string; title: string; topic_id: string | null; course_title: string; card_count: number; status: string } | undefined;
+  deck: { id: string; title: string; topic_id: string | null; course_title: string; card_count: number; status: string; status_detail?: string | null } | undefined;
   cards: CardRow[];
 }
 
@@ -69,6 +73,7 @@ export default function DeckPage() {
   const { deckId } = useParams<{ deckId: string }>();
   const toast = useToast();
   const [editing, setEditing] = useState<string | null>(null);
+  const [regenerating, setRegenerating] = useState<string | null>(null);
   const { data, error, reload } = useApi<DeckData>(`/api/decks/${deckId}`, { poll: (d) => (d?.deck?.status === "generating" ? 2000 : false) });
   if (error) return <ErrorNote>{error}</ErrorNote>;
   if (!data?.deck) return <Skeleton className="h-72" />;
@@ -115,6 +120,7 @@ export default function DeckPage() {
         </div>
       </div>
 
+      {deck.status_detail && deck.status !== "generating" && <p className="mb-4 text-sm text-muted">{deck.status_detail}</p>}
       <Card className="mb-5 p-5">
         <CardEditor
           onSave={async (front, back) => {
@@ -149,15 +155,47 @@ export default function DeckPage() {
                       <div className="text-sm font-medium">
                         {parseOcclusion(c.occlusion) ? <OcclusionView occ={parseOcclusion(c.occlusion)!} className="max-w-[220px] [&_img]:max-h-28" /> : c.front}
                       </div>
-                      <div className="text-sm text-text-2">{c.back}</div>
+                      <div className="text-sm text-text-2">
+                        {c.back}
+                        {c.source_document_id ? (
+                          <Link href={`/documents/${c.source_document_id}${c.source_section_idx != null ? `?s=${c.source_section_idx}` : ""}`} className="mt-1 block text-[12px] text-primary-text hover:underline">
+                            {c.source_document}
+                            {c.source_label ? `, ${c.source_label}` : ""}
+                          </Link>
+                        ) : (
+                          <span className="mt-1 block text-[12px] text-muted">No linked slide</span>
+                        )}
+                      </div>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1.5">
                       <Badge tone={stateLabel(c) === "Mastered" ? "success" : c.state === "new" ? "neutral" : "primary"}>{stateLabel(c)}</Badge>
                       {c.state !== "new" && <span className="text-[11px] text-muted">due {formatDate(c.due_at)}</span>}
-                      <div className="flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                        <button onClick={() => setEditing(c.id)} className="rounded-md p-1 text-muted hover:bg-surface-2 hover:text-text" aria-label="Edit card">
+                      <div className="flex gap-0.5 opacity-60 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                        <button onClick={() => setEditing(c.id)} className="rounded-md p-1 text-muted hover:bg-surface-2 hover:text-text" aria-label="Edit card" title="Edit card">
                           <Pencil className="size-3.5" />
                         </button>
+                        {c.source_document_id && (
+                          <button
+                            onClick={async () => {
+                              setRegenerating(c.id);
+                              try {
+                                const r = await api<{ ok: boolean; reason?: string }>(`/api/cards/${c.id}/regenerate`, { method: "POST" });
+                                toast(r.ok ? "Card rewritten from its slide" : (r.reason ?? "Couldn't rewrite this card"), r.ok ? undefined : "error");
+                                reload();
+                              } catch (e) {
+                                toast((e as Error).message, "error");
+                              } finally {
+                                setRegenerating(null);
+                              }
+                            }}
+                            disabled={regenerating === c.id}
+                            className="rounded-md p-1 text-muted hover:bg-surface-2 hover:text-text disabled:opacity-50"
+                            aria-label="Regenerate this card"
+                            title="Regenerate this card from its slide"
+                          >
+                            <RefreshCw className={`size-3.5 ${regenerating === c.id ? "animate-spin" : ""}`} />
+                          </button>
+                        )}
                         <button
                           onClick={async () => {
                             await api(`/api/cards/${c.id}`, { method: "DELETE" });

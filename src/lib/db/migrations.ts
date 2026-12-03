@@ -728,4 +728,16 @@ CREATE TABLE podcasts (
 );
 `,
   },
+  {
+    id: 16,
+    sql: `
+-- Lecture order: a manual position per file (NULL = natural order by file name,
+-- so "Lecture 2" comes before "Lecture 10").
+ALTER TABLE documents ADD COLUMN position INTEGER;
+-- Lecture-first podcasts: one episode per lecture, a style, and the real audio length.
+ALTER TABLE podcasts ADD COLUMN document_id TEXT REFERENCES documents(id) ON DELETE SET NULL;
+ALTER TABLE podcasts ADD COLUMN style TEXT;
+ALTER TABLE podcasts ADD COLUMN runtime_s REAL;
+`,
+  },
 ];

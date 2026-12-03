@@ -7,6 +7,7 @@ import { generateJson, getLLM, requireChatModel } from "@/lib/ai";
 import { TUTOR_SYSTEM, flashcardPrompt } from "@/lib/ai/prompts";
 import { formatSources, retrieve } from "@/lib/rag/retrieve";
 import { fingerprint, similarity } from "@/lib/learning/grading";
+import { checkCard } from "@/lib/learning/card-quality";
 import { isMastered, previewIntervals, schedule, type Rating, type SrsCard } from "@/lib/learning/srs";
 import { logGeneration, runInBackground } from "./generations";
 import { getTopic, recordEvent, topicSectionIds } from "./topics";
@@ -33,6 +34,9 @@ export function listDecks(courseId?: string) {
   return db()
     .prepare(
       `SELECT d.*, c.title course_title, c.color course_color, t.title topic_title,
+        (SELECT doc.id FROM topic_sections ts JOIN sections s ON s.id = ts.section_id JOIN documents doc ON doc.id = s.document_id WHERE ts.topic_id = d.topic_id ORDER BY s.idx LIMIT 1) lecture_id,
+        (SELECT doc.display_name FROM topic_sections ts JOIN sections s ON s.id = ts.section_id JOIN documents doc ON doc.id = s.document_id WHERE ts.topic_id = d.topic_id ORDER BY s.idx LIMIT 1) lecture_name,
+        (SELECT doc.position FROM topic_sections ts JOIN sections s ON s.id = ts.section_id JOIN documents doc ON doc.id = s.document_id WHERE ts.topic_id = d.topic_id ORDER BY s.idx LIMIT 1) lecture_position,
         COUNT(k.id) card_count,
         SUM(CASE WHEN k.due_at <= ? THEN 1 ELSE 0 END) due_count,
         SUM(CASE WHEN k.state = 'new' THEN 1 ELSE 0 END) new_count,
@@ -51,6 +55,9 @@ export function listDecks(courseId?: string) {
     course_title: string;
     course_color: string;
     topic_title: string | null;
+    lecture_id: string | null;
+    lecture_name: string | null;
+    lecture_position: number | null;
     card_count: number;
     due_count: number;
     new_count: number;
@@ -81,7 +88,13 @@ export const deleteCard = (id: string) => db().prepare("DELETE FROM cards WHERE 
 export const deleteDeck = (id: string) => db().prepare("DELETE FROM decks WHERE id = ?").run(id);
 
 export function deckCards(deckId: string) {
-  return db().prepare("SELECT * FROM cards WHERE deck_id = ? ORDER BY created_at").all(deckId) as CardRow[];
+  return db()
+    .prepare(
+      `SELECT k.*, s.label source_label, doc.display_name source_document, doc.id source_document_id, s.idx source_section_idx
+         FROM cards k LEFT JOIN chunks ch ON ch.id = k.chunk_id LEFT JOIN sections s ON s.id = ch.section_id LEFT JOIN documents doc ON doc.id = ch.document_id
+        WHERE k.deck_id = ? ORDER BY k.created_at`,
+    )
+    .all(deckId) as (CardRow & { source_label: string | null; source_document: string | null; source_document_id: string | null; source_section_idx: number | null })[];
 }
 
 const cardsSchema = z.object({
@@ -110,20 +123,64 @@ export function generateDeck(topicId: string, count = 12) {
       logGeneration({ task: "flashcards", model: getLLM().model, prompt, output: JSON.stringify(res), durationMs: Date.now() - started, refId: deckId });
       const fps = existing.map((c) => fingerprint(c.front));
       let added = 0;
+      let skipped = 0;
       for (const c of res.cards) {
-        const fp = fingerprint(c.front);
-        if (fps.some((f) => similarity(f, fp) >= 0.8)) continue;
         const n = Number(/S?(\d+)/.exec(c.sourceId ?? "")?.[1] ?? 0);
-        addCard(deckId, c.front, c.back, chunks[n - 1]?.chunkId ?? null);
+        const chunkId = chunks[n - 1]?.chunkId ?? null;
+        // Quality gate: stands alone, one idea, short answer, exact source. Ambiguous cards are skipped.
+        const q = checkCard(c.front, c.back, { hasSource: Boolean(chunkId) });
+        if (!q.ok) {
+          skipped++;
+          continue;
+        }
+        const fp = fingerprint(q.front);
+        if (fps.some((f) => similarity(f, fp) >= 0.8)) continue;
+        addCard(deckId, q.front, q.back, chunkId);
         fps.push(fp);
         added++;
       }
-      db().prepare("UPDATE decks SET status = 'ready', status_detail = ? WHERE id = ?").run(added ? null : "No new cards were created (all were duplicates).", deckId);
+      const note = !added ? (skipped ? `No cards were added: ${skipped} didn't stand on their own or had no clear source, so they were skipped.` : "No new cards were created (all were duplicates).") : skipped ? `Skipped ${skipped} card${skipped === 1 ? "" : "s"} that didn't stand on their own or had no clear source.` : null;
+      db().prepare("UPDATE decks SET status = 'ready', status_detail = ? WHERE id = ?").run(note, deckId);
     } catch (e) {
       db().prepare("UPDATE decks SET status = ?, status_detail = ? WHERE id = ?").run(existingDeck ? "ready" : "failed", (e as Error).message.slice(0, 400), deckId);
     }
   });
   return deckId;
+}
+
+const oneCardSchema = z.object({ front: z.string().min(2).max(400), back: z.string().min(1).max(800), skip: z.boolean().optional() });
+
+/**
+ * Rewrite one card from its own source slide or page: same idea, clearer
+ * wording. Keeps the card's review history. If the source is unclear, the
+ * card is left as it was and the student is told why.
+ */
+export async function regenerateCard(cardId: string): Promise<{ ok: true; front: string; back: string } | { ok: false; reason: string }> {
+  const card = db()
+    .prepare(
+      `SELECT k.id, k.front, k.back, k.chunk_id, ch.text chunk_text, s.label section_label, doc.display_name doc_name, t.title topic_title
+         FROM cards k JOIN decks d ON d.id = k.deck_id LEFT JOIN topics t ON t.id = d.topic_id
+         LEFT JOIN chunks ch ON ch.id = k.chunk_id LEFT JOIN sections s ON s.id = ch.section_id LEFT JOIN documents doc ON doc.id = ch.document_id
+        WHERE k.id = ?`,
+    )
+    .get(cardId) as { id: string; front: string; back: string; chunk_id: string | null; chunk_text: string | null; section_label: string | null; doc_name: string | null; topic_title: string | null } | undefined;
+  if (!card) return { ok: false, reason: "Card not found." };
+  if (!card.chunk_text) return { ok: false, reason: "This card has no linked slide or page, so there's nothing to rewrite it from. Edit it by hand instead." };
+  await requireChatModel();
+  const prompt = `<source id="S1" title="${(card.doc_name ?? "Source").replace(/"/g, "'")}, ${card.section_label ?? ""}">
+${card.chunk_text.slice(0, 2500)}
+</source>
+
+Rewrite this flashcard so it is better, using ONLY the source above.
+Current card: front "${card.front.replace(/"/g, "'")}", back "${card.back.replace(/"/g, "'")}"${card.topic_title ? `, topic "${card.topic_title}"` : ""}.
+The new card must stand alone (name exactly what it asks about), test one idea, and have a short answer (under 25 words).
+If the source doesn't clearly support a card, return {"skip": true} instead of guessing.`;
+  const res = await generateJson(oneCardSchema, { messages: [{ role: "system", content: TUTOR_SYSTEM }, { role: "user", content: prompt }], temperature: 0.5, usage: { task: "flashcards" } });
+  if (res.skip) return { ok: false, reason: "The slide behind this card isn't clear enough to write a better card, so it was left as it was." };
+  const q = checkCard(res.front, res.back, { hasSource: true });
+  if (!q.ok) return { ok: false, reason: `The rewrite wasn't good enough (${q.reason}), so the card was left as it was. Try again or edit it by hand.` };
+  updateCard(cardId, q.front, q.back);
+  return { ok: true, front: q.front, back: q.back };
 }
 
 /** Cards to review: due first (oldest first), then up to `newLimit` new cards. */

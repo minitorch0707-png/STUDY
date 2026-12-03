@@ -147,8 +147,13 @@ export function flashcardPrompt(sources: string, topicTitle: string, count: numb
   return `${sources}
 
 Create ${count} high-quality flashcards for the topic "${topicTitle}" using ONLY the sources.
-Good flashcards: one idea per card; the front is a specific question or term; the back is a concise answer (under 40 words). Mix definitions, distinctions, "why" questions and applications.
-Give each card a "sourceId" (e.g. "S1").
+Rules for every card:
+- It stands alone: the front names exactly what it asks about (e.g. "What does RuBisCO capture in the Calvin cycle?"), never "according to the sources", "the second element", "this process" or "it".
+- It tests one idea: one question, not two.
+- The back is a short answer: a term, a phrase or one sentence (under 25 words).
+- It comes from one source: give that source's "sourceId" (e.g. "S1").
+- If the source is unclear or you would have to guess, leave that card out. Fewer good cards beat more weak ones.
+Mix definitions, distinctions, "why" questions and applications.
 ${avoid.length ? `Don't duplicate these existing cards:\n${avoid.map((a) => `- ${a}`).join("\n")}` : ""}`;
 }
 

@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { Layers, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Layers, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
 import { Badge, Button, ButtonLink, Card, EmptyState, ErrorNote, Field, Input, PageHeader, ProgressBar, Select, Skeleton } from "@/components/ui";
 import { CourseDot } from "@/components/learning";
 import { Modal, useToast } from "@/components/overlay";
 import { api, useApi } from "@/lib/client";
+import { naturalCompare, sortLectures } from "@/lib/learning/lecture-order";
 
 interface Deck {
   id: string;
@@ -22,6 +23,25 @@ interface Deck {
   due_count: number;
   new_count: number;
   mastered_count: number;
+  lecture_id: string | null;
+  lecture_name: string | null;
+  lecture_position: number | null;
+}
+
+type LectureGroup = { id: string | null; name: string; position: number | null; decks: Deck[] };
+/** Decks grouped by the lecture they came from, in lecture order (Lecture 2 before Lecture 10); your own decks last. */
+function byLecture(decks: Deck[]): LectureGroup[] {
+  const map = new Map<string, LectureGroup>();
+  for (const d of decks) {
+    const key = d.lecture_id ?? "own";
+    const g = map.get(key) ?? { id: d.lecture_id, name: d.lecture_name ?? "Your own decks", position: d.lecture_position, decks: [] };
+    g.decks.push(d);
+    map.set(key, g);
+  }
+  const lectures = sortLectures([...map.values()].filter((g) => g.id));
+  for (const g of lectures) g.decks.sort((a, b) => naturalCompare(a.title, b.title));
+  const own = map.get("own");
+  return own ? [...lectures, own] : lectures;
 }
 
 function GenerateForm({ initialTopic, onDone }: { initialTopic?: string | null; onDone: () => void }) {
@@ -138,6 +158,15 @@ function FlashcardsInner() {
   }, [params]);
 
   const totalDue = data?.reduce((s, d) => s + d.due_count, 0) ?? 0;
+  // Move a lecture up or down; the new order is saved for the course (flashcards and podcasts use it).
+  const move = async (courseId: string, groups: LectureGroup[], i: number, dir: -1 | 1) => {
+    const ids = groups.filter((g) => g.id).map((g) => g.id!);
+    const j = i + dir;
+    if (j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    await api(`/api/courses/${courseId}/lecture-order`, { method: "POST", json: { documentIds: ids } });
+    reload();
+  };
   const byCourse = new Map<string, Deck[]>();
   for (const d of data ?? []) byCourse.set(d.course_title, [...(byCourse.get(d.course_title) ?? []), d]);
 
@@ -186,8 +215,24 @@ function FlashcardsInner() {
               <h2 className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-text-2">
                 <CourseDot color={decks[0].course_color} /> {course}
               </h2>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-animate>
-                {decks.map((d) => (
+              <div className="space-y-5">
+                {byLecture(decks).map((g, gi, groups) => (
+                  <div key={g.id ?? "own"}>
+                    <div className="mb-2 flex items-center gap-2">
+                      <h3 className="min-w-0 flex-1 truncate text-[13px] font-medium text-muted">{g.name}</h3>
+                      {g.id && groups.filter((x) => x.id).length > 1 && (
+                        <div className="flex gap-0.5">
+                          <button onClick={() => move(decks[0].course_id, groups, gi, -1)} disabled={gi === 0} className="rounded-md p-1 text-muted hover:bg-surface-2 hover:text-text disabled:opacity-30" aria-label={`Move ${g.name} up`} title="Move up">
+                            <ArrowUp className="size-3.5" />
+                          </button>
+                          <button onClick={() => move(decks[0].course_id, groups, gi, 1)} disabled={gi >= groups.filter((x) => x.id).length - 1} className="rounded-md p-1 text-muted hover:bg-surface-2 hover:text-text disabled:opacity-30" aria-label={`Move ${g.name} down`} title="Move down">
+                            <ArrowDown className="size-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-animate>
+                      {g.decks.map((d) => (
                   <Card key={d.id} className="group flex flex-col p-4">
                     <div className="flex items-start justify-between gap-2">
                       <Link href={`/flashcards/${d.id}`} className="text-sm font-semibold leading-snug hover:text-primary-text">
@@ -240,6 +285,9 @@ function FlashcardsInner() {
                       </ButtonLink>
                     </div>
                   </Card>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
             </section>
