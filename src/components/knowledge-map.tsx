@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { forceX, forceY } from "d3-force-3d";
 import { FileText, Layers, MessageSquare, Minus, Plus, RotateCcw, Scale, Search, X, ChevronRight } from "lucide-react";
 import { buildHierarchy, pathTo, viewGraph } from "@/lib/map-hierarchy";
+import { COURSE_HUES } from "./galaxy";
 import { Button, Input, Select, cn } from "./ui";
 import { useApi } from "@/lib/client";
 
@@ -117,22 +118,10 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
     } catch {}
   };
   const [filter, setFilter] = useState<"all" | "across" | "connected" | "isolated">("all");
-  // Experimental: the holographic brain behind the 3D map (off by default, remembered).
-  const [brain, setBrain] = useState(false);
-  useEffect(() => {
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setBrain(localStorage.getItem("ll-map-brain") === "1");
-    } catch {}
-  }, []);
-  const toggleBrain = () => {
-    setBrain((b) => {
-      try {
-        localStorage.setItem("ll-map-brain", b ? "0" : "1");
-      } catch {}
-      return !b;
-    });
-  };
+  // 3D shape: "galaxy" (each course a nebula) or "brain" (the same map morphed onto the brain). Space toggles.
+  const [morph, setMorph] = useState<"galaxy" | "brain">("galaxy");
+  // Each course gets its own vivid colour in 3D, in a stable order.
+  const courseColors = useMemo(() => Object.fromEntries(data.nodes.filter((n) => n.type === "course").map((n, i) => [n.id, COURSE_HUES[i % COURSE_HUES.length]])), [data]);
   const big = data.nodes.length > 150;
   const [showFiles, setShowFiles] = useState(!big);
   const [hover, setHover] = useState<MapNode | null>(null);
@@ -299,7 +288,13 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
   }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (threeD || (e.target as HTMLElement)?.tagName === "INPUT") return;
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (threeD && e.key === " " && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "BUTTON" && tag !== "SELECT") {
+        e.preventDefault();
+        setMorph((m) => (m === "brain" ? "galaxy" : "brain"));
+        return;
+      }
+      if (threeD || tag === "INPUT") return;
       if (e.key === "+" || e.key === "=") zoomBy(1.4);
       if (e.key === "-") zoomBy(1 / 1.4);
     };
@@ -427,9 +422,13 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
           Files &amp; notes
         </button>
         {threeD && (
-          <button onClick={toggleBrain} aria-pressed={brain} className={cn("map-chip h-9 rounded-full border px-3.5 text-sm", brain && "map-chip--on")} title="Show the holographic brain behind the map (experimental)">
-            Brain (experimental)
-          </button>
+          <div className="flex rounded-full border border-light/15 bg-paper/80 p-0.5 backdrop-blur" role="group" aria-label="3D shape">
+            {(["galaxy", "brain"] as const).map((m) => (
+              <button key={m} onClick={() => setMorph(m)} aria-pressed={morph === m} className={cn("h-8 rounded-full px-3.5 text-sm text-ink-2", morph === m && "map-chip--on !text-ink")} title={m === "brain" ? "Morph the map into a brain (Space)" : "Courses as galaxies (Space)"}>
+                {m === "galaxy" ? "Galaxy" : "Brain"}
+              </button>
+            ))}
+          </div>
         )}
         <div className="ml-auto flex rounded-full border border-light/15 bg-paper/80 p-0.5 backdrop-blur" role="group" aria-label="View">
           {[false, true].map((three) => (
@@ -482,7 +481,8 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
             litIds={focus ? [focus.id, ...(neighbours.get(focus.id) ?? [])] : null}
             pulseId={pulse ? `${pulse.id}@${pulse.at}` : null}
             highlight={CYAN}
-            brain={brain}
+            courseColors={courseColors}
+            morph={morph}
             reduceMotion={reduce}
             width={w}
             height={h}
@@ -505,8 +505,34 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
         )}
       </div>
 
+      {/* 3D: the courses, in their colours, with concept counts (click to find one) */}
+      {threeD && (
+        <div className="absolute bottom-3 left-3 z-10 w-60 rounded-2xl border border-light/10 bg-paper/70 p-3 text-ink backdrop-blur">
+          <div className="mb-1.5 text-[11px] text-ink-2">Your courses</div>
+          <ul className="space-y-0.5">
+            {data.nodes
+              .filter((n) => n.type === "course")
+              .map((n) => (
+                <li key={n.id}>
+                  <button
+                    onClick={() => {
+                      const v = graph.nodes.find((x) => x.id === n.id);
+                      if (v) goTo(v);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[13px] hover:bg-light/10"
+                  >
+                    <span className="size-2 shrink-0 rounded-full" style={{ background: courseColors[n.id], boxShadow: `0 0 8px ${courseColors[n.id]}` }} />
+                    <span className="min-w-0 flex-1 truncate">{n.label}</span>
+                    <span className="tabular-nums text-ink-2">{(hier.lecturesOf.get(n.id) ?? []).reduce((a, l) => a + (hier.topicsOf.get(l)?.length ?? 0), 0)}</span>
+                  </button>
+                </li>
+              ))}
+          </ul>
+          <div className="mt-2 border-t border-light/10 pt-2 text-[11px] text-ink-2">Space to morph, double-click to open</div>
+        </div>
+      )}
       {/* Legend */}
-      <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-wrap gap-x-3 gap-y-1 rounded-xl bg-paper/70 px-3 py-2 text-[11px] text-ink-2 backdrop-blur">
+      <div className={cn("pointer-events-none absolute bottom-3 left-3 z-10 flex flex-wrap gap-x-3 gap-y-1 rounded-xl bg-paper/70 px-3 py-2 text-[11px] text-ink-2 backdrop-blur", threeD && "hidden")}>
         {(
           [
             ["Course", TYPE_COLOR.course],

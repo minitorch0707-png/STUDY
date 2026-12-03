@@ -4,22 +4,28 @@ import { useEffect, useRef } from "react";
 import ForceGraph3D, { type ForceGraphMethods } from "react-force-graph-3d";
 import * as THREE from "three";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { GalaxyLayer, glowDot, loadBrainShape } from "./galaxy";
 import SpriteText from "three-spritetext";
 import { forceX, forceY, forceZ } from "d3-force-3d";
 
 /**
  * The knowledge map as a 3D space (three.js via react-force-graph-3d, MIT):
- * deep ink behind the graph, a soft glow only on what's active, readable
- * labels for courses and lectures, smooth orbit controls that never drift on
- * their own, and a camera that flies to what you open or select.
+ * each course a coloured nebula of dust on pure black, glowing nodes with thin
+ * links, and a "Brain" morph that flies the dust and nodes onto LectureLab's
+ * own Blender brain, one region per course. Nodes and links stay live and
+ * clickable in both. Orbit controls never drift on their own.
  */
-type Node = { id: string; type: string; label: string; size: number; sub?: string; x?: number; y?: number; z?: number };
+type Node = { id: string; type: string; label: string; size: number; sub?: string; courseId?: string | null; x?: number; y?: number; z?: number; fx?: number; fy?: number; fz?: number; count?: number };
+const rgba = (hex: string, a: number) => {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
 
 export default function Graph3D(
-  props: Record<string, unknown> & { colorOf: (n: Node) => string; onSelect: (n: Node) => void; focusId?: string | null; litIds?: string[] | null; pulseId?: string | null; highlight?: string; brain?: boolean; reduceMotion?: boolean; width: number; height: number },
+  props: Record<string, unknown> & { colorOf: (n: Node) => string; onSelect: (n: Node) => void; focusId?: string | null; litIds?: string[] | null; pulseId?: string | null; highlight?: string; courseColors?: Record<string, string>; morph?: "galaxy" | "brain"; reduceMotion?: boolean; width: number; height: number },
 ) {
-  const { colorOf, onSelect, focusId, litIds, pulseId, highlight = "#62e3ff", brain = false, reduceMotion, ...rest } = props;
+  const { colorOf, onSelect, focusId, litIds, pulseId, highlight = "#62e3ff", courseColors = {}, morph = "galaxy", reduceMotion, ...rest } = props;
+  const courseColor = (n: Node) => courseColors[n.type === "course" ? n.id : `c:${n.courseId}`] ?? colorOf(n);
   const lit = litIds ? new Set(litIds) : null;
   // Fly to a node and stop at a distance that fits its level (a whole course, a lecture, one concept).
   function fly(node: Node) {
@@ -37,7 +43,7 @@ export default function Graph3D(
     if (!fg) return;
     const n = ((rest.graphData as { nodes: Node[] }).nodes ?? []).length;
     // Gentle glow: a high threshold so only node cores bloom, weaker in big vaults.
-    const bloom = new UnrealBloomPass(new THREE.Vector2(props.width, props.height), n > 150 ? 0.4 : 0.55, 0.35, 0.7);
+    const bloom = new UnrealBloomPass(new THREE.Vector2(props.width, props.height), n > 150 ? 0.75 : 0.95, 0.55, 0.18);
     fg.postProcessingComposer().addPass(bloom);
     // Spread nodes apart so clusters stay readable.
     const charge = fg.d3Force("charge") as unknown as { strength?: (v: number) => void; distanceMax?: (v: number) => void } | undefined;
@@ -65,7 +71,7 @@ export default function Graph3D(
       pts.push(r * Math.sin(p) * Math.cos(t), r * Math.sin(p) * Math.sin(t), r * Math.cos(p));
     }
     starGeo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xcaced4, size: 2.2, sizeAttenuation: true, transparent: true, opacity: 0.8 }));
+    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xcaced4, size: 1.6, sizeAttenuation: true, transparent: true, opacity: 0.45 }));
     fg.scene().add(stars);
     return () => {
       fg.postProcessingComposer().removePass(bloom);
@@ -74,42 +80,98 @@ export default function Graph3D(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Experimental: the translucent Blender brain (public/brand/brain.glb) at the centre of the
-  // course network. It's only a backdrop: the clickable nodes and links stay live around it.
-  const brainObj = useRef<THREE.Object3D | null>(null);
+  // The galaxy: one dust nebula per course, following its course node; "Brain" morphs it onto the brain.
+  const layer = useRef<GalaxyLayer | null>(null);
+  const morphState = useRef<{ t: number; target: number; scale: number; cam?: { x: number; y: number; z: number }; look?: { x: number; y: number; z: number } }>({ t: 0, target: 0, scale: 220 });
+  const courseKey = ((rest.graphData as { nodes: Node[] }).nodes ?? []).filter((n) => n.type === "course").map((n) => `${n.id}:${n.count ?? 0}`).join("|");
   useEffect(() => {
     const fg = ref.current;
-    if (!fg || !brain) return;
+    if (!fg) return;
+    const g = new GalaxyLayer(((rest.graphData as { nodes: Node[] }).nodes ?? []).length > 150 ? 11000 : 16000);
+    layer.current = g;
+    fg.scene().add(g.group);
     let cancelled = false;
-    const rim = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: { color: { value: new THREE.Color(0x2a7bff) }, rimColor: { value: new THREE.Color(0x62e3ff) } },
-      vertexShader: "varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }",
-      fragmentShader: "uniform vec3 color; uniform vec3 rimColor; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.4); gl_FragColor = vec4(mix(color * 0.25, rimColor, f), 0.06 + f * 0.55); }",
-    });
-    new GLTFLoader().load("/brand/brain.glb", (gltf) => {
-      if (cancelled) return;
-      gltf.scene.traverse((o) => {
-        if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = rim;
-      });
-      const nodes = ((rest.graphData as { nodes: Node[] }).nodes ?? []).filter((n) => n.x !== undefined);
-      const r = nodes.length ? Math.max(...nodes.map((n) => Math.hypot(n.x || 0, n.y || 0, n.z || 0))) : 120;
-      gltf.scene.scale.setScalar(Math.max(45, r * 0.46));
-      gltf.scene.rotation.y = Math.PI / 2.6; // a 3/4 profile reads as a brain at a glance
-      gltf.scene.renderOrder = -1;
-      brainObj.current = gltf.scene;
-      fg.scene().add(gltf.scene);
-    });
+    const courses = () => ((rest.graphData as { nodes: Node[] }).nodes ?? []).filter((n) => n.type === "course").map((n) => ({ id: n.courseId ?? n.id.slice(2), color: courseColors[n.id] ?? "#a0b0f4", weight: n.count ?? 10 }));
+    g.setCourses(courses(), null);
+    loadBrainShape()
+      .then((shape) => {
+        if (!cancelled) g.setCourses(courses(), shape);
+      })
+      .catch(() => {});
+    let raf = 0;
+    let last = 0;
+    const loop = (time: number) => {
+      const st = morphState.current;
+      // A steady 2.8 s morph (instant with reduced motion), the same on fast and slow computers.
+      const dt = last ? Math.min(64, time - last) : 16;
+      last = time;
+      const step = reduceMotion ? 1 : dt / 2800;
+      st.t = st.target > st.t ? Math.min(st.target, st.t + step) : Math.max(st.target, st.t - step);
+      const all = (rest.graphData as { nodes: Node[] }).nodes ?? [];
+      // Nodes glide both ways on the same path; once back in the galaxy, the layout takes over again.
+      if (g.pinned) {
+        g.glide(all, st.t);
+        if (st.target === 0 && st.t === 0) g.release(all);
+      }
+      // On the brain, stars shrink smoothly so the brain itself stays the picture; the detail line fades out.
+      const e = st.t * st.t * (3 - 2 * st.t);
+      for (const n of all) {
+        const obj = (n as unknown as { __threeObj?: THREE.Object3D }).__threeObj;
+        if (!obj) continue;
+        obj.scale.setScalar(1 - 0.38 * e);
+        const sub = obj.getObjectByName("sub");
+        if (sub) sub.visible = e < 0.4;
+      }
+      const centres = new Map<string, { x: number; y: number; z: number }>();
+      for (const n of (rest.graphData as { nodes: Node[] }).nodes ?? []) if (n.type === "course") centres.set(n.courseId ?? n.id.slice(2), { x: n.x ?? 0, y: n.y ?? 0, z: n.z ?? 0 });
+      g.update(centres, st.t, st.scale, reduceMotion ? 0 : time);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
     return () => {
       cancelled = true;
-      if (brainObj.current) fg.scene().remove(brainObj.current);
-      brainObj.current = null;
-      rim.dispose();
+      cancelAnimationFrame(raf);
+      fg.scene().remove(g.group);
+      g.dispose();
+      layer.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [brain]);
+  }, [courseKey]);
+
+  // Morph: pin every visible node to a spot in its course's brain region (and release it again).
+  useEffect(() => {
+    const fg = ref.current;
+    const g = layer.current;
+    if (!fg || !g) return;
+    const nodes = (rest.graphData as { nodes: Node[] }).nodes ?? [];
+    const order = nodes.filter((n) => n.type === "course").map((n) => n.courseId ?? n.id.slice(2));
+    const st = morphState.current;
+    type Cam = { x: number; y: number; z: number };
+    const api = fg as unknown as { cameraPosition: (p?: Cam, l?: Cam, ms?: number) => Cam; controls: () => { target?: Cam } };
+    if (morph === "brain") {
+      // Remember the galaxy view, to fly back to it exactly.
+      if (st.target === 0) {
+        st.cam = { ...api.cameraPosition() };
+        const tg = api.controls()?.target;
+        st.look = tg ? { x: tg.x, y: tg.y, z: tg.z } : { x: 0, y: 0, z: 0 };
+      }
+      const spread = nodes.length ? Math.max(...nodes.map((n) => Math.hypot(n.x || 0, n.y || 0, n.z || 0))) : 200;
+      st.scale = Math.max(160, Math.min(420, spread * 0.9));
+      loadBrainShape()
+        .then(() => {
+          g.pinToBrain(nodes, order, st.scale);
+          st.target = 1;
+          (fg as unknown as { d3ReheatSimulation: () => void }).d3ReheatSimulation(); // keeps nodes drawn while they glide
+          fg.cameraPosition(g.sideView(st.scale), { x: 0, y: st.scale * 0.05, z: 0 }, reduceMotion ? 0 : 2800);
+        })
+        .catch(() => {});
+    } else {
+      st.target = 0;
+      (fg as unknown as { d3ReheatSimulation: () => void }).d3ReheatSimulation(); // keeps nodes drawn while they glide back
+      if (st.cam) api.cameraPosition(st.cam, st.look, reduceMotion ? 0 : 2800);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [morph, courseKey]);
 
   // One brief pulse down a newly opened lecture's visible links.
   useEffect(() => {
@@ -152,48 +214,51 @@ export default function Graph3D(
     <ForceGraph3D
       ref={ref as never}
       {...(rest as object)}
-      backgroundColor="#020309"
+      backgroundColor="#000000"
       nodeLabel={(n: object) => `${(n as Node).label}`}
       showNavInfo={false}
       nodeThreeObject={(n: object) => {
         const node = n as Node;
         const active = node.id === focusId;
         const dim = lit !== null && !lit.has(node.id);
-        const color = active ? highlight : colorOf(node);
+        const color = active ? highlight : courseColor(node);
         const group = new THREE.Group();
-        const r = Math.sqrt(node.size) * (node.type === "course" ? 2.4 : node.type === "lecture" ? 1.7 : node.type === "topic" ? 1.3 : 0.9);
-        const glow = active ? 1.1 : dim ? 0.05 : node.type === "course" ? 0.6 : node.type === "lecture" ? 0.4 : 0.22;
-        const sphere = new THREE.Mesh(
-          new THREE.SphereGeometry(r, 20, 20),
-          new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: glow, roughness: 0.5, metalness: 0, transparent: dim, opacity: dim ? 0.25 : 1 }),
-        );
-        group.add(sphere);
-        if (node.type === "course" || node.type === "lecture") {
-          const ring = new THREE.Mesh(new THREE.TorusGeometry(r * (node.type === "course" ? 1.7 : 1.5), node.type === "course" ? 0.35 : 0.22, 8, 64), new THREE.MeshBasicMaterial({ color: active ? highlight : 0xf4f1ed, transparent: true, opacity: dim ? 0.12 : 0.5 }));
-          ring.rotation.x = Math.PI / 2.4;
-          group.add(ring);
-        }
+        const base = node.type === "course" ? 9 : node.type === "lecture" ? 5.5 : node.type === "topic" ? 3.4 : 2.6;
+        // A coloured halo and a white-hot core: bright points, like stars, never solid balls.
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowDot(), color, transparent: true, opacity: dim ? 0.12 : active ? 1 : 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+        halo.scale.setScalar(base * (active ? 4.2 : 3.4));
+        group.add(halo);
+        const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowDot(), color: 0xffffff, transparent: true, opacity: dim ? 0.15 : 1, depthWrite: false, blending: THREE.AdditiveBlending }));
+        core.scale.setScalar(base * 1.1);
+        group.add(core);
         const count = ((rest.graphData as { nodes: Node[] }).nodes ?? []).length;
-        // Labels: always for courses and lectures, for concepts when there are few on screen.
         if (!dim && (node.type === "course" || node.type === "lecture" || (node.type === "topic" && count <= 70) || active)) {
           const big = node.type === "course";
-          const label = new SpriteText(node.label.length > 30 ? node.label.slice(0, 28) + "…" : node.label, big ? 9 : node.type === "lecture" ? 6.5 : 5, active ? highlight : "rgba(244,241,237,0.96)");
+          const label = new SpriteText(node.label.length > 30 ? node.label.slice(0, 28) + "…" : node.label, big ? 7 : node.type === "lecture" ? 5 : 4, active ? highlight : "rgba(244,241,237,0.92)");
           label.fontWeight = big ? "600" : "500";
           label.fontFace = "Wix Madefor Text Variable, system-ui, sans-serif";
-          label.backgroundColor = "rgba(2,3,9,0.55)";
-          label.padding = [2, 1];
-          label.borderRadius = 2;
-          label.position.set(0, -(r + (big ? 9 : 6)), 0);
+          label.position.set(base * 1.6 + 2, 0, 0);
+          (label as unknown as { center: THREE.Vector2 }).center.set(0, 0.5);
           group.add(label);
           if (node.sub) {
-            const sub = new SpriteText(node.sub, big ? 5.5 : 4.5, "rgba(202,206,212,0.9)");
+            const sub = new SpriteText(node.sub, big ? 4.2 : 3.4, "rgba(202,206,212,0.8)");
             sub.fontFace = "Wix Madefor Text Variable, system-ui, sans-serif";
-            sub.position.set(0, -(r + (big ? 18 : 12.5)), 0);
+            sub.name = "sub";
+            sub.position.set(base * 1.6 + 2, big ? -7 : -5, 0);
+            (sub as unknown as { center: THREE.Vector2 }).center.set(0, 0.5);
             group.add(sub);
           }
         }
         return group;
       }}
+      linkColor={(l: object) => {
+        const link = l as { source: Node | string; target: Node | string };
+        const src = typeof link.source === "object" ? link.source : null;
+        const tgt = typeof link.target === "object" ? link.target : null;
+        if (lit && src && tgt) return lit.has(src.id) && lit.has(tgt.id) && (src.id === focusId || tgt.id === focusId) ? highlight : "rgba(120,135,190,0.05)";
+        return src ? rgba(courseColor(src), 0.32) : "rgba(160,176,244,0.2)";
+      }}
+      linkWidth={0}
       linkOpacity={0.7}
       linkDirectionalParticleWidth={2.6}
       linkDirectionalParticleSpeed={0.014}
