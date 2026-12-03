@@ -23,6 +23,8 @@ export interface GraphNode {
   status?: string; // topic mastery: not_started | insufficient | weak | developing | strong
   color?: string; // course colour key
   detail?: string;
+  /** Files: when it was added (Brain's timeline). */
+  createdAt?: string;
 }
 export interface GraphLink {
   source: string;
@@ -59,10 +61,10 @@ export function knowledgeGraph(courseId?: string | null) {
   }
 
   const recDocs = new Set(q("SELECT document_id FROM recordings WHERE document_id IS NOT NULL").map((r) => String(r.document_id)));
-  const docs = q(`SELECT id, course_id, display_name, ext FROM documents ${where}`, ...args);
+  const docs = q(`SELECT id, course_id, display_name, ext, created_at FROM documents ${where}`, ...args);
   for (const d of docs) {
     const rec = recDocs.has(String(d.id));
-    add({ id: `d:${d.id}`, type: rec ? "recording" : "document", label: String(d.display_name), detail: rec ? "Lecture recording" : String(d.ext).toUpperCase(), courseId: String(d.course_id), href: `/documents/${d.id}`, size: 4 });
+    add({ id: `d:${d.id}`, type: rec ? "recording" : "document", label: String(d.display_name), detail: rec ? "Lecture recording" : String(d.ext).toUpperCase(), courseId: String(d.course_id), href: `/documents/${d.id}`, size: 4, createdAt: String(d.created_at) });
   }
   // Files feed topics (via the slides/pages each topic is built from).
   const ts = q(

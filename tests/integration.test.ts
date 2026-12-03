@@ -43,7 +43,7 @@ const fakeLLM: LLMProvider & { calls: string[] } = {
     } else if (p.includes("Mark the student's answer")) {
       out = { points: [{ met: "yes", comment: "Good." }, { met: "partial", comment: "Mention reasonable person." }], missing: ["reasonable person standard"], feedback: "Solid start." };
     } else if (p.includes("flashcards")) {
-      out = { cards: [{ front: "What is recklessness?", back: "Awareness of a risk and proceeding anyway.", sourceId: "S1" }, { front: "What is wilful blindness?", back: "Deliberately avoiding confirming a suspicion.", sourceId: "S1" }] };
+      out = { cards: [{ front: "What is recklessness?", back: "Awareness of a risk and proceeding anyway.", sourceId: "S1" }, { front: "What is wilful blindness?", back: "Deliberately avoiding confirming a suspicion [S1].", sourceId: null }] };
     } else if (p.includes("personal study notes")) {
       this.calls.push(p);
       return { text: "## Key ideas\n- Recklessness requires awareness of the risk (Slide 3, Week 3 - Lecture 3 - Mens Rea)\n## Questions I asked\n- **Q:** simpler? — **A:** aware vs should have known", model: this.model };
@@ -292,7 +292,9 @@ describe("full learning flow", () => {
     await until(() => m.cards.listDecks(courseId).find((d) => d.id === deckId)?.status === "ready");
     const q = m.cards.reviewQueue({ deckId });
     expect(q).toHaveLength(2);
-    expect((q[0] as Record<string, unknown>).source_label).toBeTruthy(); // traceable to a slide
+    // Both traceable to a slide, including the card that cited "[S1]" in its answer instead of the sourceId field.
+    for (const c of q) expect((c as Record<string, unknown>).source_label).toBeTruthy();
+    expect(q.every((c) => !String((c as Record<string, unknown>).back).includes("[S1]"))).toBe(true);
     const r = m.cards.reviewCard(q[0].id, 4);
     expect(r.state).toBe("review");
     expect(m.cards.reviewQueue({ deckId })).toHaveLength(1);

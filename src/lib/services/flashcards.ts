@@ -125,10 +125,12 @@ export function generateDeck(topicId: string, count = 12) {
       let added = 0;
       let skipped = 0;
       for (const c of res.cards) {
-        const n = Number(/S?(\d+)/.exec(c.sourceId ?? "")?.[1] ?? 0);
+        // The source: the sourceId field, or (as many local models write it) a [S2] citation in the card itself.
+        const n = Number(/S?(\d+)/.exec(c.sourceId ?? "")?.[1] ?? /\[S(\d+)\]/.exec(`${c.front} ${c.back}`)?.[1] ?? 0);
         const chunkId = chunks[n - 1]?.chunkId ?? null;
+        const strip = (t: string) => t.replace(/\s*\[S\d+(?:\s*,\s*S?\d+)*\]/g, "").trim();
         // Quality gate: stands alone, one idea, short answer, exact source. Ambiguous cards are skipped.
-        const q = checkCard(c.front, c.back, { hasSource: Boolean(chunkId) });
+        const q = checkCard(strip(c.front), strip(c.back), { hasSource: Boolean(chunkId) });
         if (!q.ok) {
           skipped++;
           continue;

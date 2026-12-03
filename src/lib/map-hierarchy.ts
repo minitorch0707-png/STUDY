@@ -18,6 +18,7 @@ export interface HNode {
   status?: string;
   detail?: string;
   color?: string;
+  createdAt?: string | null;
 }
 export interface HLink {
   source: string | { id: string };
