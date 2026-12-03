@@ -25,7 +25,7 @@ interface Dashboard {
 
 function GettingStarted({ o }: { o: Dashboard["onboarding"] }) {
   const steps = [
-    { done: o.courses > 0, title: "Create a course", body: "One for each class you're taking.", href: "/courses?new=1", cta: "Create course" },
+    { done: o.courses > 0, title: "Turn your first lecture into a quiz", body: "Try the sample lecture or import your slides: a 5-question quiz in a few minutes.", href: "/start", cta: "Quick start" },
     { done: o.documents > 0, title: "Add your lecture files", body: "Slides, PDFs, Word docs, notes or photos, old or new formats.", href: o.courseId ? `/courses/${o.courseId}` : "/courses", cta: "Upload files" },
     { done: o.lessons > 0, title: "Learn a topic with the AI tutor", body: "It teaches from your slides and cites them.", href: o.topicId ? `/tutor/${o.topicId}` : "/tutor", cta: "Open tutor" },
     { done: o.quizzes > 0, title: "Take a practice quiz", body: "Find out what you really know.", href: o.courseId ? `/exams/new?course=${o.courseId}` : "/exams/new", cta: "Make a quiz" },
@@ -78,7 +78,7 @@ function HomeHero({ data, nextExam }: { data?: Dashboard; nextExam?: Dashboard["
   const next = r
     ? { href: `/tutor/${r.topic_id}`, label: `Resume ${r.topic_title.length > 28 ? "lesson" : r.topic_title}` }
     : onboarding && onboarding.courses === 0
-      ? { href: "/courses?new=1", label: "Create your first course" }
+      ? { href: "/start", label: "Quick start: your first quiz" }
       : onboarding?.topicId
         ? { href: `/tutor/${onboarding.topicId}`, label: "Start a lesson" }
         : onboarding?.courseId

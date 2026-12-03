@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Circle, Cpu, Download, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import { CheckCircle2, Circle, Cpu, Download, Loader2, ShieldCheck, Sparkles, RotateCcw } from "lucide-react";
 import { Margin } from "@/components/margin";
 import { Button, Card, ErrorNote, ProgressBar, cn } from "@/components/ui";
 import { api, readStream, useApi } from "@/lib/client";
@@ -76,7 +76,7 @@ export default function SetupPage() {
       if (!s.models.chat) await pull(s.recommended.chat.name);
       setModelStep(null);
       await api("/api/setup/complete", { method: "POST", json: { chatModel: s.recommended.chat.name, embeddingModel: s.recommended.embedding.name } });
-      router.replace("/?welcome=1");
+      router.replace("/start");
     } catch (e) {
       setError((e as Error).message);
       started.current = false;
@@ -138,8 +138,8 @@ export default function SetupPage() {
           </ErrorNote>
         )}
 
-        <Button size="lg" className="mt-6 w-full" onClick={run} loading={running} icon={!running ? <Download className="size-4" /> : undefined} disabled={!data.engine.supported && !data.ai.reachable}>
-          {running ? "Setting up… you can leave this open" : totalGB > 0.05 ? `Set everything up (${totalGB.toFixed(1)} GB download)` : "Finish setup"}
+        <Button size="lg" className="mt-6 w-full" onClick={run} loading={running} icon={!running ? (error ? <RotateCcw className="size-4" /> : <Download className="size-4" />) : undefined} disabled={!data.engine.supported && !data.ai.reachable}>
+          {running ? "Setting up… you can leave this open" : error ? "Retry" : totalGB > 0.05 ? `Set everything up (${totalGB.toFixed(1)} GB download)` : "Finish setup"}
         </Button>
         {!data.engine.supported && !data.ai.reachable && <p className="mt-3 text-center text-xs text-danger">Automatic setup isn&apos;t available on this system. Install Ollama from ollama.com, then reopen this page.</p>}
         {totalGB > 0.05 && <p className="mt-3 text-center text-xs text-muted">A one-time {totalGB.toFixed(1)} GB download: about {Math.max(2, Math.round(totalGB * 4))} to {Math.max(5, Math.round(totalGB * 10))} minutes on typical home internet.</p>}
