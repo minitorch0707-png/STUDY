@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import ForceGraph3D, { type ForceGraphMethods } from "react-force-graph-3d";
 import * as THREE from "three";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import SpriteText from "three-spritetext";
 import { forceX, forceY, forceZ } from "d3-force-3d";
 
@@ -16,9 +17,9 @@ import { forceX, forceY, forceZ } from "d3-force-3d";
 type Node = { id: string; type: string; label: string; size: number; sub?: string; x?: number; y?: number; z?: number };
 
 export default function Graph3D(
-  props: Record<string, unknown> & { colorOf: (n: Node) => string; onSelect: (n: Node) => void; focusId?: string | null; litIds?: string[] | null; pulseId?: string | null; highlight?: string; reduceMotion?: boolean; width: number; height: number },
+  props: Record<string, unknown> & { colorOf: (n: Node) => string; onSelect: (n: Node) => void; focusId?: string | null; litIds?: string[] | null; pulseId?: string | null; highlight?: string; brain?: boolean; reduceMotion?: boolean; width: number; height: number },
 ) {
-  const { colorOf, onSelect, focusId, litIds, pulseId, highlight = "#62e3ff", reduceMotion, ...rest } = props;
+  const { colorOf, onSelect, focusId, litIds, pulseId, highlight = "#62e3ff", brain = false, reduceMotion, ...rest } = props;
   const lit = litIds ? new Set(litIds) : null;
   // Fly to a node and stop at a distance that fits its level (a whole course, a lecture, one concept).
   function fly(node: Node) {
@@ -72,6 +73,43 @@ export default function Graph3D(
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Experimental: the translucent Blender brain (public/brand/brain.glb) at the centre of the
+  // course network. It's only a backdrop: the clickable nodes and links stay live around it.
+  const brainObj = useRef<THREE.Object3D | null>(null);
+  useEffect(() => {
+    const fg = ref.current;
+    if (!fg || !brain) return;
+    let cancelled = false;
+    const rim = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: { color: { value: new THREE.Color(0x2a7bff) }, rimColor: { value: new THREE.Color(0x62e3ff) } },
+      vertexShader: "varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }",
+      fragmentShader: "uniform vec3 color; uniform vec3 rimColor; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.4); gl_FragColor = vec4(mix(color * 0.25, rimColor, f), 0.06 + f * 0.55); }",
+    });
+    new GLTFLoader().load("/brand/brain.glb", (gltf) => {
+      if (cancelled) return;
+      gltf.scene.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = rim;
+      });
+      const nodes = ((rest.graphData as { nodes: Node[] }).nodes ?? []).filter((n) => n.x !== undefined);
+      const r = nodes.length ? Math.max(...nodes.map((n) => Math.hypot(n.x || 0, n.y || 0, n.z || 0))) : 120;
+      gltf.scene.scale.setScalar(Math.max(45, r * 0.46));
+      gltf.scene.rotation.y = Math.PI / 2.6; // a 3/4 profile reads as a brain at a glance
+      gltf.scene.renderOrder = -1;
+      brainObj.current = gltf.scene;
+      fg.scene().add(gltf.scene);
+    });
+    return () => {
+      cancelled = true;
+      if (brainObj.current) fg.scene().remove(brainObj.current);
+      brainObj.current = null;
+      rim.dispose();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [brain]);
 
   // One brief pulse down a newly opened lecture's visible links.
   useEffect(() => {

@@ -117,6 +117,22 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
     } catch {}
   };
   const [filter, setFilter] = useState<"all" | "across" | "connected" | "isolated">("all");
+  // Experimental: the holographic brain behind the 3D map (off by default, remembered).
+  const [brain, setBrain] = useState(false);
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setBrain(localStorage.getItem("ll-map-brain") === "1");
+    } catch {}
+  }, []);
+  const toggleBrain = () => {
+    setBrain((b) => {
+      try {
+        localStorage.setItem("ll-map-brain", b ? "0" : "1");
+      } catch {}
+      return !b;
+    });
+  };
   const big = data.nodes.length > 150;
   const [showFiles, setShowFiles] = useState(!big);
   const [hover, setHover] = useState<MapNode | null>(null);
@@ -410,6 +426,11 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
         <button onClick={() => setShowFiles((v) => !v)} aria-pressed={showFiles} className={cn("map-chip h-9 rounded-full border px-3.5 text-sm", showFiles && "map-chip--on")}>
           Files &amp; notes
         </button>
+        {threeD && (
+          <button onClick={toggleBrain} aria-pressed={brain} className={cn("map-chip h-9 rounded-full border px-3.5 text-sm", brain && "map-chip--on")} title="Show the holographic brain behind the map (experimental)">
+            Brain (experimental)
+          </button>
+        )}
         <div className="ml-auto flex rounded-full border border-light/15 bg-paper/80 p-0.5 backdrop-blur" role="group" aria-label="View">
           {[false, true].map((three) => (
             <button key={String(three)} onClick={() => setMode(three)} aria-pressed={threeD === three} className={cn("h-8 rounded-full px-3.5 text-sm text-ink-2", threeD === three && "map-chip--on !text-ink")}>
@@ -461,6 +482,7 @@ export default function KnowledgeMap({ data, courses, courseId, onCourse }: { da
             litIds={focus ? [focus.id, ...(neighbours.get(focus.id) ?? [])] : null}
             pulseId={pulse ? `${pulse.id}@${pulse.at}` : null}
             highlight={CYAN}
+            brain={brain}
             reduceMotion={reduce}
             width={w}
             height={h}
